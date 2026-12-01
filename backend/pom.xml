@@ -26,6 +26,7 @@
         <module>data-prometheus</module>
         <module>data-iotdb</module>
         <module>data-json</module>
+        <module>data-kafka</module>
         <module>push</module>
         <module>push-runtime</module>
         <module>push-store-jdbc</module>
