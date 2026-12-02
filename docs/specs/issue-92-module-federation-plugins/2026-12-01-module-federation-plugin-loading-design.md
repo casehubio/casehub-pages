@@ -689,7 +689,7 @@ The migration spec's plugin manifest schema (§7.3) is preserved with one additi
 
 ## References
 
-- `packages/pages-runtime/src/panel-registry.ts` — existing registerPanel API
+- `../../../packages/pages-component/src/model/panel-registry.ts` — existing registerPanel API
 - `packages/pages-runtime/src/activation.ts` — activation callback, host-panel handling
 - `packages/pages-runtime/src/site.ts` — loadSite entry point
 - `packages/pages-component/src/model/hosting.ts` — ConfigurablePanel, DataReceiver interfaces
