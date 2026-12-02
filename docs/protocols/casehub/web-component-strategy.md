@@ -87,3 +87,17 @@ provides what they need.
 All custom elements use `pages-` prefix regardless of approach. Tag names
 are lowercase hyphenated: `pages-filter-chips`, `pages-scope-selector`,
 `pages-identity`.
+
+## Plugin element namespace
+
+Federated plugin elements (loaded via Module Federation Tier 2) use
+`pages-plugin-<name>` prefix. This stays within the `pages-*` convention
+while avoiding collisions with host-owned elements:
+
+- `pages-plugin-gantt` — federated plugin element
+- `pages-plugin-gantt-fallback` — iframe fallback element (auto-generated)
+- `pages-plugin-gantt-error` — error element (auto-generated)
+
+Plugin authors choose their element name after the `pages-plugin-` prefix.
+The `-fallback` and `-error` suffixes are reserved for the federation
+loader's auto-generated elements.
