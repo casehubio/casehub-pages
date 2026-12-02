@@ -92,7 +92,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-function registerIframeFallback(id: string, iframeUrl: string): void {
+export function registerIframeFallback(id: string, iframeUrl: string): void {
   const tagName = `pages-plugin-${id}-fallback`;
   if (typeof customElements !== "undefined" && !customElements.get(tagName)) {
     customElements.define(tagName, createFallbackElementClass(iframeUrl));
@@ -109,6 +109,7 @@ function registerErrorElement(id: string, error: unknown): void {
 }
 
 function createFallbackElementClass(iframeUrl: string) {
+  const iframeOrigin = new URL(iframeUrl).origin;
   return class extends HTMLElement {
     private _iframe: HTMLIFrameElement | undefined;
 
@@ -125,14 +126,14 @@ function createFallbackElementClass(iframeUrl: string) {
     configure(props: Record<string, unknown>): void {
       this._iframe?.contentWindow?.postMessage(
         { type: "INIT", properties: props },
-        "*",
+        iframeOrigin,
       );
     }
 
     set dataSet(ds: unknown) {
       this._iframe?.contentWindow?.postMessage(
         { type: "DATASET", properties: { dataSet: ds } },
-        "*",
+        iframeOrigin,
       );
     }
 
@@ -147,12 +148,16 @@ function createErrorElementClass(pluginId: string, loadError: unknown) {
   return class extends HTMLElement {
     connectedCallback(): void {
       const shadow = this.attachShadow({ mode: "open" });
-      const msg = loadError instanceof Error ? loadError.message : String(loadError);
-      shadow.innerHTML = `
-        <div style="padding:16px;border:1px solid var(--pages-danger-6,#e53935);border-radius:8px;background:var(--pages-danger-1,#fef2f2);color:var(--pages-danger-9,#b71c1c);">
-          <strong>⚠ Plugin "${pluginId}" failed to load</strong>
-          <p style="margin:8px 0 0;font-size:0.85em;opacity:0.8;">${msg}</p>
-        </div>`;
+      const wrapper = document.createElement("div");
+      wrapper.style.cssText = "padding:16px;border:1px solid var(--pages-danger-6,#e53935);border-radius:8px;background:var(--pages-danger-1,#fef2f2);color:var(--pages-danger-9,#b71c1c);";
+      const title = document.createElement("strong");
+      title.textContent = `⚠ Plugin "${pluginId}" failed to load`;
+      const detail = document.createElement("p");
+      detail.style.cssText = "margin:8px 0 0;font-size:0.85em;opacity:0.8;";
+      detail.textContent = loadError instanceof Error ? loadError.message : String(loadError);
+      wrapper.appendChild(title);
+      wrapper.appendChild(detail);
+      shadow.appendChild(wrapper);
     }
 
     configure(_props: Record<string, unknown>): void { /* no-op */ }

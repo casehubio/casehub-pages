@@ -9,9 +9,9 @@ describe("extractPlugins", () => {
       ],
       pages: [{ components: [] }],
     };
-    const plugins = extractPlugins(raw);
-    expect(plugins).toHaveLength(1);
-    expect(plugins[0]!.id).toBe("gantt");
+    const { federated } = extractPlugins(raw);
+    expect(federated).toHaveLength(1);
+    expect(federated[0]!.id).toBe("gantt");
   });
 
   it("removes plugins key from raw YAML", () => {
@@ -25,24 +25,28 @@ describe("extractPlugins", () => {
     expect(raw).not.toHaveProperty("plugins");
   });
 
-  it("returns empty array when no plugins key", () => {
+  it("returns empty arrays when no plugins key", () => {
     const raw: Record<string, unknown> = { pages: [] };
-    expect(extractPlugins(raw)).toEqual([]);
+    const result = extractPlugins(raw);
+    expect(result.federated).toEqual([]);
+    expect(result.iframeOnly).toEqual([]);
   });
 
-  it("filters out iframe-only entries — returns only federated", () => {
+  it("separates federated and iframe-only entries", () => {
     const raw: Record<string, unknown> = {
       plugins: [
         { id: "fed", url: "https://a.com/rE.js", module: "./register" },
         { id: "ifr", iframe: "https://b.com/" },
       ],
     };
-    const plugins = extractPlugins(raw);
-    expect(plugins).toHaveLength(1);
-    expect(plugins[0]!.id).toBe("fed");
+    const { federated, iframeOnly } = extractPlugins(raw);
+    expect(federated).toHaveLength(1);
+    expect(federated[0]!.id).toBe("fed");
+    expect(iframeOnly).toHaveLength(1);
+    expect(iframeOnly[0]!.id).toBe("ifr");
   });
 
-  it("includes dual-tier entries (federation + iframe fallback)", () => {
+  it("includes dual-tier entries in federated", () => {
     const raw: Record<string, unknown> = {
       plugins: [
         {
@@ -53,8 +57,9 @@ describe("extractPlugins", () => {
         },
       ],
     };
-    const plugins = extractPlugins(raw);
-    expect(plugins).toHaveLength(1);
-    expect(plugins[0]!.iframe).toBe("https://a.com/iframe/");
+    const { federated, iframeOnly } = extractPlugins(raw);
+    expect(federated).toHaveLength(1);
+    expect(federated[0]!.iframe).toBe("https://a.com/iframe/");
+    expect(iframeOnly).toHaveLength(0);
   });
 });

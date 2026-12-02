@@ -39,7 +39,7 @@ import {buildDataSetScope, extendDataSetScope, resolveDataSetDef} from "./datase
 import type {ActiveSlots} from "./navigation.js";
 import {buildPageIndex, computeCurrentPage, extendPageIndex, walkNavigate} from "./navigation.js";
 import {createActivationCallback} from "./activation.js";
-import {loadFederatedPlugins} from "./federation-loader.js";
+import {loadFederatedPlugins, registerIframeFallback} from "./federation-loader.js";
 import type {PluginLoadResult} from "./federation-loader.js";
 import {extractPlugins} from "./extract-plugins.js";
 import type {ComponentRegistry} from "./registry.js";
@@ -170,10 +170,15 @@ export async function loadSite(
         throw new Error("Invalid input: YAML must produce an object");
       }
       const yamlObj = rawYaml as Record<string, unknown>;
-      const federatedPlugins = extractPlugins(yamlObj);
+      const allowedOrigins = yamlObj["pluginOrigins"] as string[] | undefined;
+      delete yamlObj["pluginOrigins"];
+      const { federated, iframeOnly } = extractPlugins(yamlObj);
       root = parsePage(yamlObj);
-      if (federatedPlugins.length > 0) {
-        pluginResults = await loadFederatedPlugins(federatedPlugins);
+      for (const entry of iframeOnly) {
+        registerIframeFallback(entry.id, entry.iframe);
+      }
+      if (federated.length > 0) {
+        pluginResults = await loadFederatedPlugins(federated, { allowedOrigins });
       }
     } else {
       root = source;
