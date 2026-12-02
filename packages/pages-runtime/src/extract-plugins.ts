@@ -1,4 +1,4 @@
-import { pluginsSchema, type FederatedPlugin, type IframeOnlyPlugin, type PluginEntry } from "@casehubio/pages-schema";
+import { pluginsSchema, type FederatedPlugin, type IframeOnlyPlugin } from "@casehubio/pages-schema";
 
 export interface ExtractedPlugins {
   readonly federated: FederatedPlugin[];

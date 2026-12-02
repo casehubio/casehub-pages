@@ -15,7 +15,7 @@ interface PluginRegistrationModule {
 
 export interface FederationLoadOptions {
   timeoutMs?: number;
-  allowedOrigins?: string[];
+  allowedOrigins?: string[] | undefined;
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -23,7 +23,7 @@ let initialized = false;
 
 export function initFederationRuntime(): void {
   if (initialized) return;
-  init({ name: "casehub-host" });
+  init({ name: "casehub-host", remotes: [] });
   initialized = true;
 }
 

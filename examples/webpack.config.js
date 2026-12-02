@@ -132,6 +132,7 @@ module.exports = (env = {}) => {
         "@casehubio/pages-runtime": path.resolve(__dirname, "../packages/pages-runtime"),
         "@casehubio/pages-viz": path.resolve(__dirname, "../packages/pages-viz"),
         "@casehubio/pages-ui": path.resolve(__dirname, "../packages/pages-ui"),
+        "@casehubio/pages-component/hosting": path.resolve(__dirname, "../packages/pages-component/src/hosting"),
         "@casehubio/pages-component": path.resolve(__dirname, "../packages/pages-component"),
         "@casehubio/pages-data": path.resolve(__dirname, "../packages/pages-data"),
         "@casehubio/pages-primitives/dock": path.resolve(__dirname, "../packages/pages-primitives/dist/dock"),
