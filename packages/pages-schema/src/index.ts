@@ -31,5 +31,13 @@ export {
   iframePluginPropsSchema,
 } from "./component-schemas.generated.js";
 
+export {
+  pluginsSchema,
+  pluginEntrySchema,
+  federatedPluginSchema,
+  iframeOnlyPluginSchema,
+} from "./plugin-manifest.js";
+export type { FederatedPlugin, IframeOnlyPlugin, PluginEntry } from "./plugin-manifest.js";
+
 export { componentSchema, dashboardSchema } from "./document-schema.js";
 export { componentSchemaRegistry } from "./schema-registry.js";
