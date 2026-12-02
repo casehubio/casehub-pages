@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>CaseHub Plugin Dev</title>
+  <style>
+    body { font-family: system-ui; padding: 32px; background: #fafafa; }
+    pages-plugin-example { display: block; border: 1px solid #ddd; border-radius: 8px; max-width: 400px; }
+  </style>
+</head>
+<body>
+  <h1>Plugin Dev Preview</h1>
+  <pages-plugin-example id="demo"></pages-plugin-example>
+  <script type="module">
+    import { register } from "./register.ts";
+    register();
+
+    const el = document.getElementById("demo");
+    el.configure({ title: "Dev Preview" });
+  </script>
+</body>
+</html>
