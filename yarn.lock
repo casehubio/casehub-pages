@@ -1977,6 +1977,7 @@ __metadata:
     "@casehubio/pages-component": "workspace:*"
     "@casehubio/pages-data": "workspace:*"
     "@casehubio/pages-primitives": "workspace:*"
+    "@casehubio/pages-schema": "workspace:^"
     "@casehubio/pages-table": "workspace:*"
     "@casehubio/pages-ui": "workspace:*"
     "@casehubio/pages-ui-components": "workspace:*"
@@ -1993,7 +1994,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@casehubio/pages-schema@workspace:*, @casehubio/pages-schema@workspace:packages/pages-schema":
+"@casehubio/pages-schema@workspace:*, @casehubio/pages-schema@workspace:^, @casehubio/pages-schema@workspace:packages/pages-schema":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-schema@workspace:packages/pages-schema"
   dependencies:

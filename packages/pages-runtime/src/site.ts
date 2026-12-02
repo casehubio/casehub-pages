@@ -39,6 +39,9 @@ import {buildDataSetScope, extendDataSetScope, resolveDataSetDef} from "./datase
 import type {ActiveSlots} from "./navigation.js";
 import {buildPageIndex, computeCurrentPage, extendPageIndex, walkNavigate} from "./navigation.js";
 import {createActivationCallback} from "./activation.js";
+import {loadFederatedPlugins} from "./federation-loader.js";
+import type {PluginLoadResult} from "./federation-loader.js";
+import {extractPlugins} from "./extract-plugins.js";
 import type {ComponentRegistry} from "./registry.js";
 import type {VizTarget} from "./data-pipeline.js";
 import {createDataPipeline} from "./data-pipeline.js";
@@ -159,10 +162,27 @@ export async function loadSite(
   }
 
   let root: Component;
+  let pluginResults: PluginLoadResult[] = [];
   try {
-    root = typeof source === "string" ? parsePage(yamlLoad(source)) : source;
+    if (typeof source === "string") {
+      const rawYaml = yamlLoad(source);
+      if (!rawYaml || typeof rawYaml !== "object") {
+        throw new Error("Invalid input: YAML must produce an object");
+      }
+      const yamlObj = rawYaml as Record<string, unknown>;
+      const federatedPlugins = extractPlugins(yamlObj);
+      root = parsePage(yamlObj);
+      if (federatedPlugins.length > 0) {
+        pluginResults = await loadFederatedPlugins(federatedPlugins);
+      }
+    } else {
+      root = source;
+    }
   } catch (err: unknown) {
     return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+  }
+  if (pluginResults.some(r => r.status === "fallback" || r.status === "failed")) {
+    console.warn("[pages] Plugin load results:", pluginResults.filter(r => r.status !== "loaded"));
   }
   const permissions = options?.permissions ?? ALLOW_ALL;
 
