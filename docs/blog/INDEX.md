@@ -3,3 +3,4 @@
 | File | Date | Title |
 |------|------|-------|
 | [2026-08-30-mdp01-from-demo-tool-to-data-driven-automation.md](2026-08-30-mdp01-from-demo-tool-to-data-driven-automation.md) | 2026-08-30 | Scenario automation platform: compilation pipeline, CSV forEach, index-based ARIA targeting, call-graph composability, script registry, readiness probes, library view, gallery examples |
+| [2026-12-02-mdp01-module-federation-plugins.md](2026-12-02-mdp01-module-federation-plugins.md) | 2026-12-02 | Module Federation 2.0 plugin loading — Tier 2 fills the gap between direct imports and iframes with shared-dependency runtime loading |
