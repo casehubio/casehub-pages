@@ -19,6 +19,8 @@ export type { ComponentState, ComponentViewState } from "./component-view-state.
 export { createDataPipeline } from "./data-pipeline.js";
 export type { DataPipeline, VizTarget } from "./data-pipeline.js";
 export { registerPanel } from "@casehubio/pages-component/hosting";
+export { loadFederatedPlugins, initFederationRuntime } from "./federation-loader.js";
+export type { PluginLoadResult, FederationLoadOptions } from "./federation-loader.js";
 export type { LayoutStore } from "./layout-store.js";
 export { createLocalLayoutStore } from "./layout-store.js";
 export { createRestLayoutStore } from "./rest-layout-store.js";
