@@ -2,14 +2,14 @@ import { z } from "zod";
 
 export const federatedPluginSchema = z.object({
   id: z.string(),
-  url: z.string().url(),
+  url: z.url(),
   module: z.string().startsWith("./"),
-  iframe: z.string().url().optional(),
+  iframe: z.url().optional(),
 });
 
 export const iframeOnlyPluginSchema = z.object({
   id: z.string(),
-  iframe: z.string().url(),
+  iframe: z.url(),
 });
 
 export const pluginEntrySchema = z.union([
