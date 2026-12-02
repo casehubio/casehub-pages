@@ -21,5 +21,8 @@
     "rimraf": "^6.1.2",
     "webpack": "^5.104.1",
     "webpack-merge": "^5.9.0"
+  },
+  "dependencies": {
+    "@module-federation/enhanced": "^2.9.5"
   }
 }
