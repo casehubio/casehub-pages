@@ -1,0 +1,585 @@
+# Module Federation 2.0 Plugin Loading (Tier 2)
+
+**Issue:** casehubio/casehub-pages#92
+**Status:** Draft
+**Branch:** issue-92-module-federation-plugins
+
+---
+
+## 1. Overview
+
+This design adds Tier 2 plugin loading via Webpack Module Federation 2.0, filling the gap between direct imports (Tier 1) and iframe isolation (Tier 3).
+
+| Tier | Mechanism | Isolation | Latency | Shared deps | Use case |
+|------|-----------|-----------|---------|-------------|----------|
+| 1 | Direct `import` | None (same bundle) | None | All (bundled) | Monorepo components |
+| **2** | **Module Federation** | **Custom element boundary** | **Network fetch of `remoteEntry.js`** | **Negotiated at runtime** | **Third-party published plugins** |
+| 3 | `iframe` + `postMessage` | Full process isolation | iframe load + message overhead | None (duplicated) | Legacy/untrusted plugins |
+
+Federated plugins are Lit web components that implement `ConfigurablePanel`/`DataReceiver` and register via `registerPanel()`. After loading, they are indistinguishable from Tier 1 host-panels — the activation callback, rendering pipeline, and data delivery are unchanged.
+
+**This design supersedes** sections 5-7 of the migration spec (`docs/specs/gwt-to-typescript-migration/03-displayer-and-plugins.md`), which designed the plugin system around React. The actual runtime is Lit-based; this design aligns with the current architecture.
+
+---
+
+## 2. Architecture
+
+```
+                    ┌──────────────────────┐
+                    │   .page.yaml         │
+                    │   plugins:           │
+                    │     - id: gantt      │
+                    │       url: .../rE.js │
+                    │       module: ./reg  │
+                    │       iframe: .../   │  ← optional fallback
+                    └──────┬───────────────┘
+                           │ parse
+                    ┌──────▼───────────────┐
+                    │  FederationLoader    │
+                    │  (pages-runtime)     │
+                    │                      │
+                    │  init() → loadRemote │
+                    │  timeout → fallback  │
+                    └──────┬───────────────┘
+                           │ register()
+                    ┌──────▼───────────────┐
+                    │  registerPanel()     │
+                    │  (existing API)      │
+                    └──────┬───────────────┘
+                           │ lookupPanel()
+                    ┌──────▼───────────────┐
+                    │  Activation callback │
+                    │  (unchanged)         │
+                    │                      │
+                    │  createElement(tag)  │
+                    └──────────────────────┘
+```
+
+### Packages touched
+
+| Package | Change |
+|---------|--------|
+| `packages/pages-runtime/` | New `federation-loader.ts`. Updated `site.ts` to add plugin loading phase between YAML parse and render. |
+| `packages/pages-component/` | Plugin manifest types (`FederatedPluginManifest`, `PluginLoadResult`) in the component model. Re-export `registerPanel` from `pages-runtime` via a `hosting` sub-path so plugins depend on `pages-component`, not `pages-runtime`. |
+| `packages/pages-schema/` | Zod schema for the `plugins:` YAML section. |
+| `webapp/` | `webpack.config.js` gains `ModuleFederationPlugin` with shared dependency declarations. |
+| New: `tools/create-casehub-plugin/` | Plugin authoring scaffold with Vite + Module Federation config. |
+
+### Integration with loadSite()
+
+The loader runs in a new phase between YAML parsing and activation:
+
+```
+parseYAML() → extractPlugins() → loadFederatedPlugins() → render()
+```
+
+This keeps `registerPanel()` synchronous. By the time rendering starts, all panels are registered.
+
+When navigating to a page with new plugins, the same loader runs. Module Federation caches previously loaded remotes — only new plugins trigger network fetches.
+
+---
+
+## 3. Plugin Manifest Schema
+
+The `plugins:` section in page YAML declares plugins. Each entry supports dual-tier declaration (federation + iframe fallback) or single-tier.
+
+### YAML format
+
+```yaml
+plugins:
+  # Federation-only plugin
+  - id: gantt-chart
+    url: https://cdn.example.com/gantt/remoteEntry.js
+    module: ./register
+
+  # Dual-tier plugin (federation + iframe fallback)
+  - id: custom-heatmap
+    url: https://plugins.casehub.io/heatmap/remoteEntry.js
+    module: ./register
+    iframe: https://plugins.casehub.io/heatmap/iframe/
+
+  # iframe-only plugin (Tier 3 — existing behavior)
+  - id: legacy-widget
+    iframe: https://legacy.example.com/widget/
+```
+
+### Zod schema
+
+```typescript
+// packages/pages-schema/src/plugin-manifest.ts
+
+import { z } from "zod";
+
+const federatedPluginSchema = z.object({
+  id: z.string(),
+  url: z.string().url(),
+  module: z.string().startsWith("./"),
+  iframe: z.string().url().optional(),
+});
+
+const iframeOnlyPluginSchema = z.object({
+  id: z.string(),
+  iframe: z.string().url(),
+});
+
+export const pluginEntrySchema = z.union([
+  federatedPluginSchema,
+  iframeOnlyPluginSchema,
+]);
+
+export const pluginsSchema = z.array(pluginEntrySchema).default([]);
+
+export type FederatedPlugin = z.infer<typeof federatedPluginSchema>;
+export type IframeOnlyPlugin = z.infer<typeof iframeOnlyPluginSchema>;
+export type PluginEntry = z.infer<typeof pluginEntrySchema>;
+```
+
+### Field semantics
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `id` | Yes | Logical name. Matches `typeName` in `registerPanel()` and `props.typeName` in page YAML. |
+| `url` | Federation | URL to `remoteEntry.js`. Absolute URL to a static host or CDN. |
+| `module` | Federation | Module path exposed by the remote (e.g. `./register`). Must start with `./`. |
+| `iframe` | iframe-only or fallback | URL to the iframe entry page. Used as sole tier (iframe-only) or fallback when federation fails (dual-tier). |
+
+---
+
+## 4. Federation Loader
+
+### Location
+
+`packages/pages-runtime/src/federation-loader.ts`
+
+### Types
+
+```typescript
+interface PluginRegistrationModule {
+  register(): void;
+}
+
+interface PluginLoadResult {
+  readonly id: string;
+  readonly tier: 2 | 3;
+  readonly status: "loaded" | "fallback" | "failed";
+  readonly error?: unknown;
+}
+```
+
+### Implementation
+
+```typescript
+import { init, loadRemote } from "@module-federation/enhanced/runtime";
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+
+export async function loadFederatedPlugins(
+  plugins: FederatedPlugin[],
+  timeoutMs = DEFAULT_TIMEOUT_MS
+): Promise<PluginLoadResult[]> {
+  if (plugins.length === 0) return [];
+
+  init({
+    name: "casehub-host",
+    remotes: plugins.map(p => ({ name: p.id, entry: p.url })),
+  });
+
+  return Promise.all(plugins.map(p => loadSinglePlugin(p, timeoutMs)));
+}
+
+async function loadSinglePlugin(
+  manifest: FederatedPlugin,
+  timeoutMs: number
+): Promise<PluginLoadResult> {
+  try {
+    const module = await withTimeout(
+      loadRemote<PluginRegistrationModule>(
+        `${manifest.id}/${manifest.module}`
+      ),
+      timeoutMs
+    );
+
+    if (!module?.register) {
+      throw new Error(
+        `Plugin ${manifest.id} does not export register()`
+      );
+    }
+
+    module.register();
+    return { id: manifest.id, tier: 2, status: "loaded" };
+  } catch (error) {
+    if (manifest.iframe) {
+      registerIframeFallback(manifest.id, manifest.iframe);
+      return { id: manifest.id, tier: 3, status: "fallback", error };
+    }
+    return { id: manifest.id, tier: 2, status: "failed", error };
+  }
+}
+```
+
+### Behaviors
+
+1. **Parallel loading** — all plugins load concurrently via `Promise.all`. A slow plugin does not block others.
+2. **Per-plugin timeout** — 10s default, configurable. Prevents a single unresponsive CDN from blocking the entire page.
+3. **Fallback path** — when federation fails and `iframe` is declared, the plugin is registered as an iframe component via the existing `PagesIframePlugin` infrastructure.
+4. **Error reporting** — `PluginLoadResult[]` returned to `loadSite()` for logging, toast display, or builder status.
+5. **Remote caching** — Module Federation caches loaded remotes. Page navigation that re-declares a previously loaded plugin skips the network fetch.
+
+### Timeout helper
+
+```typescript
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`Timeout after ${ms}ms`)), ms)
+    ),
+  ]);
+}
+```
+
+---
+
+## 5. Iframe Fallback Registration
+
+When federation fails for a dual-tier plugin, the loader registers an iframe fallback element.
+
+```typescript
+function registerIframeFallback(id: string, iframeUrl: string): void {
+  const tagName = `casehub-plugin-${id}-fallback`;
+  if (!customElements.get(tagName)) {
+    customElements.define(tagName, createIframeFallbackElement(iframeUrl));
+  }
+  registerPanel(id, tagName);
+}
+```
+
+`createIframeFallbackElement()` returns a Lit element class that:
+- Implements `ConfigurablePanel` and `DataReceiver`
+- Internally creates a `PagesIframePlugin` instance
+- Delegates `configure()` and `receiveData()` to the iframe's postMessage protocol
+
+This reuses the full Tier 3 infrastructure. The fallback is transparent — the activation callback sees a registered panel and creates it normally.
+
+---
+
+## 6. Error States
+
+### PluginLoadError element
+
+When federation fails and no iframe fallback is available, a `casehub-plugin-error` element is registered:
+
+```typescript
+function registerErrorElement(id: string, error: unknown): void {
+  const tagName = `casehub-plugin-${id}-error`;
+  if (!customElements.get(tagName)) {
+    customElements.define(tagName, createPluginErrorElement(id, error));
+  }
+  registerPanel(id, tagName);
+}
+```
+
+The error element renders a user-visible message:
+
+```
+⚠ Plugin "gantt-chart" failed to load
+Could not reach https://cdn.example.com/gantt/remoteEntry.js
+```
+
+### Failure mode summary
+
+| Failure | Detection | Recovery |
+|---------|-----------|----------|
+| `remoteEntry.js` unreachable | `loadRemote()` rejects or timeout | iframe fallback if declared; otherwise error element |
+| Plugin loads but `register()` missing | Null check after `loadRemote()` | Same fallback path |
+| `customElements.define()` throws | Caught in `loadSinglePlugin` try/catch | Same fallback path |
+| Shared dependency version mismatch | Module Federation logs warning, uses host version (`singleton: true`) | No failure — host version wins |
+
+---
+
+## 7. Plugin Contract
+
+### What a federated plugin must export
+
+The remote module (declared by `module` in the manifest) must export a `register()` function:
+
+```typescript
+// Plugin's src/register.ts
+
+import { registerPanel } from "@casehubio/pages-component/hosting";
+import { GanttChartElement } from "./gantt-chart-element";
+
+export function register(): void {
+  if (!customElements.get("casehub-plugin-gantt")) {
+    customElements.define("casehub-plugin-gantt", GanttChartElement);
+  }
+  registerPanel("gantt-chart", "casehub-plugin-gantt");
+}
+```
+
+### Element naming convention
+
+Federated plugin elements use `casehub-plugin-<name>` prefix. This avoids collisions with the host's `pages-<name>` elements and makes plugin elements identifiable in the DOM.
+
+### Element contract
+
+The custom element must implement `ConfigurablePanel` from `@casehubio/pages-component/hosting`:
+
+```typescript
+interface ConfigurablePanel {
+  configure(props: PanelProps): void;
+}
+```
+
+If the element receives data, it also implements `DataReceiver`:
+
+```typescript
+interface DataReceiver {
+  receiveData(dataSet: DataSet): void;
+}
+```
+
+These are the existing interfaces used by all host-panel components. No new interfaces are introduced.
+
+### Element implementation
+
+Plugin elements extend `LitElement` (or `PagesElement`/`PagesContentElement` from `pages-viz` for data-bound components with built-in refresh, resize, and render dispatch):
+
+```typescript
+import { LitElement, html, css } from "lit";
+import { state } from "lit/decorators.js";
+import type {
+  ConfigurablePanel, DataReceiver, PanelProps
+} from "@casehubio/pages-component/hosting";
+import type { DataSet } from "@casehubio/pages-data";
+
+export class GanttChartElement extends LitElement
+  implements ConfigurablePanel, DataReceiver {
+
+  @state() private props?: PanelProps;
+  @state() private data?: DataSet;
+
+  configure(props: PanelProps): void {
+    this.props = props;
+  }
+
+  receiveData(dataSet: DataSet): void {
+    this.data = dataSet;
+  }
+
+  render() {
+    if (!this.data) return html`<p>Loading...</p>`;
+    // render gantt visualization from this.data
+  }
+}
+```
+
+### Shared dependencies available to plugins
+
+| Package | What it provides | Singleton |
+|---------|-----------------|-----------|
+| `lit` | LitElement, html, css, decorators | Yes |
+| `@lit/reactive-element` | Reactive property system | Yes |
+| `lit-html` | Template rendering | Yes |
+| `lit-element` | LitElement base class | Yes |
+| `@casehubio/pages-component` | `ConfigurablePanel`, `DataReceiver`, `PanelProps`, `registerPanel`, event helpers | Yes |
+| `@casehubio/pages-viz` | `PagesElement`, `PagesContentElement` base classes | Yes |
+| `@casehubio/pages-data` | `DataSet` types, data operations | Yes |
+| `@casehubio/pages-ui-tokens` | CSS design tokens for consistent theming | Yes |
+| `echarts` | Charting library | Yes |
+
+All shared as singletons — the host's version wins. Plugin authors declare these as `dependencies` in their `package.json` for type checking and dev, but at runtime they receive the host's copy.
+
+---
+
+## 8. Host Webpack Configuration
+
+### ModuleFederationPlugin in webapp
+
+```javascript
+// webapp/webpack.config.js
+
+const { ModuleFederationPlugin } = require("@module-federation/enhanced/webpack");
+
+module.exports = {
+  // ... existing config ...
+  plugins: [
+    new ModuleFederationPlugin({
+      name: "casehub_host",
+      shared: {
+        "lit": { singleton: true, requiredVersion: "^3.0.0" },
+        "@lit/reactive-element": { singleton: true },
+        "lit-html": { singleton: true },
+        "lit-element": { singleton: true },
+        "@casehubio/pages-component": { singleton: true },
+        "@casehubio/pages-viz": { singleton: true },
+        "@casehubio/pages-data": { singleton: true },
+        "@casehubio/pages-ui-tokens": { singleton: true },
+        "echarts": { singleton: true },
+      },
+    }),
+    // ... existing CopyPlugin ...
+  ],
+};
+```
+
+### Why these choices
+
+- **`singleton: true` for all shared deps:** Lit's custom element registry is global — two versions of Lit registering the same element tag causes runtime errors. Echarts has global state. The pages-* packages define interfaces that must match between host and plugin.
+- **No `exposes`:** The host only consumes remotes, it does not expose modules.
+- **No `remotes` at build time:** Remotes are configured at runtime via `init()` in the federation loader. This is essential for YAML-declared plugins that aren't known at build time.
+- **`requiredVersion` on `lit` only:** Other packages don't need range constraints because `singleton: true` already forces the host version. The `lit` range signals to plugin authors what major version the host expects.
+
+---
+
+## 9. Plugin Authoring Scaffold
+
+### Location
+
+`tools/create-casehub-plugin/`
+
+### Template structure
+
+```
+tools/create-casehub-plugin/
+  ├── template/
+  │   ├── src/
+  │   │   ├── register.ts            # register() entry point
+  │   │   ├── example-element.ts     # Lit custom element implementing ConfigurablePanel + DataReceiver
+  │   │   └── index.html             # dev preview page
+  │   ├── vite.config.ts             # Vite + @module-federation/vite
+  │   ├── package.json
+  │   └── tsconfig.json
+  └── README.md                      # authoring guide
+```
+
+### Template vite.config.ts
+
+```typescript
+import { defineConfig } from "vite";
+import { federation } from "@module-federation/vite";
+
+export default defineConfig({
+  plugins: [
+    federation({
+      name: "{{pluginName}}",
+      filename: "remoteEntry.js",
+      exposes: {
+        "./register": "./src/register.ts",
+      },
+      shared: {
+        "lit": { singleton: true, requiredVersion: "^3.0.0" },
+        "@lit/reactive-element": { singleton: true },
+        "lit-html": { singleton: true },
+        "lit-element": { singleton: true },
+        "@casehubio/pages-component": { singleton: true },
+        "@casehubio/pages-viz": { singleton: true },
+        "@casehubio/pages-data": { singleton: true },
+        "@casehubio/pages-ui-tokens": { singleton: true },
+        "echarts": { singleton: true },
+      },
+    }),
+  ],
+  build: { target: "esnext" },
+});
+```
+
+### Dev workflow
+
+1. Copy template: `cp -r tools/create-casehub-plugin/template/ my-plugin/`
+2. `cd my-plugin && npm install`
+3. `npm run dev` — starts Vite dev server at `localhost:5173`
+4. Add to test page YAML:
+   ```yaml
+   plugins:
+     - id: my-plugin
+       url: http://localhost:5173/remoteEntry.js
+       module: ./register
+   ```
+5. The plugin loads live in the host app. Vite HMR works for plugin development.
+
+### Build and publish
+
+```bash
+npm run build      # produces dist/remoteEntry.js + chunks
+# Upload dist/ to any static host or CDN
+```
+
+---
+
+## 10. Testing Strategy
+
+### Unit tests
+
+| Component | Tests | Location |
+|-----------|-------|----------|
+| Plugin manifest Zod schema | Validates federation, iframe-only, dual-tier, and invalid entries | `packages/pages-schema/` |
+| `loadFederatedPlugins()` | Mocks `@module-federation/enhanced/runtime`. Tests: successful load, timeout, fallback to iframe, missing `register()`, parallel loading | `packages/pages-runtime/` |
+| `registerIframeFallback()` | Verifies fallback element creation and panel registration | `packages/pages-runtime/` |
+| Plugin error element | Renders error message for failed plugins | `packages/pages-runtime/` |
+
+### Integration tests
+
+| Scenario | Verification |
+|----------|-------------|
+| Host loads a federated plugin | Plugin's custom element appears in DOM, receives `configure()` and `receiveData()` calls |
+| Federation fails, iframe fallback activates | `PagesIframePlugin` renders, postMessage protocol active |
+| Federation fails, no fallback | Error element renders with plugin id and error message |
+| Multiple plugins load in parallel | All plugins register, page renders complete |
+| Page navigation loads new plugins | New plugins loaded, previously loaded plugins cached |
+
+### End-to-end validation
+
+The scaffold template serves as the end-to-end test: build the template, load it in the host app, verify the custom element renders and receives data.
+
+---
+
+## 11. Migration and Compatibility
+
+### No breaking changes
+
+- `registerPanel()` API is unchanged
+- The activation callback is unchanged
+- Existing Tier 1 (direct import) components are unaffected
+- Existing Tier 3 (iframe) components are unaffected
+- Pages without a `plugins:` section behave identically to today
+
+### Migration path for existing iframe components
+
+An existing iframe plugin can adopt Tier 2 incrementally:
+
+1. Rewrite the component as a Lit custom element implementing `ConfigurablePanel`/`DataReceiver`
+2. Configure Module Federation in the plugin's build
+3. Update the page YAML from iframe-only to dual-tier (keeping the iframe URL as fallback)
+4. Once stable, remove the `iframe` field
+
+### Relationship to migration spec
+
+This design supersedes sections 5-7 of `docs/specs/gwt-to-typescript-migration/03-displayer-and-plugins.md`. Key differences:
+
+| Migration spec | This design |
+|----------------|-------------|
+| React components (`MelvizComponentProps`) | Lit web components (`ConfigurablePanel`/`DataReceiver`) |
+| `ComponentRegistration` with `React.ComponentType` render | `registerPanel(typeName, tagName)` with custom elements |
+| React error boundaries for isolation | Custom element boundary (errors in one element don't crash siblings) |
+| `PluginRegistry` class with capabilities | Existing `panel-registry.ts` Map — no new registry |
+
+The migration spec's plugin manifest schema (§7.3) is preserved with one addition: the `iframe` field on federated entries for fallback support.
+
+---
+
+## References
+
+- `packages/pages-runtime/src/panel-registry.ts` — existing registerPanel API
+- `packages/pages-runtime/src/activation.ts` — activation callback, host-panel handling
+- `packages/pages-runtime/src/site.ts` — loadSite entry point
+- `packages/pages-component/src/model/hosting.ts` — ConfigurablePanel, DataReceiver interfaces
+- `packages/pages-viz/src/components/PagesIframePlugin.ts` — existing iframe host component
+- `packages/pages-iframe-api/` — existing iframe guest SDK
+- `packages/pages-webpack-base/webpack.common.config.js` — current webpack base config
+- `webapp/webpack.config.js` — current webapp webpack config
+- `docs/specs/gwt-to-typescript-migration/03-displayer-and-plugins.md` — migration spec §5-7 (superseded by this design)
+- `docs/protocols/casehub/web-component-strategy.md` — Lit conventions, element naming
+- `docs/protocols/casehub/pages-event-contract.md` — event system (federated plugins participate directly)
+- `docs/protocols/casehub/iframe-component-lifecycle.md` — Tier 3 protocol (fallback path)
+- Issue casehubio/casehub-pages#92
