@@ -1,5 +1,5 @@
 import {createActivationCallback} from "./activation.js";
-import {clearPanelRegistry, registerPanel} from "./panel-registry.js";
+import {clearPanelRegistry, registerPanel} from "@casehubio/pages-component/hosting";
 import type {Component} from "@casehubio/pages-component";
 import {ContextManager} from "./context-wiring.js";
 

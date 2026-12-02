@@ -3,7 +3,7 @@ import { loadSite } from "./site.js";
 import type { Component } from "@casehubio/pages-component";
 import type { LayoutState } from "@casehubio/pages-component";
 import type { LayoutStore } from "./layout-store.js";
-import { registerPanel, clearPanelRegistry } from "./panel-registry.js";
+import { registerPanel, clearPanelRegistry } from "@casehubio/pages-component/hosting";
 
 /** In-memory layout store for tests (no localStorage in happy-dom). */
 function createTestStore(): LayoutStore {

@@ -28,7 +28,7 @@ import type {EscapeMode} from "@casehubio/pages-component";
 import {evaluateExpression, hasTemplateVars, resolveTemplate, allTemplateVarsResolved} from "@casehubio/pages-component";
 import type {RuntimeContext} from "@casehubio/pages-component";
 import type {PagesContentElement} from "@casehubio/pages-viz/dist/base/PagesContentElement.js";
-import {lookupPanel} from "./panel-registry.js";
+import {lookupPanel} from "@casehubio/pages-component/hosting";
 import type {ConfigurablePanel, DataReceiver} from "@casehubio/pages-component";
 import {createFormFieldProxy, createHostPanelProxy} from "./form-field-proxy.js";
 

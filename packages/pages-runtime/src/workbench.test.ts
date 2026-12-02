@@ -1,5 +1,5 @@
 import { loadSite } from "./site.js";
-import { registerPanel, clearPanelRegistry } from "./panel-registry.js";
+import { registerPanel, clearPanelRegistry } from "@casehubio/pages-component/hosting";
 import type { Component } from "@casehubio/pages-component";
 
 describe("workbench integration", () => {
