@@ -374,6 +374,8 @@ All CaseHub web applications:
 
 **Integration path:** Each app includes `casehub-pages-*` Java modules in its POM, Quinoa extension for bundling, and a `src/main/webui/` workspace with TypeScript sources. Maven `initialize` phase unpacks the `casehub-pages-npm` SNAPSHOT JAR to `.casehub-packages/`.
 
+**Third-party dependencies in `.casehub-packages`:** packages are linked into consumer apps without installing their npm dependencies, so a package's `dist` must not import a new third-party package that consumers do not already declare. Vendor it instead: re-export it from a local `src/vendor/*.ts` module and bundle that file with esbuild after `tsc` (see `pages-runtime`'s `build:vendor`, which inlines `@module-federation/enhanced/runtime`; #760). Keep the package itself in `devDependencies`.
+
 **Component reuse:** Apps import `@casehubio/agency-ui-*` components and host them via `registerPanel()` + `hostPanel()` in their YAML dashboards.
 
 **blocks-ui dependency:** `casehub-mosaic` depends on `@casehubio/pages-primitives` (a11y mixins), `@casehubio/pages-table` (data table component), and `@casehubio/pages-ui-components` (standalone form inputs).
