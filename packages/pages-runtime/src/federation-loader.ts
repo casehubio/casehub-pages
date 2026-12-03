@@ -1,4 +1,4 @@
-import { init, loadRemote } from "@module-federation/enhanced/runtime";
+import { init, loadRemote } from "./vendor/module-federation-runtime.js";
 import { registerPanel } from "@casehubio/pages-component/hosting";
 import type { FederatedPlugin } from "@casehubio/pages-schema";
 
