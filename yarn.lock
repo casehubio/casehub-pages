@@ -1701,7 +1701,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@casehubio/pages-data@workspace:*, @casehubio/pages-data@workspace:packages/pages-data":
+"@casehubio/pages-data@workspace:*, @casehubio/pages-data@workspace:^, @casehubio/pages-data@workspace:packages/pages-data":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-data@workspace:packages/pages-data"
   dependencies:
@@ -1854,6 +1854,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@casehubio/pages-goal-progress@workspace:packages/pages-goal-progress":
+  version: 0.0.0-use.local
+  resolution: "@casehubio/pages-goal-progress@workspace:packages/pages-goal-progress"
+  dependencies:
+    "@casehubio/pages-data": "workspace:^"
+    "@casehubio/pages-primitives": "workspace:^"
+    "@casehubio/pages-tsconfig": "workspace:*"
+    lit: "npm:^3.3.3"
+    rimraf: "npm:^6.1.0"
+    typescript: "npm:~5.8.0"
+    vitest: "npm:^3.2.1"
+  languageName: unknown
+  linkType: soft
+
 "@casehubio/pages-iframe-api@workspace:*, @casehubio/pages-iframe-api@workspace:packages/pages-iframe-api":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-iframe-api@workspace:packages/pages-iframe-api"
@@ -1940,7 +1954,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@casehubio/pages-primitives@workspace:*, @casehubio/pages-primitives@workspace:packages/pages-primitives":
+"@casehubio/pages-primitives@workspace:*, @casehubio/pages-primitives@workspace:^, @casehubio/pages-primitives@workspace:packages/pages-primitives":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-primitives@workspace:packages/pages-primitives"
   dependencies:
