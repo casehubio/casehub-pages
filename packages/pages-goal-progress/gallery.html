@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Goal Progress — Component Gallery</title>
+<style>
+  :root {
+    --bg: #1e1e2e;
+    --surface: #282a3a;
+    --border: #3b3d52;
+    --text: #cdd6f4;
+    --text-dim: #7f849c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 24px; }
+  h2 { font-size: 14px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 32px 0 12px; }
+
+  .demo {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .content-panel {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+  }
+
+  .content-panel h3 { font-size: 16px; margin-bottom: 8px; }
+  .content-panel p { font-size: 13px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+<h1>Goal Progress — Component Gallery</h1>
+
+<h2>1. Happy Path — Mixed States</h2>
+<div class="demo" id="demo-happy"></div>
+
+<h2>2. All Satisfied</h2>
+<div class="demo" id="demo-all-done"></div>
+
+<h2>3. Single Goal</h2>
+<div class="demo" id="demo-single"></div>
+
+<h2>4. Blocked Goal</h2>
+<div class="demo" id="demo-blocked"></div>
+
+<h2>5. Long Chain</h2>
+<div class="demo" id="demo-long"></div>
+
+<script type="module">
+  import './src/pages-goal-progress.js';
+
+  function createDemo(containerId, goals, selectedId) {
+    const container = document.getElementById(containerId);
+    const el = document.createElement('pages-goal-progress');
+    el.goals = goals;
+    if (selectedId) el.selectedGoalId = selectedId;
+
+    const content = document.createElement('div');
+    content.className = 'content-panel';
+
+    function updateContent(goal) {
+      content.innerHTML = `<h3>${goal.label}</h3><p>${goal.description || 'No description'}</p><p style="margin-top: 8px; font-size: 11px; opacity: 0.6">Status: ${goal.status} · ID: ${goal.id}</p>`;
+    }
+
+    const activeGoal = goals.find(g => g.id === (selectedId || goals.find(g2 => g2.status === 'active')?.id));
+    if (activeGoal) updateContent(activeGoal);
+    else content.innerHTML = '<h3>All goals satisfied</h3><p>Setup complete.</p>';
+
+    el.appendChild(content);
+
+    el.addEventListener('pages-event', (e) => {
+      const { topic, payload } = e.detail;
+      if (topic === 'goal:selected') {
+        el.selectedGoalId = payload.id;
+        const goal = goals.find(g => g.id === payload.id);
+        if (goal) updateContent(goal);
+      }
+    });
+
+    container.appendChild(el);
+  }
+
+  createDemo('demo-happy', [
+    { id: 'g1', label: 'Database installed', status: 'satisfied', description: 'PostgreSQL 16 installed and running' },
+    { id: 'g2', label: 'Schema migrated', status: 'satisfied', description: 'All migrations applied successfully' },
+    { id: 'g3', label: 'Configure connection', status: 'active', description: 'Set up the database connection string' },
+    { id: 'g4', label: 'Application ready', status: 'pending' },
+  ]);
+
+  createDemo('demo-all-done', [
+    { id: 'g1', label: 'Install prerequisites', status: 'satisfied', description: 'All dependencies installed' },
+    { id: 'g2', label: 'Configure settings', status: 'satisfied', description: 'Settings applied' },
+    { id: 'g3', label: 'Verify connection', status: 'satisfied', description: 'Connection verified successfully' },
+  ], 'g3');
+
+  createDemo('demo-single', [
+    { id: 'g1', label: 'Complete setup', status: 'active', description: 'Single-step setup flow' },
+  ]);
+
+  createDemo('demo-blocked', [
+    { id: 'g1', label: 'Install agent', status: 'satisfied', description: 'Agent installed on target host' },
+    { id: 'g2', label: 'Authenticate', status: 'active', description: 'Enter credentials to authenticate with the service' },
+    { id: 'g3', label: 'Configure pipeline', status: 'blocked', description: 'Requires upstream service to be available' },
+    { id: 'g4', label: 'Activate', status: 'pending' },
+  ]);
+
+  createDemo('demo-long', [
+    { id: 'g1', label: 'Accept terms', status: 'satisfied' },
+    { id: 'g2', label: 'Create account', status: 'satisfied' },
+    { id: 'g3', label: 'Verify email', status: 'satisfied' },
+    { id: 'g4', label: 'Set up 2FA', status: 'satisfied' },
+    { id: 'g5', label: 'Choose plan', status: 'active', description: 'Select your subscription tier' },
+    { id: 'g6', label: 'Add payment', status: 'pending' },
+    { id: 'g7', label: 'Configure workspace', status: 'pending' },
+    { id: 'g8', label: 'Invite team', status: 'pending' },
+    { id: 'g9', label: 'Ready', status: 'pending' },
+  ]);
+</script>
+</body>
+</html>
