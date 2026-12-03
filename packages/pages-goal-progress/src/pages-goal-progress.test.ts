@@ -96,4 +96,35 @@ describe('PagesGoalProgress', () => {
     const nav = shadow(el).querySelector('nav');
     expect(nav).not.toBeNull();
   });
+
+  it('does not emit goal:selected when a blocked breadcrumb is clicked', async () => {
+    const goals: GoalNode[] = [
+      { id: 'g1', label: 'Done', status: 'satisfied' },
+      { id: 'g2', label: 'Blocked', status: 'blocked' },
+    ];
+    const el = createElement(goals, 'g1');
+    await (el as any).updateComplete;
+
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+
+    const items = shadow(el).querySelectorAll<HTMLElement>('goal-breadcrumb-item');
+    items[1]!.click();
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('falls back to active goal when selectedGoalId no longer exists in goals', async () => {
+    const el = createElement(GOALS, 'g1') as any;
+    await el.updateComplete;
+    expect(el.selectedGoalId).toBe('g1');
+
+    el.goals = [
+      { id: 'g5', label: 'New goal', status: 'active' },
+      { id: 'g6', label: 'Pending', status: 'pending' },
+    ];
+    await el.updateComplete;
+
+    expect(el.selectedGoalId).toBe('g5');
+  });
 });

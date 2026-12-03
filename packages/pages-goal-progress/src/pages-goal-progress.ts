@@ -62,8 +62,11 @@ export class PagesGoalProgress extends RovingTabindexMixin(LitElement) {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
-    if (changed.has('goals') && !this.selectedGoalId) {
-      this._defaultToActiveGoal();
+    if (changed.has('goals')) {
+      const selectedExists = this.selectedGoalId && this.goals.some(g => g.id === this.selectedGoalId);
+      if (!selectedExists) {
+        this._defaultToActiveGoal();
+      }
     }
   }
 

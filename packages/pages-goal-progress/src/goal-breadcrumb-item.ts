@@ -14,6 +14,7 @@ export class GoalBreadcrumbItem extends LitElement {
     }
 
     .item {
+      all: unset;
       display: flex;
       align-items: flex-start;
       gap: var(--pages-space-2, 8px);
@@ -22,6 +23,8 @@ export class GoalBreadcrumbItem extends LitElement {
       cursor: default;
       border-left: 3px solid transparent;
       transition: background var(--pages-duration-fast, 0.1s) var(--pages-ease-out, ease-out);
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .item.clickable {
@@ -102,17 +105,17 @@ export class GoalBreadcrumbItem extends LitElement {
     const clickable = this._isClickable;
 
     return html`
-      <div
+      <button
         class=${classMap({
           item: true,
           [status]: true,
           clickable,
           selected: this.selected,
         })}
-        role="button"
         aria-label="${label}${status === 'satisfied' ? ', completed' : ''}"
         aria-disabled="${!clickable}"
         aria-current="${status === 'active' ? 'step' : nothing}"
+        ?disabled=${!clickable}
       >
         <span class=${classMap({ indicator: true, [status]: true })}>
           ${status === 'satisfied' ? '✓'
@@ -123,7 +126,7 @@ export class GoalBreadcrumbItem extends LitElement {
           <span class="label">${label}</span>
           ${description ? html`<span class="description">${description}</span>` : nothing}
         </span>
-      </div>
+      </button>
     `;
   }
 }
