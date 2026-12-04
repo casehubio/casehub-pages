@@ -1,0 +1,67 @@
+pages:
+  - name: index
+    grid:
+      - at: { x: 0, y: 0, w: 12, h: 1 }
+        type: markdown
+        properties:
+          content: |
+            ## pages-step-wizard
+
+            Horizontal multi-step progression indicator with content area.
+            Composes `pages-status-step-list` with horizontal direction,
+            centered column layout, and graceful single-step degradation.
+
+            - **Done** steps: green dot, clickable (review)
+            - **Current** step: accent dot, highlighted
+            - **Upcoming** steps: neutral dot, greyed out, not clickable
+      - at: { x: 0, y: 1, w: 12, h: 2 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Mid-Flow — API Setup
+              </div>
+              <pages-step-wizard id="wizard-mid"></pages-step-wizard>
+            </div>
+      - at: { x: 0, y: 3, w: 12, h: 2 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Five-Step Flow
+              </div>
+              <pages-step-wizard id="wizard-long"></pages-step-wizard>
+            </div>
+      - at: { x: 0, y: 5, w: 6, h: 2 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                All Steps Done
+              </div>
+              <pages-step-wizard id="wizard-done"></pages-step-wizard>
+            </div>
+      - at: { x: 6, y: 5, w: 6, h: 2 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Single Step (No Step Bar)
+              </div>
+              <pages-step-wizard id="wizard-single"></pages-step-wizard>
+            </div>
+      - at: { x: 0, y: 7, w: 12, h: 3 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Live Simulation — Click "Next" to Advance
+              </div>
+              <pages-step-wizard id="wizard-sim"></pages-step-wizard>
+              <div id="sim-log" style="margin-top: 8px; font-size: 11px; color: var(--pages-neutral-8, #999); max-height: 48px; overflow-y: auto;"></div>
+            </div>

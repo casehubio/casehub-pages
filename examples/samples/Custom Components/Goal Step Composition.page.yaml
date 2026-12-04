@@ -1,0 +1,39 @@
+pages:
+  - name: index
+    grid:
+      - at: { x: 0, y: 0, w: 12, h: 1 }
+        type: markdown
+        properties:
+          content: |
+            ## Goal Progress + Step Wizard — Composed Both Ways
+
+            `pages-goal-progress` (vertical) and `pages-step-wizard` (horizontal) both
+            compose `pages-status-step-list`. Neither imports the other — pure slot composition.
+      - at: { x: 0, y: 1, w: 12, h: 1 }
+        type: markdown
+        properties:
+          content: |
+            ### 6a. Vertical Outer → Horizontal Inner
+            Goal progress sidebar (vertical) with step wizard (horizontal) slotted as content.
+            The setup flow "Register with Signal" has 3 sub-steps shown by the wizard.
+      - at: { x: 0, y: 2, w: 12, h: 3 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <pages-goal-progress id="composed-vh"></pages-goal-progress>
+            </div>
+      - at: { x: 0, y: 5, w: 12, h: 1 }
+        type: markdown
+        properties:
+          content: |
+            ### 6b. Horizontal Outer → Vertical Inner
+            Step wizard (horizontal) as outer with goal progress sidebar (vertical) slotted
+            as step content. Each wizard step reveals a different goal checklist.
+      - at: { x: 0, y: 6, w: 12, h: 3 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <pages-step-wizard id="composed-hv"></pages-step-wizard>
+            </div>

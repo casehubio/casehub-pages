@@ -1816,10 +1816,12 @@ __metadata:
     "@casehubio/pages-diagram-palette": "workspace:*"
     "@casehubio/pages-document-diff": "workspace:*"
     "@casehubio/pages-editor-core": "workspace:*"
+    "@casehubio/pages-goal-progress": "workspace:*"
     "@casehubio/pages-markdown-editor": "workspace:*"
     "@casehubio/pages-property-palette": "workspace:*"
     "@casehubio/pages-runtime": "workspace:*"
     "@casehubio/pages-schema": "workspace:*"
+    "@casehubio/pages-step-wizard": "workspace:*"
     "@casehubio/pages-ui": "workspace:*"
     "@casehubio/pages-ui-tokens": "workspace:*"
     "@casehubio/pages-viz": "workspace:*"
@@ -1854,7 +1856,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@casehubio/pages-goal-progress@workspace:packages/pages-goal-progress":
+"@casehubio/pages-goal-progress@workspace:*, @casehubio/pages-goal-progress@workspace:packages/pages-goal-progress":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-goal-progress@workspace:packages/pages-goal-progress"
   dependencies:
@@ -2041,7 +2043,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@casehubio/pages-step-wizard@workspace:packages/pages-step-wizard":
+"@casehubio/pages-step-wizard@workspace:*, @casehubio/pages-step-wizard@workspace:packages/pages-step-wizard":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-step-wizard@workspace:packages/pages-step-wizard"
   dependencies:

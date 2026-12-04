@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "description": "CaseHub Pages Examples Gallery",
-  "totalSamples": 116,
+  "totalSamples": 118,
   "categories": [
     {
       "category": "Charts",
@@ -789,6 +789,34 @@
           "category": "Custom Components",
           "file": "Markdown Editor.page.yaml",
           "tsPath": "Custom Components/Markdown Editor.ts"
+        },
+        {
+          "name": "Step Wizard",
+          "path": "Custom Components/Step Wizard.page.yaml",
+          "category": "Custom Components",
+          "file": "Step Wizard.page.yaml",
+          "tags": [
+            "custom",
+            "wizard",
+            "stepper",
+            "progression",
+            "web component"
+          ],
+          "tsPath": "Custom Components/Step Wizard.ts"
+        },
+        {
+          "name": "Goal Step Composition",
+          "path": "Custom Components/Goal Step Composition.page.yaml",
+          "category": "Custom Components",
+          "file": "Goal Step Composition.page.yaml",
+          "tags": [
+            "custom",
+            "composition",
+            "goal-progress",
+            "step-wizard",
+            "slot"
+          ],
+          "tsPath": "Custom Components/Goal Step Composition.ts"
         }
       ]
     },
