@@ -158,8 +158,6 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
     }
   }
 
-
-
   private _renderDefaultConnector(fromNode: StatusStepNode, fromIndex: number): ReturnType<typeof html> {
     const inRange = this.selectionMode === 'range'
       && this._rangeCtrl?.isInRange(fromIndex)
