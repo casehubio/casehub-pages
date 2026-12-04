@@ -2,20 +2,8 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import '@casehubio/pages-primitives/status-step';
-import type { StatusStepNode } from '@casehubio/pages-primitives/status-step';
 import type { WizardStep } from './types.js';
-
-function wizardStepToNode(step: WizardStep): StatusStepNode {
-  const variantMap = { done: 'success', current: 'accent', upcoming: 'neutral' } as const;
-  const node: StatusStepNode = {
-    id: step.id,
-    label: step.label,
-    variant: variantMap[step.status],
-    disabled: step.status === 'upcoming',
-  };
-  if (step.status === 'current') node.ariaCurrent = 'step';
-  return node;
-}
+import { wizardStepToNode } from './types.js';
 
 @customElement('pages-step-wizard')
 export class PagesStepWizard extends LitElement {
