@@ -7,3 +7,4 @@
 | [2026-12-03-mdp01-goal-progress-component.md](2026-12-03-mdp01-goal-progress-component.md) | 2026-12-03 | Goal progress component — reusable breadcrumb sidebar for goal-chain setup flows |
 | [2026-12-04-mdp01-status-step-primitives.md](2026-12-04-mdp01-status-step-primitives.md) | 2026-12-04 | Extracting shared StatusStepList/StatusStepItem primitives — variant-based visual vocabulary, composable direction-aware lists, shadow DOM styling boundary fix |
 | [2026-12-04-mdp02-step-wizard-component.md](2026-12-04-mdp02-step-wizard-component.md) | 2026-12-04 | Step wizard component — horizontal progression composing the same status-step-list primitive as goal-progress and event-timeline |
+| [2026-12-04-mdp03-selection-mode-controllers.md](2026-12-04-mdp03-selection-mode-controllers.md) | 2026-12-04 | Selection modes for StatusStepList — single/range/none via reactive controllers |
