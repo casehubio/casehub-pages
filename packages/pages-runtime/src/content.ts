@@ -17,6 +17,11 @@ export function renderHtml(el: HTMLElement, props: Record<string, unknown>): voi
 }
 
 const MARKDOWN_STYLES = `
+.pages-markdown h1, .pages-markdown h2, .pages-markdown h3,
+.pages-markdown h4, .pages-markdown h5, .pages-markdown h6 { margin-top: 1em; margin-bottom: 0.5em; }
+.pages-markdown h1:first-child, .pages-markdown h2:first-child,
+.pages-markdown h3:first-child { margin-top: 0; }
+.pages-markdown p { margin: 0.5em 0; }
 .pages-markdown ul, .pages-markdown ol { padding-left: 1.5em; margin: 0.5em 0; }
 .pages-markdown li { margin: 0.25em 0; }
 `.trim();
