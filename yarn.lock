@@ -1959,6 +1959,7 @@ __metadata:
   resolution: "@casehubio/pages-primitives@workspace:packages/pages-primitives"
   dependencies:
     "@casehubio/pages-component": "workspace:*"
+    "@casehubio/pages-data": "workspace:*"
     "@casehubio/pages-tsconfig": "workspace:*"
     "@open-wc/testing": "npm:^4.0.0"
     jsdom: "npm:^26.0.0"
@@ -2139,6 +2140,7 @@ __metadata:
   dependencies:
     "@casehubio/pages-component": "workspace:*"
     "@casehubio/pages-data": "workspace:*"
+    "@casehubio/pages-primitives": "workspace:*"
     "@casehubio/pages-property-palette": "workspace:*"
     "@casehubio/pages-ui-components": "workspace:*"
     "@drdreo/heatmap": "npm:^1.4.1"
