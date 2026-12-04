@@ -18,7 +18,8 @@
     "./modal": "./src/modal/index.ts",
     "./context-menu": "./src/context-menu/index.ts",
     "./dock": "./src/dock/index.ts",
-    "./playbook": "./src/playbook/index.ts"
+    "./playbook": "./src/playbook/index.ts",
+    "./status-step": "./src/status-step/index.ts"
   },
   "sideEffects": [
     "./dist/index.js",
@@ -30,7 +31,11 @@
     "./src/modal/index.ts",
     "./src/modal/pages-modal.ts",
     "./src/dock/index.ts",
-    "./src/dock/pages-dock-workbench.ts"
+    "./src/dock/pages-dock-workbench.ts",
+    "./dist/status-step/index.js",
+    "./dist/status-step/pages-status-step-list.js",
+    "./src/status-step/index.ts",
+    "./src/status-step/pages-status-step-list.ts"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -41,6 +46,7 @@
   },
   "dependencies": {
     "@casehubio/pages-component": "workspace:*",
+    "@casehubio/pages-data": "workspace:*",
     "lit": "^3.3.3"
   },
   "devDependencies": {

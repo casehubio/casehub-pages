@@ -3,3 +3,4 @@ export * from './modal/index.js';
 export * from './context-menu/index.js';
 export * from './dock/index.js';
 export * from './playbook/index.js';
+export * from './status-step/index.js';
