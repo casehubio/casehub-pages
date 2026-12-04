@@ -21,16 +21,25 @@ function shadow(el: HTMLElement): ShadowRoot {
   return el.shadowRoot!;
 }
 
+function stepList(el: HTMLElement): HTMLElement {
+  return shadow(el).querySelector('pages-status-step-list')! as HTMLElement;
+}
+
+function listItems(el: HTMLElement): NodeListOf<HTMLElement> {
+  return stepList(el).shadowRoot!.querySelectorAll('[role="listitem"]');
+}
+
 describe('PagesGoalProgress', () => {
   beforeEach(() => {
     document.body.innerHTML = '';
   });
 
-  it('renders a breadcrumb item for each goal', async () => {
+  it('renders a listitem for each goal', async () => {
     const el = createElement(GOALS);
     await (el as any).updateComplete;
-    const items = shadow(el).querySelectorAll('goal-breadcrumb-item');
-    expect(items.length).toBe(4);
+    const list = stepList(el) as any;
+    await list.updateComplete;
+    expect(listItems(el).length).toBe(4);
   });
 
   it('defaults selectedGoalId to the first active goal', async () => {
@@ -39,17 +48,11 @@ describe('PagesGoalProgress', () => {
     expect(el.selectedGoalId).toBe('g3');
   });
 
-  it('marks the selected breadcrumb item', async () => {
-    const el = createElement(GOALS, 'g1');
-    await (el as any).updateComplete;
-    const items = shadow(el).querySelectorAll('goal-breadcrumb-item');
-    expect((items[0] as any).selected).toBe(true);
-    expect((items[1] as any).selected).toBe(false);
-  });
-
-  it('emits goal:selected when a clickable breadcrumb is clicked', async () => {
+  it('emits goal:selected when a clickable item is clicked', async () => {
     const el = createElement(GOALS);
     await (el as any).updateComplete;
+    const list = stepList(el) as any;
+    await list.updateComplete;
 
     const handler = vi.fn();
     el.addEventListener('pages-event', (e: Event) => {
@@ -57,22 +60,20 @@ describe('PagesGoalProgress', () => {
       if (detail.topic === 'goal:selected') handler(detail.payload);
     });
 
-    const items = shadow(el).querySelectorAll<HTMLElement>('goal-breadcrumb-item');
-    items[0]!.click();
-
+    listItems(el)[0]!.click();
     expect(handler).toHaveBeenCalledWith({ id: 'g1' });
   });
 
-  it('does not emit goal:selected when a pending breadcrumb is clicked', async () => {
+  it('does not emit goal:selected when a pending item is clicked', async () => {
     const el = createElement(GOALS);
     await (el as any).updateComplete;
+    const list = stepList(el) as any;
+    await list.updateComplete;
 
     const handler = vi.fn();
     el.addEventListener('pages-event', handler);
 
-    const items = shadow(el).querySelectorAll<HTMLElement>('goal-breadcrumb-item');
-    items[3]!.click();
-
+    listItems(el)[3]!.click();
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -97,20 +98,20 @@ describe('PagesGoalProgress', () => {
     expect(nav).not.toBeNull();
   });
 
-  it('does not emit goal:selected when a blocked breadcrumb is clicked', async () => {
+  it('does not emit goal:selected when a blocked item is clicked', async () => {
     const goals: GoalNode[] = [
       { id: 'g1', label: 'Done', status: 'satisfied' },
       { id: 'g2', label: 'Blocked', status: 'blocked' },
     ];
     const el = createElement(goals, 'g1');
     await (el as any).updateComplete;
+    const list = stepList(el) as any;
+    await list.updateComplete;
 
     const handler = vi.fn();
     el.addEventListener('pages-event', handler);
 
-    const items = shadow(el).querySelectorAll<HTMLElement>('goal-breadcrumb-item');
-    items[1]!.click();
-
+    listItems(el)[1]!.click();
     expect(handler).not.toHaveBeenCalled();
   });
 

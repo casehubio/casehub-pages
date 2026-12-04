@@ -1,15 +1,14 @@
-import { LitElement, html, css } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
-import { RovingTabindexMixin } from '@casehubio/pages-primitives/a11y';
+import { statusStepItemStyles } from '@casehubio/pages-primitives/status-step';
+import '@casehubio/pages-primitives/status-step';
+import type { StatusStepNode } from '@casehubio/pages-primitives/status-step';
 import type { GoalNode } from './types.js';
-import './goal-breadcrumb-item.js';
+import { goalToStepNode } from './types.js';
 
 @customElement('pages-goal-progress')
-export class PagesGoalProgress extends RovingTabindexMixin(LitElement) {
-  override rovingSelector = 'goal-breadcrumb-item';
-  override rovingDirection = 'vertical' as const;
-
+export class PagesGoalProgress extends LitElement {
   @property({ attribute: false }) goals: GoalNode[] = [];
   @property({ attribute: 'selected-goal-id' }) selectedGoalId?: string;
 
@@ -25,31 +24,23 @@ export class PagesGoalProgress extends RovingTabindexMixin(LitElement) {
       flex-shrink: 0;
     }
 
-    .breadcrumb-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: var(--pages-space-1, 4px);
-    }
-
-    .connector {
-      width: 2px;
-      height: var(--pages-space-1, 4px);
-      margin-left: 21px;
-    }
-    .connector.satisfied {
-      background: var(--pages-success-6, #74c7a4);
-    }
-    .connector.pending {
-      background: var(--pages-neutral-4, #45475a);
-    }
-
     .content {
       flex: 1;
       min-width: 0;
     }
+
+    .goal-description {
+      font-size: var(--pages-font-size-xs, 11px);
+      color: var(--pages-neutral-8, #9399b2);
+      line-height: var(--pages-line-height-xs, 1.3);
+      margin-top: var(--pages-space-0-5, 2px);
+    }
+
+    .goal-label--muted {
+      color: var(--pages-neutral-7, #7f849c);
+    }
+
+    ${statusStepItemStyles}
   `;
 
   override connectedCallback(): void {
@@ -75,31 +66,39 @@ export class PagesGoalProgress extends RovingTabindexMixin(LitElement) {
     if (active) this.selectedGoalId = active.id;
   }
 
-  private _handleItemClick(goal: GoalNode): void {
-    if (goal.status === 'satisfied' || goal.status === 'active') {
-      emitPagesEvent(this, 'goal:selected', { id: goal.id });
+  private _handlePrimitiveEvent = (e: Event): void => {
+    const detail = (e as CustomEvent).detail;
+    if (detail.topic === 'status-step:select') {
+      e.stopPropagation();
+      emitPagesEvent(this, 'goal:selected', { id: detail.payload.id });
     }
-  }
+  };
+
+  private _renderGoalItem = (node: StatusStepNode, _index: number, _selected: boolean): ReturnType<typeof html> => {
+    const goal = this.goals.find(g => g.id === node.id);
+    const muted = goal?.status === 'pending' || goal?.status === 'blocked';
+    return html`
+      <span class="ssi-dot ssi-dot--${node.variant}" aria-hidden="true"></span>
+      <span class="ssi-content">
+        <span class="ssi-label ${muted ? 'goal-label--muted' : ''}">${node.label}</span>
+        ${goal?.description ? html`<span class="goal-description">${goal.description}</span>` : nothing}
+      </span>
+    `;
+  };
 
   override render() {
+    const stepNodes = this.goals.map(goalToStepNode);
+
     return html`
       <nav class="sidebar" aria-label="Goal steps">
-        <ol class="breadcrumb-list" role="list">
-          ${this.goals.map((goal, i) => html`
-            <li>
-              <goal-breadcrumb-item
-                .goal=${goal}
-                .selected=${goal.id === this.selectedGoalId}
-                @click=${() => this._handleItemClick(goal)}
-              ></goal-breadcrumb-item>
-            </li>
-            ${i < this.goals.length - 1 ? html`
-              <li aria-hidden="true">
-                <div class="connector ${goal.status === 'satisfied' ? 'satisfied' : 'pending'}"></div>
-              </li>
-            ` : ''}
-          `)}
-        </ol>
+        <pages-status-step-list
+          direction="vertical"
+          .items=${stepNodes}
+          .renderItem=${this._renderGoalItem}
+          selected-id=${this.selectedGoalId ?? nothing}
+          aria-label="Goal steps"
+          @pages-event=${this._handlePrimitiveEvent}
+        ></pages-status-step-list>
       </nav>
       <div class="content">
         <slot></slot>
