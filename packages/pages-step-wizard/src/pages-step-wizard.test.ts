@@ -170,4 +170,29 @@ describe('PagesStepWizard', () => {
     const slot = shadow(el).querySelector('slot[name="step-content"]');
     expect(slot).not.toBeNull();
   });
+
+  it('passes additionalStyles to the step list for horizontal layout', async () => {
+    const el = createElement(STEPS) as any;
+    await el.updateComplete;
+    const list = stepList(el) as any;
+    expect(list.additionalStyles).toBeDefined();
+    expect(list.additionalStyles.length).toBeGreaterThan(0);
+  });
+
+  it('renders a separator between step bar and content', async () => {
+    const el = createElement(STEPS);
+    await (el as any).updateComplete;
+    const separator = shadow(el).querySelector('.sw-separator');
+    expect(separator).not.toBeNull();
+  });
+
+  it('renders step labels with muted style for upcoming steps', async () => {
+    const el = createElement(STEPS) as any;
+    await el.updateComplete;
+    const list = stepList(el) as any;
+    await list.updateComplete;
+    const items = listItems(el);
+    const upcomingLabel = items[2]!.querySelector('.ssi-label');
+    expect(upcomingLabel!.classList.contains('sw-label--muted')).toBe(true);
+  });
 });
