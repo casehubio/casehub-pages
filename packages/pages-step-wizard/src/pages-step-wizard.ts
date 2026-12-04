@@ -51,6 +51,8 @@ export class PagesStepWizard extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.setAttribute('role', 'region');
+    this.setAttribute('aria-label', 'Step wizard');
     if (!this.activeStepId) {
       this._defaultToCurrentStep();
     }
@@ -78,7 +80,7 @@ export class PagesStepWizard extends LitElement {
     }
   };
 
-  private _renderWizardItem = (node: StatusStepNode): TemplateResult => {
+  private _renderWizardItem = (node: StatusStepNode, _index: number, _selected: boolean): TemplateResult => {
     const step = this.steps.find(s => s.id === node.id);
     const muted = step?.status === 'upcoming';
     return html`

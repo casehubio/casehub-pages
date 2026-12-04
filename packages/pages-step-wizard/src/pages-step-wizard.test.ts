@@ -195,4 +195,27 @@ describe('PagesStepWizard', () => {
     const upcomingLabel = items[2]!.querySelector('.ssi-label');
     expect(upcomingLabel!.classList.contains('sw-label--muted')).toBe(true);
   });
+
+  it('sets role=region and aria-label on host', async () => {
+    const el = createElement(STEPS);
+    await (el as any).updateComplete;
+    expect(el.getAttribute('role')).toBe('region');
+    expect(el.getAttribute('aria-label')).toBe('Step wizard');
+  });
+
+  it('emits step:selected when the current step is clicked', async () => {
+    const el = createElement(STEPS);
+    await (el as any).updateComplete;
+    const list = stepList(el) as any;
+    await list.updateComplete;
+
+    const handler = vi.fn();
+    el.addEventListener('pages-event', (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail.topic === 'step:selected') handler(detail.payload);
+    });
+
+    listItems(el)[1]!.click();
+    expect(handler).toHaveBeenCalledWith({ id: 'verify' });
+  });
 });
