@@ -124,6 +124,9 @@ module.exports = (env = {}) => {
         },
       ],
       historyApiFallback: true,
+      client: {
+        overlay: { errors: true, warnings: false },
+      },
     },
     resolve: {
       ...common.resolve,
@@ -180,6 +183,9 @@ module.exports = (env = {}) => {
         "@xyflow/react/dist/style.css": path.resolve(__dirname, "../packages/graph-renderer/node_modules/@xyflow/react/dist/style.css"),
       },
     },
+    ignoreWarnings: [
+      { module: /source-map-loader/, message: /Failed to parse source map/ },
+    ],
     plugins: [
       ...(common.plugins || []),
       new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
