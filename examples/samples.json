@@ -773,6 +773,20 @@
           "tsPath": "Custom Components/Drift Badge.ts"
         },
         {
+          "name": "Goal Step Composition",
+          "path": "Custom Components/Goal Step Composition.page.yaml",
+          "category": "Custom Components",
+          "file": "Goal Step Composition.page.yaml",
+          "tags": [
+            "custom",
+            "composition",
+            "goal-progress",
+            "step-wizard",
+            "slot"
+          ],
+          "tsPath": "Custom Components/Goal Step Composition.ts"
+        },
+        {
           "name": "Iframe Components",
           "path": "Custom Components/Iframe Components.page.yaml",
           "category": "Custom Components",
@@ -803,20 +817,6 @@
             "web component"
           ],
           "tsPath": "Custom Components/Step Wizard.ts"
-        },
-        {
-          "name": "Goal Step Composition",
-          "path": "Custom Components/Goal Step Composition.page.yaml",
-          "category": "Custom Components",
-          "file": "Goal Step Composition.page.yaml",
-          "tags": [
-            "custom",
-            "composition",
-            "goal-progress",
-            "step-wizard",
-            "slot"
-          ],
-          "tsPath": "Custom Components/Goal Step Composition.ts"
         }
       ]
     },

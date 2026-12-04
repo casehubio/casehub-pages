@@ -1,9 +1,8 @@
-import '@casehubio/pages-step-wizard';
-import '@casehubio/pages-goal-progress';
+// pages-step-wizard and pages-goal-progress registered via casehub-entry.ts
 
 // --- 6a: Vertical outer (goal-progress), horizontal inner (step-wizard) ---
 
-var vh = document.getElementById('composed-vh') as any;
+var vh = document.getElementById('composed-vh');
 if (vh) {
   vh.goals = [
     { id: 'g1', label: 'Install DB', status: 'satisfied', description: 'PostgreSQL 16 installed and running' },
@@ -11,7 +10,7 @@ if (vh) {
     { id: 'g3', label: 'Application ready', status: 'pending' },
   ];
 
-  var wizard = document.createElement('pages-step-wizard') as any;
+  var wizard = document.createElement('pages-step-wizard');
   wizard.steps = [
     { id: 'number', label: 'Enter number', status: 'done' },
     { id: 'sms', label: 'Verify SMS', status: 'current' },
@@ -29,7 +28,7 @@ if (vh) {
 
 // --- 6b: Horizontal outer (step-wizard), vertical inner (goal-progress) ---
 
-var hv = document.getElementById('composed-hv') as any;
+var hv = document.getElementById('composed-hv');
 if (hv) {
   hv.steps = [
     { id: 'infra', label: 'Infrastructure', status: 'done' },
@@ -37,7 +36,7 @@ if (hv) {
     { id: 'validation', label: 'Validation', status: 'upcoming' },
   ];
 
-  var goalProgress = document.createElement('pages-goal-progress') as any;
+  var goalProgress = document.createElement('pages-goal-progress');
   goalProgress.setAttribute('slot', 'step-content');
   goalProgress.goals = [
     { id: 'db', label: 'Database', status: 'satisfied', description: 'PostgreSQL configured' },
