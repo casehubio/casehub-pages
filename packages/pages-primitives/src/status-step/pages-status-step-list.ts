@@ -101,6 +101,14 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
     .ssl-connector--info { background: var(--pages-info-6, #85c1dc); }
     .ssl-connector--accent { background: var(--pages-accent-6, #8caaee); }
 
+    .ssl-list--static .ssl-item {
+      cursor: default;
+    }
+
+    .ssl-list--static .ssl-item:not([aria-disabled="true"]):hover {
+      background: transparent;
+    }
+
     ${statusStepItemStyles}
   `;
 
@@ -108,6 +116,21 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
     super.willUpdate(changed);
     if (changed.has('direction')) {
       this.rovingDirection = this.direction;
+    }
+    if (changed.has('selectionMode')) {
+      if (this.selectionMode === 'none') {
+        if (this._selectCtrl) {
+          this._selectCtrl.teardown();
+          this.removeController(this._selectCtrl);
+          this._selectCtrl = undefined;
+        }
+        this.rovingSelector = '[data-roving-none]';
+      } else if (this.selectionMode === 'single') {
+        if (!this._selectCtrl) {
+          this._selectCtrl = new SingleSelectController(this, () => this.items);
+        }
+        this.rovingSelector = '[role="listitem"]';
+      }
     }
     if (changed.has('additionalStyles')) {
       const base = (this.constructor as typeof LitElement).elementStyles;
@@ -136,6 +159,7 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
         class=${classMap({
           'ssl-list': true,
           [`ssl-list--${this.direction}`]: true,
+          'ssl-list--static': this.selectionMode === 'none',
         })}
         role="list"
         aria-label=${this.ariaLabel || nothing}
@@ -154,11 +178,11 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
               : nothing}
             <div
               role="listitem"
-              tabindex="-1"
+              tabindex=${this.selectionMode !== 'none' ? '-1' : nothing}
               aria-current=${ariaCurrent ?? nothing}
               aria-disabled=${node.disabled ? 'true' : nothing}
               class="ssl-item"
-              @click=${() => this._selectCtrl?.handleClick(i)}
+              @click=${this.selectionMode !== 'none' ? () => this._selectCtrl?.handleClick(i) : nothing}
             >
               ${this.renderItem
                 ? this.renderItem(node, i, selected)

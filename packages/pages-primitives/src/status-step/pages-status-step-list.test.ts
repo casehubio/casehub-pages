@@ -182,4 +182,46 @@ describe('PagesStatusStepList', () => {
     item.click();
     expect(handler).toHaveBeenCalledWith({ id: 'a', node: ITEMS[0] });
   });
+
+  describe('selectionMode=none', () => {
+    it('does not emit status-step:select on click', async () => {
+      const el = createElement(ITEMS) as any;
+      el.selectionMode = 'none';
+      await el.updateComplete;
+      const handler = vi.fn();
+      el.addEventListener('pages-event', handler);
+      const item = shadow(el).querySelector('[role="listitem"]') as HTMLElement;
+      item.click();
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('does not set tabindex on items', async () => {
+      const el = createElement(ITEMS) as any;
+      el.selectionMode = 'none';
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      for (const item of items) {
+        expect(item.hasAttribute('tabindex')).toBe(false);
+      }
+    });
+
+    it('does not emit on Enter key', async () => {
+      const el = createElement(ITEMS) as any;
+      el.selectionMode = 'none';
+      await el.updateComplete;
+      const handler = vi.fn();
+      el.addEventListener('pages-event', handler);
+      const item = shadow(el).querySelector('[role="listitem"]') as HTMLElement;
+      item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('applies ssl-list--static class', async () => {
+      const el = createElement(ITEMS) as any;
+      el.selectionMode = 'none';
+      await el.updateComplete;
+      const list = shadow(el).querySelector('.ssl-list');
+      expect(list!.classList.contains('ssl-list--static')).toBe(true);
+    });
+  });
 });

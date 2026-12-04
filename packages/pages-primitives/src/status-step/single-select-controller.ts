@@ -23,6 +23,10 @@ export class SingleSelectController implements ReactiveController {
     this._host.removeEventListener('keydown', this._handleActivation);
   }
 
+  teardown(): void {
+    this._host.removeEventListener('keydown', this._handleActivation);
+  }
+
   handleClick(index: number): void {
     this._selectItem(index);
   }
