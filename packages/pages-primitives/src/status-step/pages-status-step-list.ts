@@ -2,11 +2,12 @@ import { LitElement, html, css, nothing, type CSSResultOrNative } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { adoptStyles } from '@lit/reactive-element';
-import { emitPagesEvent } from '@casehubio/pages-data';
 import { RovingTabindexMixin } from '../a11y/roving-tabindex.js';
 import type { RovingDirection } from '../a11y/roving-tabindex.js';
 import { renderStatusStepItem, statusStepItemStyles } from './status-step-item.js';
+import { SingleSelectController } from './single-select-controller.js';
 import type {
+  SelectionMode,
   StatusStepNode,
   StatusStepDirection,
   StatusStepListRenderItem,
@@ -23,7 +24,11 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
   @property({ attribute: 'selected-id' }) selectedId?: string;
   @property({ attribute: false }) renderItem?: StatusStepListRenderItem;
   @property({ attribute: false }) renderConnector?: StatusStepListRenderConnector;
+  @property({ attribute: 'selection-mode' }) selectionMode: SelectionMode = 'single';
   @property({ attribute: false }) additionalStyles?: CSSResultOrNative[];
+
+  private _selectCtrl: SingleSelectController | undefined =
+    new SingleSelectController(this, () => this.items);
 
   static override styles = css`
     :host { display: block; }
@@ -110,38 +115,7 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
     }
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.addEventListener('keydown', this._handleActivation);
-  }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.removeEventListener('keydown', this._handleActivation);
-  }
-
-  private _handleActivation = (e: KeyboardEvent): void => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      const target = e.composedPath().find(
-        (el) => el instanceof HTMLElement && el.getAttribute('role') === 'listitem'
-      ) as HTMLElement | undefined;
-      if (!target) return;
-      const listItems = Array.from(
-        this.shadowRoot!.querySelectorAll('[role="listitem"]')
-      );
-      const index = listItems.indexOf(target);
-      if (index >= 0) {
-        e.preventDefault();
-        this._selectItem(index);
-      }
-    }
-  };
-
-  private _selectItem(index: number): void {
-    const node = this.items[index];
-    if (!node || node.disabled) return;
-    emitPagesEvent(this, 'status-step:select', { id: node.id, node });
-  }
 
   private _renderDefaultConnector(fromNode: StatusStepNode): ReturnType<typeof html> {
     return html`
@@ -184,7 +158,7 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
               aria-current=${ariaCurrent ?? nothing}
               aria-disabled=${node.disabled ? 'true' : nothing}
               class="ssl-item"
-              @click=${() => this._selectItem(i)}
+              @click=${() => this._selectCtrl?.handleClick(i)}
             >
               ${this.renderItem
                 ? this.renderItem(node, i, selected)

@@ -162,4 +162,24 @@ describe('PagesStatusStepList', () => {
     const label = shadow(el).querySelector('.ssi-label');
     expect(label!.textContent).toBe('First');
   });
+
+  it('defaults selectionMode to single', async () => {
+    const el = createElement(ITEMS) as any;
+    await el.updateComplete;
+    expect(el.selectionMode).toBe('single');
+  });
+
+  it('still emits status-step:select in single mode', async () => {
+    const el = createElement(ITEMS) as any;
+    el.selectionMode = 'single';
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail.topic === 'status-step:select') handler(detail.payload);
+    });
+    const item = shadow(el).querySelector('[role="listitem"]') as HTMLElement;
+    item.click();
+    expect(handler).toHaveBeenCalledWith({ id: 'a', node: ITEMS[0] });
+  });
 });

@@ -1,5 +1,7 @@
 import type { TemplateResult } from 'lit';
 
+export type SelectionMode = 'single' | 'range' | 'none';
+
 export type StatusStepVariant = 'success' | 'warning' | 'danger' | 'neutral' | 'info' | 'accent';
 
 export type StatusStepDirection = 'vertical' | 'horizontal';
