@@ -1,16 +1,30 @@
-import { LitElement, html, css, nothing } from 'lit';
+import { LitElement, html, css, nothing, type CSSResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
-import { statusStepItemStyles } from '@casehubio/pages-primitives/status-step';
 import '@casehubio/pages-primitives/status-step';
 import type { StatusStepNode } from '@casehubio/pages-primitives/status-step';
 import type { GoalNode } from './types.js';
 import { goalToStepNode } from './types.js';
 
+const goalItemStyles: CSSResult = css`
+  .goal-description {
+    font-size: var(--pages-font-size-xs, 11px);
+    color: var(--pages-neutral-8, #9399b2);
+    line-height: var(--pages-line-height-xs, 1.3);
+    margin-top: var(--pages-space-0-5, 2px);
+  }
+
+  .goal-label--muted {
+    color: var(--pages-neutral-7, #7f849c);
+  }
+`;
+
 @customElement('pages-goal-progress')
 export class PagesGoalProgress extends LitElement {
   @property({ attribute: false }) goals: GoalNode[] = [];
   @property({ attribute: 'selected-goal-id' }) selectedGoalId?: string;
+
+  private _goalItemStyles = [goalItemStyles];
 
   static override styles = css`
     :host {
@@ -28,19 +42,6 @@ export class PagesGoalProgress extends LitElement {
       flex: 1;
       min-width: 0;
     }
-
-    .goal-description {
-      font-size: var(--pages-font-size-xs, 11px);
-      color: var(--pages-neutral-8, #9399b2);
-      line-height: var(--pages-line-height-xs, 1.3);
-      margin-top: var(--pages-space-0-5, 2px);
-    }
-
-    .goal-label--muted {
-      color: var(--pages-neutral-7, #7f849c);
-    }
-
-    ${statusStepItemStyles}
   `;
 
   override connectedCallback(): void {
@@ -95,8 +96,8 @@ export class PagesGoalProgress extends LitElement {
           direction="vertical"
           .items=${stepNodes}
           .renderItem=${this._renderGoalItem}
+          .additionalStyles=${this._goalItemStyles}
           selected-id=${this.selectedGoalId ?? nothing}
-          aria-label="Goal steps"
           @pages-event=${this._handlePrimitiveEvent}
         ></pages-status-step-list>
       </nav>

@@ -1,6 +1,7 @@
-import { LitElement, html, css, nothing } from 'lit';
+import { LitElement, html, css, nothing, type CSSResultOrNative } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { adoptStyles } from '@lit/reactive-element';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import { RovingTabindexMixin } from '../a11y/roving-tabindex.js';
 import type { RovingDirection } from '../a11y/roving-tabindex.js';
@@ -22,6 +23,7 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
   @property({ attribute: 'selected-id' }) selectedId?: string;
   @property({ attribute: false }) renderItem?: StatusStepListRenderItem;
   @property({ attribute: false }) renderConnector?: StatusStepListRenderConnector;
+  @property({ attribute: false }) additionalStyles?: CSSResultOrNative[];
 
   static override styles = css`
     :host { display: block; }
@@ -101,6 +103,10 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
     super.willUpdate(changed);
     if (changed.has('direction')) {
       this.rovingDirection = this.direction;
+    }
+    if (changed.has('additionalStyles')) {
+      const base = (this.constructor as typeof LitElement).elementStyles;
+      adoptStyles(this.shadowRoot!, [...base, ...(this.additionalStyles ?? [])]);
     }
   }
 

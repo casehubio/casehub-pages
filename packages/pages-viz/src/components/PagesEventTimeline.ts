@@ -1,9 +1,8 @@
-import { html, css, nothing, type TemplateResult, type PropertyValues } from "lit";
+import { html, css, nothing, type CSSResult, type TemplateResult, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { TypedDataSet } from "@casehubio/pages-data";
 import type { EventTimelineProps, EventTimelineLayout } from "@casehubio/pages-component";
 import { emitPagesEvent } from "@casehubio/pages-data";
-import { statusStepItemStyles } from "@casehubio/pages-primitives/status-step";
 import "@casehubio/pages-primitives/status-step";
 import type { StatusStepNode, StatusStepDirection } from "@casehubio/pages-primitives/status-step";
 import { PagesElement } from "../base/PagesElement.js";
@@ -83,8 +82,11 @@ export class PagesEventTimeline extends PagesElement<EventTimelineProps> {
     }
     .load-more-button:hover { background: var(--pages-accent-3, #dbeafe); }
     .load-more-button:disabled { cursor: default; opacity: 0.6; }
-    ${statusStepItemStyles}
+    ${compactTimelineStyles}
+    ${filterBarStyles}
+  `;
 
+  private static _timelineItemStyles: CSSResult[] = [css`
     .node-header {
       display: flex;
       justify-content: space-between;
@@ -120,9 +122,7 @@ export class PagesEventTimeline extends PagesElement<EventTimelineProps> {
     .stage-actor { font-size: 11px; color: var(--pages-neutral-9, #6b7280); }
     .stage-time { font-size: 10px; color: var(--pages-neutral-8, #9ca3af); }
     ${propertyTreeStyles}
-    ${compactTimelineStyles}
-    ${filterBarStyles}
-  `;
+  `];
 
   private _resolveStrategy(): EventTimelineStrategy | undefined {
     if (this.strategy) return this.strategy;
@@ -407,6 +407,7 @@ export class PagesEventTimeline extends PagesElement<EventTimelineProps> {
               .items=${filtered.map(eventToStepNode)}
               .renderItem=${layout === "horizontal" ? this._renderHorizontalItem : this._renderVerticalItem}
               .renderConnector=${layout === "horizontal" ? this._renderHorizontalConnector : undefined}
+              .additionalStyles=${PagesEventTimeline._timelineItemStyles}
               aria-label="Timeline"
               @pages-event=${this._handlePrimitiveEvent}
             ></pages-status-step-list>
