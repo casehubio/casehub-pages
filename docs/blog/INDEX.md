@@ -6,3 +6,4 @@
 | [2026-12-02-mdp01-module-federation-plugins.md](2026-12-02-mdp01-module-federation-plugins.md) | 2026-12-02 | Module Federation 2.0 plugin loading — Tier 2 fills the gap between direct imports and iframes with shared-dependency runtime loading |
 | [2026-12-03-mdp01-goal-progress-component.md](2026-12-03-mdp01-goal-progress-component.md) | 2026-12-03 | Goal progress component — reusable breadcrumb sidebar for goal-chain setup flows |
 | [2026-12-04-mdp01-status-step-primitives.md](2026-12-04-mdp01-status-step-primitives.md) | 2026-12-04 | Extracting shared StatusStepList/StatusStepItem primitives — variant-based visual vocabulary, composable direction-aware lists, shadow DOM styling boundary fix |
+| [2026-12-04-mdp02-step-wizard-component.md](2026-12-04-mdp02-step-wizard-component.md) | 2026-12-04 | Step wizard component — horizontal progression composing the same status-step-list primitive as goal-progress and event-timeline |
