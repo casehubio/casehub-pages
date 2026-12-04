@@ -6,6 +6,7 @@ import { RovingTabindexMixin } from '../a11y/roving-tabindex.js';
 import type { RovingDirection } from '../a11y/roving-tabindex.js';
 import { renderStatusStepItem, statusStepItemStyles } from './status-step-item.js';
 import { SingleSelectController } from './single-select-controller.js';
+import { RangeSelectController } from './range-select-controller.js';
 import type {
   SelectionMode,
   StatusStepNode,
@@ -29,6 +30,7 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
 
   private _selectCtrl: SingleSelectController | undefined =
     new SingleSelectController(this, () => this.items);
+  private _rangeCtrl: RangeSelectController | undefined;
 
   static override styles = css`
     :host { display: block; }
@@ -109,6 +111,18 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
       background: transparent;
     }
 
+    .ssl-connector[data-in-range] {
+      opacity: 1;
+      box-shadow: 0 0 4px var(--pages-accent-6, #8caaee);
+    }
+
+    .ssl-item[data-range-anchor],
+    .ssl-item[data-range-extent] {
+      background: var(--pages-accent-3, rgba(137, 180, 250, 0.1));
+      outline: 1px solid var(--pages-accent-6, #8caaee);
+      outline-offset: -1px;
+    }
+
     ${statusStepItemStyles}
   `;
 
@@ -118,17 +132,23 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
       this.rovingDirection = this.direction;
     }
     if (changed.has('selectionMode')) {
+      if (this._selectCtrl) {
+        this._selectCtrl.teardown();
+        this.removeController(this._selectCtrl);
+        this._selectCtrl = undefined;
+      }
+      if (this._rangeCtrl) {
+        this._rangeCtrl.teardown();
+        this.removeController(this._rangeCtrl);
+        this._rangeCtrl = undefined;
+      }
       if (this.selectionMode === 'none') {
-        if (this._selectCtrl) {
-          this._selectCtrl.teardown();
-          this.removeController(this._selectCtrl);
-          this._selectCtrl = undefined;
-        }
         this.rovingSelector = '[data-roving-none]';
       } else if (this.selectionMode === 'single') {
-        if (!this._selectCtrl) {
-          this._selectCtrl = new SingleSelectController(this, () => this.items);
-        }
+        this._selectCtrl = new SingleSelectController(this, () => this.items);
+        this.rovingSelector = '[role="listitem"]';
+      } else if (this.selectionMode === 'range') {
+        this._rangeCtrl = new RangeSelectController(this, () => this.items);
         this.rovingSelector = '[role="listitem"]';
       }
     }
@@ -140,7 +160,10 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
 
 
 
-  private _renderDefaultConnector(fromNode: StatusStepNode): ReturnType<typeof html> {
+  private _renderDefaultConnector(fromNode: StatusStepNode, fromIndex: number): ReturnType<typeof html> {
+    const inRange = this.selectionMode === 'range'
+      && this._rangeCtrl?.isInRange(fromIndex)
+      && this._rangeCtrl?.isInRange(fromIndex + 1);
     return html`
       <div
         class=${classMap({
@@ -149,11 +172,21 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
           [`ssl-connector--${fromNode.variant}`]: true,
         })}
         aria-hidden="true"
+        data-in-range=${inRange ? '' : nothing}
       ></div>
     `;
   }
 
+  private _handleItemClick(i: number, e: MouseEvent): void {
+    if (this.selectionMode === 'range') {
+      this._rangeCtrl?.handleClick(i, e.shiftKey);
+    } else if (this.selectionMode === 'single') {
+      this._selectCtrl?.handleClick(i);
+    }
+  }
+
   override render() {
+    const isRange = this.selectionMode === 'range';
     return html`
       <div
         class=${classMap({
@@ -164,25 +197,30 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
         role="list"
         aria-label=${this.ariaLabel || nothing}
         aria-orientation=${this.direction}
+        aria-multiselectable=${isRange ? 'true' : nothing}
       >
         ${this.items.map((node, i) => {
           const selected = node.id === this.selectedId;
           const ariaCurrent = node.ariaCurrent
             ?? (selected ? 'true' : undefined);
+          const inRange = isRange && this._rangeCtrl?.isInRange(i);
 
           return html`
             ${i > 0
               ? (this.renderConnector
                 ? this.renderConnector(this.items[i - 1]!, node, this.direction)
-                : this._renderDefaultConnector(this.items[i - 1]!))
+                : this._renderDefaultConnector(this.items[i - 1]!, i - 1))
               : nothing}
             <div
               role="listitem"
               tabindex=${this.selectionMode !== 'none' ? '-1' : nothing}
               aria-current=${ariaCurrent ?? nothing}
               aria-disabled=${node.disabled ? 'true' : nothing}
+              aria-selected=${isRange && inRange ? 'true' : nothing}
               class="ssl-item"
-              @click=${this.selectionMode !== 'none' ? () => this._selectCtrl?.handleClick(i) : nothing}
+              data-range-anchor=${isRange && this._rangeCtrl?.isAnchor(i) ? '' : nothing}
+              data-range-extent=${isRange && this._rangeCtrl?.isExtent(i) ? '' : nothing}
+              @click=${this.selectionMode !== 'none' ? (e: MouseEvent) => this._handleItemClick(i, e) : nothing}
             >
               ${this.renderItem
                 ? this.renderItem(node, i, selected)

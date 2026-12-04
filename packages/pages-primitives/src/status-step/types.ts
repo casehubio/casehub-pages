@@ -21,3 +21,10 @@ export interface StatusStepListRenderItem {
 export interface StatusStepListRenderConnector {
   (fromNode: StatusStepNode, toNode: StatusStepNode, direction: StatusStepDirection): TemplateResult;
 }
+
+export interface StatusStepRangePayload {
+  startId: string;
+  endId: string;
+  startIndex: number;
+  endIndex: number;
+}

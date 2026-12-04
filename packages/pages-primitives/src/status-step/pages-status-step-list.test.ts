@@ -224,4 +224,186 @@ describe('PagesStatusStepList', () => {
       expect(list!.classList.contains('ssl-list--static')).toBe(true);
     });
   });
+
+  describe('selectionMode=range', () => {
+    function createRangeEl(items: StatusStepNode[]) {
+      const el = document.createElement('pages-status-step-list') as any;
+      el.items = items;
+      el.selectionMode = 'range';
+      document.body.appendChild(el);
+      return el;
+    }
+
+    it('sets aria-multiselectable on the list', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const list = shadow(el).querySelector('[role="list"]');
+      expect(list!.getAttribute('aria-multiselectable')).toBe('true');
+    });
+
+    it('emits status-step:range-changed on first click (anchor only)', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const handler = vi.fn();
+      el.addEventListener('pages-event', (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        if (detail.topic === 'status-step:range-changed') handler(detail.payload);
+      });
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[0] as HTMLElement).click();
+      expect(handler).toHaveBeenCalledWith({
+        startId: 'a', endId: 'a', startIndex: 0, endIndex: 0,
+      });
+    });
+
+    it('emits range-changed with anchor and extent on second click', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const payloads: any[] = [];
+      el.addEventListener('pages-event', (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        if (detail.topic === 'status-step:range-changed') payloads.push(detail.payload);
+      });
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[0] as HTMLElement).click();
+      (items[2] as HTMLElement).click();
+      expect(payloads).toHaveLength(2);
+      expect(payloads[1]).toEqual({
+        startId: 'a', endId: 'c', startIndex: 0, endIndex: 2,
+      });
+    });
+
+    it('normalises start/end so startIndex <= endIndex', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const payloads: any[] = [];
+      el.addEventListener('pages-event', (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        if (detail.topic === 'status-step:range-changed') payloads.push(detail.payload);
+      });
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[2] as HTMLElement).click();
+      (items[0] as HTMLElement).click();
+      expect(payloads[1]).toEqual({
+        startId: 'a', endId: 'c', startIndex: 0, endIndex: 2,
+      });
+    });
+
+    it('sets aria-selected on items in range', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[0] as HTMLElement).click();
+      (items[2] as HTMLElement).click();
+      await el.updateComplete;
+      expect(items[0]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[1]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[2]!.getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('moves extent without changing anchor on shift+click', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const payloads: any[] = [];
+      el.addEventListener('pages-event', (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        if (detail.topic === 'status-step:range-changed') payloads.push(detail.payload);
+      });
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[0] as HTMLElement).click();
+      (items[2] as HTMLElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true, composed: true, shiftKey: true })
+      );
+      expect(payloads[1]).toEqual({
+        startId: 'a', endId: 'c', startIndex: 0, endIndex: 2,
+      });
+    });
+
+    it('does not emit for disabled items', async () => {
+      const items: StatusStepNode[] = [
+        { id: 'a', label: 'First', variant: 'neutral', disabled: true },
+        { id: 'b', label: 'Second', variant: 'accent' },
+      ];
+      const el = createRangeEl(items);
+      await el.updateComplete;
+      const handler = vi.fn();
+      el.addEventListener('pages-event', handler);
+      const listItems = shadow(el).querySelectorAll('[role="listitem"]');
+      (listItems[0] as HTMLElement).click();
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('emits on Enter key (sets anchor)', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const handler = vi.fn();
+      el.addEventListener('pages-event', (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        if (detail.topic === 'status-step:range-changed') handler(detail.payload);
+      });
+      const item = shadow(el).querySelectorAll('[role="listitem"]')[0] as HTMLElement;
+      item.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+      expect(handler).toHaveBeenCalledWith({
+        startId: 'a', endId: 'a', startIndex: 0, endIndex: 0,
+      });
+    });
+
+    it('emits on Shift+Enter (moves extent)', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const payloads: any[] = [];
+      el.addEventListener('pages-event', (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        if (detail.topic === 'status-step:range-changed') payloads.push(detail.payload);
+      });
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[0] as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
+      );
+      (items[2] as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, shiftKey: true })
+      );
+      expect(payloads[1]).toEqual({
+        startId: 'a', endId: 'c', startIndex: 0, endIndex: 2,
+      });
+    });
+
+    it('does not emit status-step:select', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const handler = vi.fn();
+      el.addEventListener('pages-event', (e: Event) => {
+        const detail = (e as CustomEvent).detail;
+        if (detail.topic === 'status-step:select') handler();
+      });
+      const item = shadow(el).querySelector('[role="listitem"]') as HTMLElement;
+      item.click();
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('sets data-in-range on connectors between range items', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[0] as HTMLElement).click();
+      (items[2] as HTMLElement).click();
+      await el.updateComplete;
+      const connectors = shadow(el).querySelectorAll('.ssl-connector');
+      expect(connectors[0]!.hasAttribute('data-in-range')).toBe(true);
+      expect(connectors[1]!.hasAttribute('data-in-range')).toBe(true);
+    });
+
+    it('sets data-range-anchor and data-range-extent on endpoints', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      (items[0] as HTMLElement).click();
+      (items[2] as HTMLElement).click();
+      await el.updateComplete;
+      expect(items[0]!.hasAttribute('data-range-anchor')).toBe(true);
+      expect(items[2]!.hasAttribute('data-range-extent')).toBe(true);
+      expect(items[1]!.hasAttribute('data-range-anchor')).toBe(false);
+      expect(items[1]!.hasAttribute('data-range-extent')).toBe(false);
+    });
+  });
 });
