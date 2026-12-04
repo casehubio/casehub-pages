@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Step Wizard — Component Gallery</title>
+<style>
+  :root {
+    --bg: #1e1e2e;
+    --surface: #282a3a;
+    --border: #3b3d52;
+    --text: #cdd6f4;
+    --text-dim: #7f849c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 32px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 24px; }
+  h2 { font-size: 14px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin: 32px 0 12px; }
+
+  .demo {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .step-form {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+  }
+
+  .step-form h3 { font-size: 16px; margin-bottom: 8px; }
+  .step-form p { font-size: 13px; color: var(--text-dim); margin-bottom: 12px; }
+
+  .step-form input {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+
+  .step-form button {
+    padding: 6px 16px;
+    background: #89b4fa;
+    color: #1e1e2e;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .step-form button:hover { background: #74c7ec; }
+
+  .step-form .success {
+    color: #a6e3a1;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .event-log {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+    max-height: 60px;
+    overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+<h1>Step Wizard — Component Gallery</h1>
+
+<h2>1. Mid-Flow — API Setup Wizard</h2>
+<div class="demo" id="demo-mid-flow"></div>
+
+<h2>2. All Steps Done</h2>
+<div class="demo" id="demo-all-done"></div>
+
+<h2>3. Single Step (No Step Bar)</h2>
+<div class="demo" id="demo-single"></div>
+
+<h2>4. Five-Step Flow</h2>
+<div class="demo" id="demo-long"></div>
+
+<h2>5. Live Simulation — Click "Complete" to Advance</h2>
+<div class="demo" id="demo-simulation"></div>
+
+<h2>6. Composed with Goal Progress</h2>
+<div class="demo" id="demo-composed"></div>
+
+<script type="module">
+  import './src/pages-step-wizard.js';
+
+  const stepContent = {
+    'api-key': { title: 'Enter API Key', desc: 'Paste your API key from the developer portal.', field: 'API Key' },
+    'verify': { title: 'Verify Connection', desc: 'We will test connectivity with your API key.', field: 'Endpoint URL' },
+    'confirm': { title: 'Confirm Setup', desc: 'Review your configuration and confirm.', field: null },
+  };
+
+  function createStepContent(stepId, onComplete) {
+    const info = stepContent[stepId];
+    const div = document.createElement('div');
+    div.className = 'step-form';
+    div.setAttribute('slot', 'step-content');
+    if (!info) {
+      div.innerHTML = '<p>Unknown step</p>';
+      return div;
+    }
+    div.innerHTML = `
+      <h3>${info.title}</h3>
+      <p>${info.desc}</p>
+      ${info.field ? `<input type="text" placeholder="${info.field}">` : '<p class="success">All settings verified. Ready to go.</p>'}
+      <button>${info.field ? 'Next' : 'Finish'}</button>
+    `;
+    div.querySelector('button').addEventListener('click', () => onComplete(stepId));
+    return div;
+  }
+
+  // Demo 1: Mid-flow
+  {
+    const container = document.getElementById('demo-mid-flow');
+    const el = document.createElement('pages-step-wizard');
+    el.steps = [
+      { id: 'api-key', label: 'API key', status: 'done' },
+      { id: 'verify', label: 'Verify', status: 'current' },
+      { id: 'confirm', label: 'Confirm', status: 'upcoming' },
+    ];
+    const content = createStepContent('verify', () => {});
+    el.appendChild(content);
+    container.appendChild(el);
+  }
+
+  // Demo 2: All done
+  {
+    const container = document.getElementById('demo-all-done');
+    const el = document.createElement('pages-step-wizard');
+    el.steps = [
+      { id: 'api-key', label: 'API key', status: 'done' },
+      { id: 'verify', label: 'Verify', status: 'done' },
+      { id: 'confirm', label: 'Confirm', status: 'done' },
+    ];
+    const content = document.createElement('div');
+    content.className = 'step-form';
+    content.setAttribute('slot', 'step-content');
+    content.innerHTML = '<p class="success">Setup complete. All steps verified.</p>';
+    el.appendChild(content);
+    container.appendChild(el);
+  }
+
+  // Demo 3: Single step (no step bar)
+  {
+    const container = document.getElementById('demo-single');
+    const el = document.createElement('pages-step-wizard');
+    el.steps = [
+      { id: 'quick-setup', label: 'Quick setup', status: 'current' },
+    ];
+    const content = document.createElement('div');
+    content.className = 'step-form';
+    content.setAttribute('slot', 'step-content');
+    content.innerHTML = '<h3>Quick Setup</h3><p>Single-step goal — no step bar rendered, just the content.</p><input type="text" placeholder="Enter value"><button>Done</button>';
+    el.appendChild(content);
+    container.appendChild(el);
+  }
+
+  // Demo 4: Five-step flow
+  {
+    const container = document.getElementById('demo-long');
+    const el = document.createElement('pages-step-wizard');
+    el.steps = [
+      { id: 's1', label: 'Account', status: 'done' },
+      { id: 's2', label: 'Credentials', status: 'done' },
+      { id: 's3', label: 'Permissions', status: 'current' },
+      { id: 's4', label: 'Test', status: 'upcoming' },
+      { id: 's5', label: 'Activate', status: 'upcoming' },
+    ];
+    const content = document.createElement('div');
+    content.className = 'step-form';
+    content.setAttribute('slot', 'step-content');
+    content.innerHTML = '<h3>Set Permissions</h3><p>Configure the access scope for this integration.</p><input type="text" placeholder="Scope (e.g. read:events)">';
+    el.appendChild(content);
+    container.appendChild(el);
+  }
+
+  // Demo 5: Live simulation
+  {
+    const container = document.getElementById('demo-simulation');
+    const el = document.createElement('pages-step-wizard');
+    const log = document.createElement('div');
+    log.className = 'event-log';
+
+    let steps = [
+      { id: 'api-key', label: 'API key', status: 'current' },
+      { id: 'verify', label: 'Verify', status: 'upcoming' },
+      { id: 'confirm', label: 'Confirm', status: 'upcoming' },
+    ];
+
+    function renderSimulation() {
+      el.steps = [...steps];
+      el.innerHTML = '';
+      const currentStep = steps.find(s => s.status === 'current');
+      if (currentStep) {
+        const content = createStepContent(currentStep.id, (id) => {
+          el.completeStep(id);
+          const idx = steps.findIndex(s => s.id === id);
+          if (idx >= 0) {
+            steps[idx] = { ...steps[idx], status: 'done' };
+            if (idx + 1 < steps.length) {
+              steps[idx + 1] = { ...steps[idx + 1], status: 'current' };
+            }
+            renderSimulation();
+          }
+        });
+        el.appendChild(content);
+      } else {
+        const done = document.createElement('div');
+        done.className = 'step-form';
+        done.setAttribute('slot', 'step-content');
+        done.innerHTML = '<p class="success">All steps complete!</p><button>Reset</button>';
+        done.querySelector('button').addEventListener('click', () => {
+          steps = [
+            { id: 'api-key', label: 'API key', status: 'current' },
+            { id: 'verify', label: 'Verify', status: 'upcoming' },
+            { id: 'confirm', label: 'Confirm', status: 'upcoming' },
+          ];
+          log.innerHTML = '';
+          renderSimulation();
+        });
+        el.appendChild(done);
+      }
+    }
+
+    el.addEventListener('pages-event', (e) => {
+      const { topic, payload } = e.detail;
+      const entry = document.createElement('div');
+      entry.textContent = `${topic}: ${JSON.stringify(payload)}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    });
+
+    renderSimulation();
+    container.appendChild(el);
+    container.appendChild(log);
+  }
+
+  // Demo 6: Composed with goal-progress (simulated nesting)
+  {
+    const container = document.getElementById('demo-composed');
+    const info = document.createElement('p');
+    info.style.cssText = 'font-size: 13px; color: var(--text-dim); margin-bottom: 16px;';
+    info.textContent = 'Step wizard slotted inside goal-progress — neither component imports the other.';
+    container.appendChild(info);
+
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'display: flex; gap: 24px;';
+
+    const sidebar = document.createElement('div');
+    sidebar.style.cssText = 'width: 180px; flex-shrink: 0;';
+    sidebar.innerHTML = `
+      <div style="font-size: 13px; font-weight: 500; margin-bottom: 12px;">Goals</div>
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 4px;">
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: #a6e3a1;"></span>
+          <span style="font-size: 13px;">Install DB</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 4px; background: rgba(137, 180, 250, 0.1);">
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: #89b4fa;"></span>
+          <span style="font-size: 13px;">Register with Signal</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 4px;">
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: #585b70;"></span>
+          <span style="font-size: 13px; color: #7f849c;">Application ready</span>
+        </div>
+      </div>
+    `;
+
+    const content = document.createElement('div');
+    content.style.cssText = 'flex: 1; min-width: 0;';
+
+    const wizard = document.createElement('pages-step-wizard');
+    wizard.steps = [
+      { id: 'number', label: 'Enter number', status: 'done' },
+      { id: 'sms', label: 'Verify SMS', status: 'current' },
+      { id: 'confirm', label: 'Confirm', status: 'upcoming' },
+    ];
+    const stepForm = document.createElement('div');
+    stepForm.className = 'step-form';
+    stepForm.setAttribute('slot', 'step-content');
+    stepForm.innerHTML = '<h3>Verify SMS Code</h3><p>Enter the 6-digit code sent to your phone.</p><input type="text" placeholder="123456"><button>Verify</button>';
+    wizard.appendChild(stepForm);
+
+    content.appendChild(wizard);
+    wrapper.appendChild(sidebar);
+    wrapper.appendChild(content);
+    container.appendChild(wrapper);
+  }
+</script>
+</body>
+</html>
