@@ -142,4 +142,32 @@ describe('PagesStepWizard', () => {
     const list = stepList(el);
     expect(list.getAttribute('direction')).toBe('horizontal');
   });
+
+  it('respects explicit activeStepId prop', async () => {
+    const el = createElement(STEPS, 'api-key') as any;
+    await el.updateComplete;
+    expect(el.activeStepId).toBe('api-key');
+  });
+
+  it('falls back to current step when activeStepId no longer exists in steps', async () => {
+    const el = createElement(STEPS, 'api-key') as any;
+    await el.updateComplete;
+    expect(el.activeStepId).toBe('api-key');
+
+    el.steps = [
+      { id: 's1', label: 'New step', status: 'current' },
+      { id: 's2', label: 'Next', status: 'upcoming' },
+    ];
+    await el.updateComplete;
+    expect(el.activeStepId).toBe('s1');
+  });
+
+  it('renders empty steps without error', async () => {
+    const el = createElement([]);
+    await (el as any).updateComplete;
+    const list = shadow(el).querySelector('pages-status-step-list');
+    expect(list).toBeNull();
+    const slot = shadow(el).querySelector('slot[name="step-content"]');
+    expect(slot).not.toBeNull();
+  });
 });

@@ -2041,6 +2041,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@casehubio/pages-step-wizard@workspace:packages/pages-step-wizard":
+  version: 0.0.0-use.local
+  resolution: "@casehubio/pages-step-wizard@workspace:packages/pages-step-wizard"
+  dependencies:
+    "@casehubio/pages-data": "workspace:^"
+    "@casehubio/pages-primitives": "workspace:^"
+    "@casehubio/pages-tsconfig": "workspace:*"
+    lit: "npm:^3.3.3"
+    rimraf: "npm:^6.1.0"
+    typescript: "npm:~5.8.0"
+    vitest: "npm:^3.2.1"
+  languageName: unknown
+  linkType: soft
+
 "@casehubio/pages-table@workspace:*, @casehubio/pages-table@workspace:packages/pages-table":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-table@workspace:packages/pages-table"
