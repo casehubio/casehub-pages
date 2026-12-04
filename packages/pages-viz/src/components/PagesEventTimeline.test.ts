@@ -4,6 +4,16 @@ import { toTypedDataSet } from "@casehubio/pages-data";
 import type { EventTimelineNode, EventTimelineStrategy } from "./event-timeline-types.js";
 import { PagesEventTimeline } from "./PagesEventTimeline.js";
 
+function getStepList(el: PagesEventTimeline): HTMLElement | null {
+  return el.shadowRoot!.querySelector("pages-status-step-list");
+}
+
+async function getListItems(el: PagesEventTimeline): Promise<NodeListOf<HTMLElement>> {
+  const list = getStepList(el);
+  if (list) await (list as any).updateComplete;
+  return list?.shadowRoot?.querySelectorAll('[role="listitem"]') ?? (document.createDocumentFragment().querySelectorAll("*") as any);
+}
+
 function makeDataSet(
   columns: [string, string][],
   rows: (string | number | null)[][],
@@ -51,11 +61,11 @@ describe("PagesEventTimeline", () => {
     el.dataSet = makeDataSet([["key", "LABEL"]], [["dummy"]]);
     await el.updateComplete;
 
-    const nodes = el.shadowRoot!.querySelectorAll(".timeline-node");
+    const nodes = await getListItems(el);
     expect(nodes.length).toBe(3);
   });
 
-  it("applies status class to nodes", async () => {
+  it("renders variant dot for nodes", async () => {
     el.strategy = testStrategy;
     el.data = testNodes;
     el.props = { lookup: { dataSetId: "test" as DataSetId, operations: [] } };
@@ -64,8 +74,10 @@ describe("PagesEventTimeline", () => {
     el.dataSet = makeDataSet([["key", "LABEL"]], [["dummy"]]);
     await el.updateComplete;
 
-    const firstNode = el.shadowRoot!.querySelector(".timeline-node");
-    expect(firstNode!.classList.contains("status-completed")).toBe(true);
+    const list = getStepList(el);
+    await (list as any).updateComplete;
+    const dot = list!.shadowRoot!.querySelector(".ssi-dot--success");
+    expect(dot).not.toBeNull();
   });
 
   it("renders nodes from DataSet when no direct data", async () => {
@@ -83,10 +95,11 @@ describe("PagesEventTimeline", () => {
     el.dataSet = ds;
     await el.updateComplete;
 
-    const nodes = el.shadowRoot!.querySelectorAll(".timeline-node");
+    const nodes = await getListItems(el);
     expect(nodes.length).toBe(2);
 
-    const firstLabel = el.shadowRoot!.querySelector(".node-label");
+    const list = getStepList(el);
+    const firstLabel = list!.shadowRoot!.querySelector(".node-label");
     expect(firstLabel!.textContent).toBe("Case Started");
   });
 
@@ -99,12 +112,15 @@ describe("PagesEventTimeline", () => {
     el.dataSet = makeDataSet([["key", "LABEL"]], [["dummy"]]);
     await el.updateComplete;
 
-    const expandBtn = el.shadowRoot!.querySelector(".expand-button") as HTMLElement;
+    const list = getStepList(el);
+    await (list as any).updateComplete;
+    const expandBtn = list!.shadowRoot!.querySelector(".expand-button") as HTMLElement;
     expect(expandBtn).not.toBeNull();
     expandBtn.click();
     await el.updateComplete;
+    await (list as any).updateComplete;
 
-    const detail = el.shadowRoot!.querySelector(".payload-detail");
+    const detail = list!.shadowRoot!.querySelector(".payload-detail");
     expect(detail).not.toBeNull();
   });
 
@@ -118,7 +134,7 @@ describe("PagesEventTimeline", () => {
     el.dataSet = makeDataSet([["key", "LABEL"]], [["dummy"]]);
     await el.updateComplete;
 
-    const nodes = el.shadowRoot!.querySelectorAll(".timeline-node");
+    const nodes = await getListItems(el);
     expect(nodes.length).toBe(1);
   });
 
@@ -163,7 +179,7 @@ describe("PagesEventTimeline", () => {
     el.dataSet = makeDataSet([["key", "LABEL"]], [["dummy"]]);
     await el.updateComplete;
 
-    const nodes = el.shadowRoot!.querySelectorAll(".timeline-node");
+    const nodes = await getListItems(el);
     expect(nodes.length).toBe(3);
     const firstLabel = nodes[0]!.querySelector(".node-label");
     expect(firstLabel!.textContent).toBe("Pending Review");
@@ -182,12 +198,13 @@ describe("PagesEventTimeline", () => {
     el.dataSet = makeDataSet([["key", "LABEL"]], [["dummy"]]);
     await el.updateComplete;
 
-    const pipeline = el.shadowRoot!.querySelector(".pipeline");
-    expect(pipeline).not.toBeNull();
-    expect(pipeline!.getAttribute("role")).toBe("list");
-    expect(pipeline!.getAttribute("aria-orientation")).toBe("horizontal");
+    const list = getStepList(el);
+    expect(list).not.toBeNull();
+    await (list as any).updateComplete;
+    const listContainer = list!.shadowRoot!.querySelector('[role="list"]');
+    expect(listContainer!.getAttribute("aria-orientation")).toBe("horizontal");
 
-    const stages = el.shadowRoot!.querySelectorAll('[role="listitem"]');
+    const stages = await getListItems(el);
     expect(stages.length).toBe(3);
   });
 
@@ -212,7 +229,7 @@ describe("PagesEventTimeline", () => {
     document.body.appendChild(el);
     await el.updateComplete;
 
-    const nodes = el.shadowRoot!.querySelectorAll(".timeline-node");
+    const nodes = await getListItems(el);
     expect(nodes.length).toBe(3);
   });
 
@@ -223,9 +240,11 @@ describe("PagesEventTimeline", () => {
     document.body.appendChild(el);
     await el.updateComplete;
 
-    const pipeline = el.shadowRoot!.querySelector(".pipeline");
-    expect(pipeline).not.toBeNull();
-    expect(pipeline!.getAttribute("role")).toBe("list");
+    const list = getStepList(el);
+    expect(list).not.toBeNull();
+    await (list as any).updateComplete;
+    const listContainer = list!.shadowRoot!.querySelector('[role="list"]');
+    expect(listContainer!.getAttribute("aria-orientation")).toBe("horizontal");
   });
 
   it("resolves renderNode from component property over strategy", async () => {

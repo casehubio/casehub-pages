@@ -3,13 +3,16 @@ import { customElement, property, state } from "lit/decorators.js";
 import type { TypedDataSet } from "@casehubio/pages-data";
 import type { EventTimelineProps, EventTimelineLayout } from "@casehubio/pages-component";
 import { emitPagesEvent } from "@casehubio/pages-data";
+import { statusStepItemStyles } from "@casehubio/pages-primitives/status-step";
+import "@casehubio/pages-primitives/status-step";
+import type { StatusStepNode, StatusStepDirection } from "@casehubio/pages-primitives/status-step";
 import { PagesElement } from "../base/PagesElement.js";
 import { cellToRaw } from "../base/cell-extract.js";
 import type { EventTimelineNode, EventTimelineStrategy, PaginationMeta } from "./event-timeline-types.js";
-import { renderVerticalTimeline, verticalTimelineStyles } from "./event-timeline/renderers/vertical.js";
-import { renderHorizontalTimeline, horizontalTimelineStyles } from "./event-timeline/renderers/horizontal.js";
+import { eventToStepNode } from "./event-timeline-types.js";
 import { renderCompactTimeline, compactTimelineStyles } from "./event-timeline/renderers/compact.js";
 import { renderFilterBar, filterBarStyles } from "./event-timeline/renderers/filter-bar.js";
+import { renderPropertyTree, propertyTreeStyles } from "@casehubio/pages-ui-components";
 
 const chronologicalStrategy: EventTimelineStrategy<EventTimelineNode[]> = {
   toNodes: (data) => [...data].sort((a, b) => {
@@ -80,8 +83,43 @@ export class PagesEventTimeline extends PagesElement<EventTimelineProps> {
     }
     .load-more-button:hover { background: var(--pages-accent-3, #dbeafe); }
     .load-more-button:disabled { cursor: default; opacity: 0.6; }
-    ${verticalTimelineStyles}
-    ${horizontalTimelineStyles}
+    ${statusStepItemStyles}
+
+    .node-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .node-label { font-size: 14px; font-weight: 500; color: var(--pages-neutral-12, #111); }
+    .timestamp { font-size: 13px; color: var(--pages-neutral-9, #6b7280); }
+    .worker-info { font-size: 13px; color: var(--pages-neutral-9, #6b7280); margin-top: 4px; }
+    .expand-button {
+      display: inline-block; margin-top: 8px; padding: 4px 8px;
+      font-size: 12px; cursor: pointer; background: none;
+      border: 1px solid var(--pages-neutral-5, #e5e7eb); border-radius: 4px;
+      color: var(--pages-neutral-11, #374151);
+    }
+    .expand-button:hover { background: var(--pages-neutral-2, #f9fafb); }
+    .payload-detail {
+      margin-top: 12px; padding: 12px;
+      background: var(--pages-neutral-2, #f9fafb); border-radius: 4px; font-size: 13px;
+    }
+    .stage-node {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 14px;
+    }
+    .stage-node--success { background: var(--pages-success-9, #16a34a); color: white; }
+    .stage-node--accent { background: var(--pages-accent-9, #2563eb); color: white; }
+    .stage-node--neutral { background: var(--pages-neutral-6, #d1d5db); color: white; }
+    .stage-node--danger { background: var(--pages-danger-9, #dc2626); color: white; }
+    .stage-label { font-size: 12px; color: var(--pages-neutral-11, #374151); text-align: center; }
+    .stage-actor { font-size: 11px; color: var(--pages-neutral-9, #6b7280); }
+    .stage-time { font-size: 10px; color: var(--pages-neutral-8, #9ca3af); }
+    ${propertyTreeStyles}
     ${compactTimelineStyles}
     ${filterBarStyles}
   `;
@@ -260,12 +298,92 @@ export class PagesEventTimeline extends PagesElement<EventTimelineProps> {
     return this._renderTimeline();
   }
 
+  private _formatTimestamp(ts: string): string {
+    try {
+      return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    } catch {
+      return ts;
+    }
+  }
+
+  private _renderVerticalItem = (stepNode: StatusStepNode, index: number): TemplateResult => {
+    const node = this._filteredNodes[index];
+    if (!node) return html``;
+    const renderNodeCb = this._resolveRenderNode();
+    const renderDetailCb = this._resolveRenderDetail();
+    const isExpanded = this._expandedKeys.has(node.key);
+
+    return html`
+      <span class="ssi-dot ssi-dot--${stepNode.variant}" aria-hidden="true"></span>
+      <span class="ssi-content">
+        <div class="node-header">
+          ${renderNodeCb
+            ? html`${renderNodeCb(node)}`
+            : html`<span class="node-label">${node.label}</span>`}
+          ${node.timestamp ? html`<span class="timestamp">${this._formatTimestamp(node.timestamp)}</span>` : nothing}
+        </div>
+        ${node.actor ? html`<div class="worker-info">Worker: ${node.actor}</div>` : nothing}
+        ${node.detail != null ? html`
+          <button
+            class="expand-button"
+            aria-expanded="${isExpanded}"
+            @click=${(e: Event) => { e.stopPropagation(); this._handleToggleExpand(node.key); }}
+          >
+            ${isExpanded ? "▼" : "▶"} Details
+          </button>
+          ${isExpanded ? html`
+            <div class="payload-detail" role="region">
+              ${renderDetailCb ? renderDetailCb(node) : html`${renderPropertyTree(node.detail)}`}
+            </div>
+          ` : nothing}
+        ` : nothing}
+      </span>
+    `;
+  };
+
+  private _renderHorizontalItem = (stepNode: StatusStepNode, index: number): TemplateResult => {
+    const node = this._filteredNodes[index];
+    if (!node) return html``;
+    const renderNodeCb = this._resolveRenderNode();
+
+    return html`
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+        ${renderNodeCb
+          ? html`${renderNodeCb(node)}`
+          : html`<div class="stage-node stage-node--${stepNode.variant}">${index + 1}</div>`}
+        <div class="stage-label">${node.label}</div>
+        ${node.actor ? html`<div class="stage-actor">${node.actor}</div>` : nothing}
+        ${node.timestamp ? html`<div class="stage-time">${new Date(node.timestamp).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</div>` : nothing}
+      </div>
+    `;
+  };
+
+  private _renderHorizontalConnector = (fromNode: StatusStepNode, toNode: StatusStepNode, _direction: StatusStepDirection): TemplateResult => {
+    return html`
+      <div
+        class="ssl-connector ssl-connector--horizontal ssl-connector--${toNode.variant}"
+        aria-hidden="true"
+      ></div>
+    `;
+  };
+
+  private _handlePrimitiveEvent = (e: Event): void => {
+    const detail = (e as CustomEvent).detail;
+    if (detail.topic === "status-step:select") {
+      e.stopPropagation();
+      const originalNode = this._filteredNodes.find(n => n.key === detail.payload.id);
+      if (originalNode) {
+        const index = this._filteredNodes.indexOf(originalNode);
+        this._handleToggleExpand(originalNode.key);
+        emitPagesEvent(this, "event-timeline:node-selected", { node: originalNode, index });
+      }
+    }
+  };
+
   private _renderTimeline(): TemplateResult {
     const strategy = this._resolveStrategy();
     const layout = this._activeLayout;
     const filtered = this._filteredNodes;
-    const renderNodeCb = this._resolveRenderNode();
-    const renderDetailCb = this._resolveRenderDetail();
 
     return html`
       <div class="timeline-container">
@@ -278,25 +396,21 @@ export class PagesEventTimeline extends PagesElement<EventTimelineProps> {
           : nothing}
         ${filtered.length === 0
           ? html`<div class="empty-state">No events</div>`
-          : layout === "vertical"
-          ? renderVerticalTimeline(filtered, {
-              expandedKeys: this._expandedKeys,
-              onNodeClick: (n, i) => { this._handleNodeClick(n, i); },
-              onToggleExpand: (k) => { this._handleToggleExpand(k); },
-              onKeyDown: (e, i) => { this._handleVerticalKeyDown(e, i); },
-              renderNode: renderNodeCb,
-              renderDetail: renderDetailCb,
-            })
-          : layout === "horizontal"
-          ? renderHorizontalTimeline(filtered, {
-              onNodeClick: (n, i) => { this._handleNodeClick(n, i); },
-              onKeyDown: (e, i) => { this._handleHorizontalKeyDown(e, i); },
-              renderNode: renderNodeCb,
-            })
-          : renderCompactTimeline(filtered, {
+          : layout === "compact"
+          ? renderCompactTimeline(filtered, {
               onExpandRequested: () => { emitPagesEvent(this, "event-timeline:expand-requested", {}); },
               onKeyDown: () => {},
-            })}
+            })
+          : html`
+            <pages-status-step-list
+              direction=${layout === "horizontal" ? "horizontal" : "vertical"}
+              .items=${filtered.map(eventToStepNode)}
+              .renderItem=${layout === "horizontal" ? this._renderHorizontalItem : this._renderVerticalItem}
+              .renderConnector=${layout === "horizontal" ? this._renderHorizontalConnector : undefined}
+              aria-label="Timeline"
+              @pages-event=${this._handlePrimitiveEvent}
+            ></pages-status-step-list>
+          `}
         ${this._renderPaginationFooter()}
       </div>
     `;
@@ -373,32 +487,7 @@ export class PagesEventTimeline extends PagesElement<EventTimelineProps> {
     this._expandedKeys = next;
   }
 
-  private _handleNodeClick(node: EventTimelineNode, index: number): void {
-    this._handleToggleExpand(node.key);
-    emitPagesEvent(this, "event-timeline:node-selected", { node, index });
-  }
 
-  private _handleVerticalKeyDown(e: KeyboardEvent, index: number): void {
-    const nodes = this.shadowRoot!.querySelectorAll(".timeline-node");
-    if (e.key === "ArrowDown" && index < nodes.length - 1) {
-      e.preventDefault();
-      (nodes[index + 1] as HTMLElement).focus();
-    } else if (e.key === "ArrowUp" && index > 0) {
-      e.preventDefault();
-      (nodes[index - 1] as HTMLElement).focus();
-    }
-  }
-
-  private _handleHorizontalKeyDown(e: KeyboardEvent, index: number): void {
-    const items = this.shadowRoot!.querySelectorAll('[role="listitem"]');
-    if (e.key === "ArrowRight" && index < items.length - 1) {
-      e.preventDefault();
-      (items[index + 1] as HTMLElement).focus();
-    } else if (e.key === "ArrowLeft" && index > 0) {
-      e.preventDefault();
-      (items[index - 1] as HTMLElement).focus();
-    }
-  }
 }
 
 declare global {
