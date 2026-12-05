@@ -30,7 +30,7 @@ if (done) {
 }
 
 var logEl = document.getElementById('gp-log');
-function logEvent(source: string, e: Event) {
+function logEvent(source, e) {
   if (!logEl) return;
   var detail = (e as CustomEvent).detail;
   var entry = document.createElement('div');
@@ -41,7 +41,7 @@ function logEvent(source: string, e: Event) {
 
 [onboarding, blocked, done].forEach(function(el) {
   if (el) {
-    el.addEventListener('pages-event', function(e: Event) {
+    el.addEventListener('pages-event', function(e) {
       logEvent(el.id, e);
     });
   }

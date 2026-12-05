@@ -35,11 +35,11 @@ if (jsonViewer) {
 
 var logEl = document.getElementById('twv-log');
 if (yamlViewer && logEl) {
-  yamlViewer.addEventListener('mode-change', function(e: Event) {
-    var detail = (e as CustomEvent).detail;
+  yamlViewer.addEventListener('mode-change', function(e) {
+    var detail = e.detail;
     var entry = document.createElement('div');
     entry.textContent = 'yaml-viewer → mode: ' + detail.mode;
-    logEl!.appendChild(entry);
-    logEl!.scrollTop = logEl!.scrollHeight;
+    logEl.appendChild(entry);
+    logEl.scrollTop = logEl.scrollHeight;
   });
 }
