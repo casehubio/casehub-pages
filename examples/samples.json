@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "description": "CaseHub Pages Examples Gallery",
-  "totalSamples": 118,
+  "totalSamples": 122,
   "categories": [
     {
       "category": "Charts",
@@ -773,6 +773,33 @@
           "tsPath": "Custom Components/Drift Badge.ts"
         },
         {
+          "name": "Filter Bar",
+          "path": "Custom Components/Filter Bar.page.yaml",
+          "category": "Custom Components",
+          "file": "Filter Bar.page.yaml",
+          "tags": [
+            "custom",
+            "filter",
+            "chips",
+            "dropdown",
+            "date-range"
+          ],
+          "tsPath": "Custom Components/Filter Bar.ts"
+        },
+        {
+          "name": "Goal Progress",
+          "path": "Custom Components/Goal Progress.page.yaml",
+          "category": "Custom Components",
+          "file": "Goal Progress.page.yaml",
+          "tags": [
+            "custom",
+            "goal-progress",
+            "status",
+            "tracker"
+          ],
+          "tsPath": "Custom Components/Goal Progress.ts"
+        },
+        {
           "name": "Goal Step Composition",
           "path": "Custom Components/Goal Step Composition.page.yaml",
           "category": "Custom Components",
@@ -805,6 +832,20 @@
           "tsPath": "Custom Components/Markdown Editor.ts"
         },
         {
+          "name": "Step Viewer",
+          "path": "Custom Components/Step Viewer.page.yaml",
+          "category": "Custom Components",
+          "file": "Step Viewer.page.yaml",
+          "tags": [
+            "custom",
+            "step-viewer",
+            "playbook",
+            "swim-lane",
+            "control-flow"
+          ],
+          "tsPath": "Custom Components/Step Viewer.ts"
+        },
+        {
           "name": "Step Wizard",
           "path": "Custom Components/Step Wizard.page.yaml",
           "category": "Custom Components",
@@ -817,6 +858,20 @@
             "web component"
           ],
           "tsPath": "Custom Components/Step Wizard.ts"
+        },
+        {
+          "name": "Three Way Viewer",
+          "path": "Custom Components/Three Way Viewer.page.yaml",
+          "category": "Custom Components",
+          "file": "Three Way Viewer.page.yaml",
+          "tags": [
+            "custom",
+            "editor",
+            "split-view",
+            "code",
+            "visual"
+          ],
+          "tsPath": "Custom Components/Three Way Viewer.ts"
         }
       ]
     },

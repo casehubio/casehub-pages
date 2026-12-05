@@ -1,0 +1,55 @@
+pages:
+  - name: index
+    grid:
+      - at: { x: 0, y: 0, w: 12, h: 1 }
+        type: markdown
+        properties:
+          content: |
+            ## pages-three-way-viewer
+
+            Code editor + visual preview with split, code-only, and visual-only modes.
+            Built on `pages-code-editor` (CodeMirror) with a draggable splitter and
+            mode toolbar. Supports YAML, JSON, and Markdown languages.
+
+            - **Split** mode — side-by-side editor and visual pane
+            - **Code** mode — editor only, full width
+            - **Visual** mode — visual pane only
+      - at: { x: 0, y: 1, w: 12, h: 5 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                YAML Editor — Split Mode (default)
+              </div>
+              <pages-three-way-viewer
+                id="twv-yaml"
+                language="yaml"
+                style="height: 300px; border: 1px solid var(--pages-neutral-4, #45475a); border-radius: 6px; overflow: hidden;"
+              ></pages-three-way-viewer>
+            </div>
+      - at: { x: 0, y: 6, w: 6, h: 4 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                JSON Editor — Read Only
+              </div>
+              <pages-three-way-viewer
+                id="twv-json"
+                language="json"
+                readonly
+                style="height: 250px; border: 1px solid var(--pages-neutral-4, #45475a); border-radius: 6px; overflow: hidden;"
+              ></pages-three-way-viewer>
+            </div>
+      - at: { x: 6, y: 6, w: 6, h: 4 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Mode Change Events
+              </div>
+              <div id="twv-log" style="font-size: 11px; color: var(--pages-neutral-8, #999); max-height: 200px; overflow-y: auto; font-family: monospace;"></div>
+            </div>

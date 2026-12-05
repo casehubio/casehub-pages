@@ -1,0 +1,46 @@
+pages:
+  - name: index
+    grid:
+      - at: { x: 0, y: 0, w: 12, h: 1 }
+        type: markdown
+        properties:
+          content: |
+            ## pages-step-viewer
+
+            Renders playbook steps as semantic visual cards, swim lanes, and control flow
+            diagrams. Supports diff mode (old vs new steps), click-to-select, and
+            decorator badges for step modifiers (delay, retry, timeout, when).
+
+            - **step-card** — individual step with icon, name, inputs/outputs
+            - **swim-lane-view** — parallel / barrier / quorum groups
+            - **if-else-view**, **match-view**, **try-catch-view** — control flow
+      - at: { x: 0, y: 1, w: 12, h: 4 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Sequential Steps
+              </div>
+              <pages-step-viewer id="viewer-seq" style="max-height: 400px; overflow: auto;"></pages-step-viewer>
+            </div>
+      - at: { x: 0, y: 5, w: 12, h: 4 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Control Flow — if/else and try/catch
+              </div>
+              <pages-step-viewer id="viewer-flow" style="max-height: 400px; overflow: auto;"></pages-step-viewer>
+            </div>
+      - at: { x: 0, y: 9, w: 12, h: 3 }
+        type: html
+        properties:
+          content: |
+            <div style="padding: 16px;">
+              <div style="font-size: 13px; font-weight: 500; color: var(--pages-neutral-11, #666); margin-bottom: 12px;">
+                Error State
+              </div>
+              <pages-step-viewer id="viewer-error" style="max-height: 200px; overflow: auto;"></pages-step-viewer>
+            </div>
