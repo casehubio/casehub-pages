@@ -8,3 +8,4 @@
 | [2026-12-04-mdp01-status-step-primitives.md](2026-12-04-mdp01-status-step-primitives.md) | 2026-12-04 | Extracting shared StatusStepList/StatusStepItem primitives — variant-based visual vocabulary, composable direction-aware lists, shadow DOM styling boundary fix |
 | [2026-12-04-mdp02-step-wizard-component.md](2026-12-04-mdp02-step-wizard-component.md) | 2026-12-04 | Step wizard component — horizontal progression composing the same status-step-list primitive as goal-progress and event-timeline |
 | [2026-12-04-mdp03-selection-mode-controllers.md](2026-12-04-mdp03-selection-mode-controllers.md) | 2026-12-04 | Selection modes for StatusStepList — single/range/none via reactive controllers |
+| [2026-12-05-mdp01-gallery-health.md](2026-12-05-mdp01-gallery-health.md) | 2026-12-05 | Gallery health — stale dist detection, 4 missing showcase samples, 3 pre-existing runtime/parser bugs uncovered and fixed |
