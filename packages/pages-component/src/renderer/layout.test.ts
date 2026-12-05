@@ -16,13 +16,13 @@ describe("isLayoutType", () => {
     expect(isLayoutType("tree")).toBe(true);
     expect(isLayoutType("panel")).toBe(true);
     expect(isLayoutType("split")).toBe(true);
+    expect(isLayoutType("menu")).toBe(true);
   });
 
   it("rejects non-layout types", () => {
     expect(isLayoutType("bar-chart")).toBe(false);
     expect(isLayoutType("html")).toBe(false);
     expect(isLayoutType("page")).toBe(false);
-    expect(isLayoutType("menu")).toBe(true);
   });
 });
 
