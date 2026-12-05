@@ -260,6 +260,45 @@ describe("renderComponent — layout types", () => {
     expect(el.querySelector("[data-slot='main']")).toBeTruthy();
   });
 
+  it("pills applies flex column and slot containers have natural height", () => {
+    const target = document.createElement("div");
+    const component: Component = {
+      type: "pills",
+      slots: {
+        "Tab A": [{ type: "html" }],
+        "Tab B": [{ type: "html" }],
+      },
+    };
+    renderComponent(target, component);
+    const el = target.firstElementChild as HTMLElement;
+    expect(el.style.display).toBe("flex");
+    expect(el.style.flexDirection).toBe("column");
+    const slotA = el.querySelector("[data-slot='Tab A']") as HTMLElement;
+    const slotB = el.querySelector("[data-slot='Tab B']") as HTMLElement;
+    expect(slotA).toBeTruthy();
+    expect(slotB).toBeTruthy();
+    expect(slotA.style.flex).toBe("");
+    expect(slotA.style.minHeight).toBe("");
+    expect(slotB.style.flex).toBe("");
+  });
+
+  it("accordion slot containers get flex fill styling", () => {
+    const target = document.createElement("div");
+    const component: Component = {
+      type: "accordion",
+      slots: {
+        "Section 1": [{ type: "html" }],
+        "Section 2": [{ type: "html" }],
+      },
+    };
+    renderComponent(target, component);
+    const el = target.firstElementChild as HTMLElement;
+    expect(el.style.display).toBe("flex");
+    const slot = el.querySelector("[data-slot='Section 1']") as HTMLElement;
+    expect(slot.style.flexGrow).toBe("1");
+    expect(slot.style.minHeight).toBe("0");
+  });
+
   it("panel with title header", () => {
     const target = document.createElement("div");
     const component: Component = {

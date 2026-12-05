@@ -189,11 +189,11 @@ function renderNode(
     const panels = new Map<string, HTMLElement>();
     const isLazy = LAZY_TYPES.has(component.type);
 
-    const isFlexColumn = el.style.flexDirection === "column";
+    const fillSlots = el.style.flexDirection === "column" && (component.type === "accordion" || component.type === "split");
     for (const slotName of slotNames) {
       const slotContainer = doc.createElement("div");
       slotContainer.dataset.slot = slotName;
-      if (isFlexColumn) {
+      if (fillSlots) {
         slotContainer.style.flex = "1";
         slotContainer.style.minHeight = "0";
         slotContainer.style.display = "flex";

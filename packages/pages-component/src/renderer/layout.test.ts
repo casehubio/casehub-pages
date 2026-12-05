@@ -22,7 +22,7 @@ describe("isLayoutType", () => {
     expect(isLayoutType("bar-chart")).toBe(false);
     expect(isLayoutType("html")).toBe(false);
     expect(isLayoutType("page")).toBe(false);
-    expect(isLayoutType("menu")).toBe(false);
+    expect(isLayoutType("menu")).toBe(true);
   });
 });
 
@@ -67,13 +67,21 @@ describe("applyLayoutCSS", () => {
     expect(el.style.flexDirection).toBe("column");
   });
 
-  it("tabs/pills/carousel do not set layout CSS (handled by interactivity)", () => {
-    for (const type of ["tabs", "pills", "carousel"]) {
+  it("tabs/pills/menu apply flex column layout CSS", () => {
+    for (const type of ["tabs", "pills", "menu"]) {
       const el = document.createElement("div");
       const component: Component = { type };
       applyLayoutCSS(el, component);
-      expect(el.style.display).toBe("");
+      expect(el.style.display).toBe("flex");
+      expect(el.style.flexDirection).toBe("column");
     }
+  });
+
+  it("carousel does not set layout CSS", () => {
+    const el = document.createElement("div");
+    const component: Component = { type: "carousel" };
+    applyLayoutCSS(el, component);
+    expect(el.style.display).toBe("");
   });
 
   it("panel does not set layout CSS", () => {

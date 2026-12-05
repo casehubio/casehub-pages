@@ -3,7 +3,7 @@ import { isGrid } from "../model/type-guards.js";
 
 const LAYOUT_TYPES = new Set([
   "grid", "stack",
-  "tabs", "pills", "accordion", "carousel",
+  "tabs", "pills", "menu", "accordion", "carousel",
   "sidebar", "tree", "panel", "split",
   "metric-grid", "form-scope",
 ]);
@@ -28,9 +28,13 @@ export function applyLayoutCSS(
       }
       break;
     }
-    case "stack":
     case "tabs":
     case "pills":
+    case "menu":
+      element.style.display = "flex";
+      element.style.flexDirection = "column";
+      break;
+    case "stack":
     case "carousel":
       break;
     case "accordion":
