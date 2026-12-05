@@ -412,7 +412,7 @@ function patchSlotReferences(
   }
 
   if (!itemsChanged && !slotsChanged) return component;
-  return { ...component, ...(itemsChanged ? { items: newItems } : {}), ...(slotsChanged ? { slots: newSlots } : {}) };
+  return { ...component, ...(itemsChanged ? { grid: newItems } : {}), ...(slotsChanged ? { slots: newSlots } : {}) };
 }
 
 function containsNavGroupRef(page: Component, navTreeGroupIds: Set<string>): boolean {

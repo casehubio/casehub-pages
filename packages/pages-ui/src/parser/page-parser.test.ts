@@ -300,6 +300,44 @@ describe("parsePage", () => {
       const slotTargets = mainPage.grid!.filter((item) => item.component!.type === "slot-target");
       expect(slotTargets.length).toBe(0);
     });
+
+    it("resolves nav components inside slot children recursively", () => {
+      const root = parsePage({
+        pages: [
+          {
+            name: "index",
+            components: [
+              { type: "PILLS", properties: { navGroupId: "Variants" } },
+            ],
+          },
+          {
+            name: "Tree View",
+            components: [
+              { type: "TREE", properties: { navGroupId: "MainNav" } },
+            ],
+          },
+          { name: "Dashboard", components: [{ html: "dashboard content" }] },
+          { name: "Reports", components: [{ html: "reports content" }] },
+        ],
+        navTree: {
+          root_items: [
+            { type: "GROUP", id: "Variants", children: [{ page: "Tree View" }] },
+            { type: "GROUP", id: "MainNav", children: [{ page: "Dashboard" }, { page: "Reports" }] },
+          ],
+        },
+      });
+      const indexPage = root.slots!["content"]![0]!;
+      const pillsItem = indexPage.grid!.find((item) => item.component!.type === "pills");
+      expect(pillsItem).toBeDefined();
+      const treeViewSlot = pillsItem!.component!.slots!["Tree View"];
+      expect(treeViewSlot).toBeDefined();
+      const treeViewPage = treeViewSlot![0]!;
+      const treeItem = treeViewPage.grid!.find((item) => item.component!.type === "tree");
+      expect(treeItem).toBeDefined();
+      expect(treeItem!.component!.slots).toBeDefined();
+      expect(treeItem!.component!.slots!["Dashboard"]).toBeDefined();
+      expect(treeItem!.component!.slots!["Reports"]).toBeDefined();
+    });
   });
 
   describe("nested grid components", () => {
