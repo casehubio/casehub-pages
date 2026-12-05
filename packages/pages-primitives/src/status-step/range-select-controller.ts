@@ -67,6 +67,12 @@ export class RangeSelectController implements ReactiveController {
     return this._extentIndex === index;
   }
 
+  setRange(anchorIndex: number | null, extentIndex: number | null): void {
+    this._anchorIndex = anchorIndex;
+    this._extentIndex = extentIndex;
+    this._host.requestUpdate();
+  }
+
   private _handleActivation = (e: KeyboardEvent): void => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const target = e.composedPath().find(

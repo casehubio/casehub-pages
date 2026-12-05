@@ -26,6 +26,8 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
   @property({ attribute: false }) renderItem?: StatusStepListRenderItem;
   @property({ attribute: false }) renderConnector?: StatusStepListRenderConnector;
   @property({ attribute: 'selection-mode' }) selectionMode: SelectionMode = 'single';
+  @property({ attribute: 'range-start-id' }) rangeStartId?: string;
+  @property({ attribute: 'range-end-id' }) rangeEndId?: string;
   @property({ attribute: false }) additionalStyles?: CSSResultOrNative[];
 
   private _selectCtrl: SingleSelectController | undefined =
@@ -155,6 +157,19 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
     if (changed.has('additionalStyles')) {
       const base = (this.constructor as typeof LitElement).elementStyles;
       adoptStyles(this.shadowRoot!, [...base, ...(this.additionalStyles ?? [])]);
+    }
+    if ((changed.has('rangeStartId') || changed.has('rangeEndId') || changed.has('items')) && this._rangeCtrl) {
+      const startIdx = this.rangeStartId != null
+        ? this.items.findIndex(n => n.id === this.rangeStartId)
+        : null;
+      const endIdx = this.rangeEndId != null
+        ? this.items.findIndex(n => n.id === this.rangeEndId)
+        : null;
+      if (startIdx !== null && startIdx >= 0) {
+        this._rangeCtrl.setRange(startIdx, endIdx !== null && endIdx >= 0 ? endIdx : null);
+      } else {
+        this._rangeCtrl.setRange(null, null);
+      }
     }
   }
 

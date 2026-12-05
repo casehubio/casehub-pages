@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { html } from 'lit';
 import type { StatusStepNode } from './types.js';
@@ -404,6 +405,58 @@ describe('PagesStatusStepList', () => {
       expect(items[2]!.hasAttribute('data-range-extent')).toBe(true);
       expect(items[1]!.hasAttribute('data-range-anchor')).toBe(false);
       expect(items[1]!.hasAttribute('data-range-extent')).toBe(false);
+    });
+
+    it('programmatic rangeStartId/rangeEndId sets visual range', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      el.rangeStartId = 'a';
+      el.rangeEndId = 'c';
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      expect(items[0]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[1]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[2]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[0]!.hasAttribute('data-range-anchor')).toBe(true);
+      expect(items[2]!.hasAttribute('data-range-extent')).toBe(true);
+    });
+
+    it('programmatic rangeStartId alone sets anchor without extent', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      el.rangeStartId = 'b';
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      expect(items[0]!.getAttribute('aria-selected')).not.toBe('true');
+      expect(items[1]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[2]!.getAttribute('aria-selected')).not.toBe('true');
+      expect(items[1]!.hasAttribute('data-range-anchor')).toBe(true);
+    });
+
+    it('clearing rangeStartId clears the range', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      el.rangeStartId = 'a';
+      el.rangeEndId = 'c';
+      await el.updateComplete;
+      el.rangeStartId = undefined;
+      el.rangeEndId = undefined;
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      expect(items[0]!.getAttribute('aria-selected')).not.toBe('true');
+      expect(items[1]!.getAttribute('aria-selected')).not.toBe('true');
+      expect(items[2]!.getAttribute('aria-selected')).not.toBe('true');
+    });
+
+    it('connectors between programmatic range items get data-in-range', async () => {
+      const el = createRangeEl(ITEMS);
+      await el.updateComplete;
+      el.rangeStartId = 'a';
+      el.rangeEndId = 'c';
+      await el.updateComplete;
+      const connectors = shadow(el).querySelectorAll('.ssl-connector');
+      expect(connectors[0]!.hasAttribute('data-in-range')).toBe(true);
+      expect(connectors[1]!.hasAttribute('data-in-range')).toBe(true);
     });
   });
 });
