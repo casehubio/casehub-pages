@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" font-family="system-ui, -apple-system, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 390" font-family="system-ui, -apple-system, sans-serif">
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
       <path d="M0,0 L8,3 L0,6" fill="none" stroke="#8caaee" stroke-width="1.5"/>
@@ -20,68 +20,68 @@
   </style>
 
   <!-- Title -->
-  <text x="360" y="28" text-anchor="middle" class="label" font-size="15">PagesStatusStepList — Controller Architecture</text>
+  <text x="370" y="28" text-anchor="middle" class="label" font-size="15">PagesStatusStepList — Controller Architecture</text>
 
   <!-- Host component -->
-  <rect x="220" y="50" width="280" height="60" class="box host"/>
-  <text x="360" y="73" text-anchor="middle" class="label">PagesStatusStepList</text>
-  <text x="360" y="90" text-anchor="middle" class="sublabel">selectionMode: 'single' | 'range' | 'none'</text>
+  <rect x="160" y="50" width="280" height="60" class="box host"/>
+  <text x="300" y="73" text-anchor="middle" class="label">PagesStatusStepList</text>
+  <text x="300" y="90" text-anchor="middle" class="sublabel">selectionMode: 'single' | 'range' | 'none'</text>
 
   <!-- RovingTabindexMixin -->
-  <rect x="510" y="50" width="190" height="60" class="box mixin"/>
-  <text x="605" y="73" text-anchor="middle" class="label" font-size="12">RovingTabindexMixin</text>
-  <text x="605" y="90" text-anchor="middle" class="sublabel">Arrow keys, Home/End</text>
+  <rect x="460" y="50" width="200" height="60" class="box mixin"/>
+  <text x="560" y="73" text-anchor="middle" class="label" font-size="12">RovingTabindexMixin</text>
+  <text x="560" y="90" text-anchor="middle" class="sublabel">Arrow keys, Home/End</text>
 
   <!-- extends arrow -->
-  <line x1="500" y1="80" x2="510" y2="80" class="wire" marker-end="url(#arrow)"/>
+  <line x1="440" y1="80" x2="460" y2="80" class="wire" marker-end="url(#arrow)"/>
 
   <!-- Mode switch -->
-  <text x="360" y="140" text-anchor="middle" class="dim">selectionMode switch in willUpdate()</text>
+  <text x="370" y="140" text-anchor="middle" class="dim">selectionMode switch in willUpdate()</text>
 
-  <!-- Three branches -->
-  <line x1="260" y1="148" x2="260" y2="170" class="wire"/>
-  <line x1="360" y1="148" x2="360" y2="170" class="wire"/>
-  <line x1="470" y1="148" x2="470" y2="170" class="wire"/>
+  <!-- Three branch lines -->
+  <line x1="120" y1="148" x2="120" y2="170" class="wire"/>
+  <line x1="370" y1="148" x2="370" y2="170" class="wire"/>
+  <line x1="600" y1="148" x2="600" y2="170" class="wire"/>
 
   <!-- single mode -->
-  <rect x="160" y="170" width="200" height="90" class="box ctrl"/>
-  <text x="260" y="193" text-anchor="middle" class="label" font-size="12">SingleSelectController</text>
-  <text x="260" y="212" text-anchor="middle" class="sublabel">Enter/Space → select</text>
-  <text x="260" y="228" text-anchor="middle" class="sublabel">click → select</text>
-  <text x="260" y="248" text-anchor="middle" class="event">→ status-step:select</text>
+  <rect x="20" y="170" width="210" height="90" class="box ctrl"/>
+  <text x="125" y="193" text-anchor="middle" class="label" font-size="12">SingleSelectController</text>
+  <text x="125" y="212" text-anchor="middle" class="sublabel">Enter/Space → select</text>
+  <text x="125" y="228" text-anchor="middle" class="sublabel">click → select</text>
+  <text x="125" y="248" text-anchor="middle" class="event">→ status-step:select</text>
 
   <!-- none mode -->
-  <rect x="285" y="170" width="150" height="90" class="box mode"/>
-  <text x="360" y="193" text-anchor="middle" class="label" font-size="12">none</text>
-  <text x="360" y="212" text-anchor="middle" class="sublabel">No controller</text>
-  <text x="360" y="228" text-anchor="middle" class="sublabel">No tabindex</text>
-  <text x="360" y="248" text-anchor="middle" class="dim">Static display</text>
+  <rect x="260" y="170" width="210" height="90" class="box mode"/>
+  <text x="365" y="193" text-anchor="middle" class="label" font-size="12">none</text>
+  <text x="365" y="212" text-anchor="middle" class="sublabel">No controller</text>
+  <text x="365" y="228" text-anchor="middle" class="sublabel">No tabindex</text>
+  <text x="365" y="248" text-anchor="middle" class="dim">Static display</text>
 
   <!-- range mode -->
-  <rect x="370" y="170" width="200" height="90" class="box ctrl"/>
-  <text x="470" y="193" text-anchor="middle" class="label" font-size="12">RangeSelectController</text>
-  <text x="470" y="212" text-anchor="middle" class="sublabel">Enter → anchor, Shift+Enter → extent</text>
-  <text x="470" y="228" text-anchor="middle" class="sublabel">click / Shift+click</text>
-  <text x="470" y="248" text-anchor="middle" class="event">→ status-step:range-changed</text>
+  <rect x="500" y="170" width="220" height="90" class="box ctrl"/>
+  <text x="610" y="193" text-anchor="middle" class="label" font-size="12">RangeSelectController</text>
+  <text x="610" y="212" text-anchor="middle" class="sublabel">Enter → anchor, Shift+Enter → extent</text>
+  <text x="610" y="228" text-anchor="middle" class="sublabel">click / Shift+click</text>
+  <text x="610" y="248" text-anchor="middle" class="event">→ status-step:range-changed</text>
 
   <!-- ARIA annotations -->
-  <rect x="20" y="290" width="210" height="70" class="box host" stroke-dasharray="4,3"/>
-  <text x="125" y="313" text-anchor="middle" class="label" font-size="12">single ARIA</text>
-  <text x="125" y="333" text-anchor="middle" class="sublabel">aria-current on selected</text>
-  <text x="125" y="349" text-anchor="middle" class="sublabel">role="list" + role="listitem"</text>
+  <rect x="20" y="295" width="210" height="70" class="box host" stroke-dasharray="4,3"/>
+  <text x="125" y="318" text-anchor="middle" class="label" font-size="12">single ARIA</text>
+  <text x="125" y="338" text-anchor="middle" class="sublabel">aria-current on selected</text>
+  <text x="125" y="354" text-anchor="middle" class="sublabel">role="list" + role="listitem"</text>
 
-  <rect x="250" y="290" width="210" height="70" class="box host" stroke-dasharray="4,3"/>
-  <text x="355" y="313" text-anchor="middle" class="label" font-size="12">none ARIA</text>
-  <text x="355" y="333" text-anchor="middle" class="sublabel">role="list" + role="listitem"</text>
-  <text x="355" y="349" text-anchor="middle" class="sublabel">No tabindex, no interaction</text>
+  <rect x="260" y="295" width="210" height="70" class="box host" stroke-dasharray="4,3"/>
+  <text x="365" y="318" text-anchor="middle" class="label" font-size="12">none ARIA</text>
+  <text x="365" y="338" text-anchor="middle" class="sublabel">role="list" + role="listitem"</text>
+  <text x="365" y="354" text-anchor="middle" class="sublabel">No tabindex, no interaction</text>
 
-  <rect x="480" y="290" width="220" height="70" class="box host" stroke-dasharray="4,3"/>
-  <text x="590" y="313" text-anchor="middle" class="label" font-size="12">range ARIA</text>
-  <text x="590" y="333" text-anchor="middle" class="sublabel">aria-multiselectable, aria-selected</text>
-  <text x="590" y="349" text-anchor="middle" class="sublabel">data-in-range on connectors</text>
+  <rect x="500" y="295" width="220" height="70" class="box host" stroke-dasharray="4,3"/>
+  <text x="610" y="318" text-anchor="middle" class="label" font-size="12">range ARIA</text>
+  <text x="610" y="338" text-anchor="middle" class="sublabel">aria-multiselectable, aria-selected</text>
+  <text x="610" y="354" text-anchor="middle" class="sublabel">data-in-range on connectors</text>
 
   <!-- Connect modes to ARIA -->
-  <line x1="260" y1="260" x2="125" y2="290" class="wire-dim"/>
-  <line x1="360" y1="260" x2="355" y2="290" class="wire-dim"/>
-  <line x1="470" y1="260" x2="590" y2="290" class="wire-dim"/>
+  <line x1="125" y1="260" x2="125" y2="295" class="wire-dim"/>
+  <line x1="365" y1="260" x2="365" y2="295" class="wire-dim"/>
+  <line x1="610" y1="260" x2="610" y2="295" class="wire-dim"/>
 </svg>
