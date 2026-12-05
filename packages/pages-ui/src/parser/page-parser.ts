@@ -287,10 +287,8 @@ export function parsePageContent(
         at = { mode: "auto", w: 1, h: 1 };
       }
 
-      const hasComponent = type || "div" in entry || "html" in entry || "markdown" in entry
-        || "split" in entry || "dock-bar" in entry || "host-panel" in entry
-        || "alert" in entry || "action-button" in entry || "title" in entry;
-      const component = hasComponent
+      const entryKeys = Object.keys(entry).filter(k => k !== "at" && k !== "placement");
+      const component = entryKeys.length > 0
         ? desugarComponent(entry as Record<string, unknown>, displayerDefaults)
         : undefined;
 
