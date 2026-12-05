@@ -152,6 +152,11 @@ export class PagesStatusStepList extends RovingTabindexMixin(LitElement) {
       } else if (this.selectionMode === 'range') {
         this._rangeCtrl = new RangeSelectController(this, () => this.items);
         this.rovingSelector = '[role="listitem"]';
+        if (this.rangeStartId != null) {
+          const startIdx = this.items.findIndex(n => n.id === this.rangeStartId);
+          const endIdx = this.rangeEndId != null ? this.items.findIndex(n => n.id === this.rangeEndId) : null;
+          this._rangeCtrl.setRange(startIdx >= 0 ? startIdx : null, endIdx !== null && endIdx >= 0 ? endIdx : null);
+        }
       }
     }
     if (changed.has('additionalStyles')) {

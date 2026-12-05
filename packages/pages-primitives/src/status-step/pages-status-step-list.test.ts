@@ -458,5 +458,22 @@ describe('PagesStatusStepList', () => {
       expect(connectors[0]!.hasAttribute('data-in-range')).toBe(true);
       expect(connectors[1]!.hasAttribute('data-in-range')).toBe(true);
     });
+
+    it('rangeStartId set before selectionMode=range is not lost', async () => {
+      const el = document.createElement('pages-status-step-list') as any;
+      el.items = ITEMS;
+      el.rangeStartId = 'a';
+      el.rangeEndId = 'c';
+      document.body.appendChild(el);
+      await el.updateComplete;
+      el.selectionMode = 'range';
+      await el.updateComplete;
+      const items = shadow(el).querySelectorAll('[role="listitem"]');
+      expect(items[0]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[1]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[2]!.getAttribute('aria-selected')).toBe('true');
+      expect(items[0]!.hasAttribute('data-range-anchor')).toBe(true);
+      expect(items[2]!.hasAttribute('data-range-extent')).toBe(true);
+    });
   });
 });
