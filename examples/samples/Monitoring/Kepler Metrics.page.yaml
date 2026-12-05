@@ -112,6 +112,7 @@ pages:
           navGroupId: Metrics
           targetDivId: Metrics_Div
       - at: { x: 0, y: 2, w: 12, h: 1 }
+        div: Metrics_Div
   - name: Monitoring
     grid:
       - at: { x: 0, y: 0, w: 12, h: 1 }
