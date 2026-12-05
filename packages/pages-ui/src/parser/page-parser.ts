@@ -287,7 +287,10 @@ export function parsePageContent(
         at = { mode: "auto", w: 1, h: 1 };
       }
 
-      const component = type
+      const hasComponent = type || "div" in entry || "html" in entry || "markdown" in entry
+        || "split" in entry || "dock-bar" in entry || "host-panel" in entry
+        || "alert" in entry || "action-button" in entry || "title" in entry;
+      const component = hasComponent
         ? desugarComponent(entry as Record<string, unknown>, displayerDefaults)
         : undefined;
 
