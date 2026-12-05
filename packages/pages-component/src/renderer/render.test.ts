@@ -378,6 +378,42 @@ describe("renderComponent — page handling", () => {
   });
 });
 
+describe("renderComponent — page inside slot", () => {
+  it("page inside slot container does not get height: 100%", () => {
+    const target = document.createElement("div");
+    const component: Component = {
+      type: "tabs",
+      slots: {
+        "Tab A": [{
+          type: "page",
+          grid: [
+            { at: { mode: "positioned", x: 0, y: 0, w: 12, h: 1 }, component: { type: "html" } },
+          ],
+        }],
+        "Tab B": [{ type: "html" }],
+      },
+    };
+    renderComponent(target, component);
+    const pageEl = target.querySelector("[data-slot='Tab A'] [data-component-type='page']") as HTMLElement;
+    expect(pageEl).toBeTruthy();
+    expect(pageEl.style.height).toBe("");
+    expect(pageEl.style.display).toBe("grid");
+  });
+
+  it("top-level page gets height: 100%", () => {
+    const target = document.createElement("div");
+    const component: Component = {
+      type: "page",
+      grid: [
+        { at: { mode: "positioned", x: 0, y: 0, w: 6, h: 1 }, component: { type: "html" } },
+      ],
+    };
+    renderComponent(target, component);
+    const pageEl = target.firstElementChild as HTMLElement;
+    expect(pageEl.style.height).toBe("100%");
+  });
+});
+
 describe("renderComponent — DOM attributes on layout types", () => {
   it("layout types carry all three data attributes", () => {
     const target = document.createElement("div");

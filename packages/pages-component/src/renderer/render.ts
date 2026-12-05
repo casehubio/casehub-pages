@@ -61,7 +61,9 @@ function renderNode(
   // 3b. Page-level padding and height propagation
   if (component.type === "page") {
     el.style.padding = "var(--pages-space-4, 16px)";
-    el.style.height = "100%";
+    if (parent.dataset.slot === undefined) {
+      el.style.height = "100%";
+    }
     el.style.boxSizing = "border-box";
     if (component.grid && component.grid.length > 0) {
       el.style.display = "grid";
