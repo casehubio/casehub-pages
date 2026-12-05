@@ -1581,7 +1581,8 @@ export async function loadSite(
   }
 
   if (typeof window !== "undefined") {
-    const paramDefs = root.props?.["properties"] as readonly ParamDef[] | undefined;
+    const rawParamDefs = root.props?.["properties"];
+    const paramDefs = Array.isArray(rawParamDefs) ? rawParamDefs as readonly ParamDef[] : undefined;
     const urlParams = extractUrlParams(window.location.search, paramDefs);
     if (Object.keys(urlParams).length > 0) {
       contextManager.updateParams(urlParams);
