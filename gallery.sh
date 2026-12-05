@@ -13,9 +13,22 @@ if [ ! -d node_modules ]; then
   yarn install
 fi
 
-# Build core packages (needed by examples webpack)
+# Build core packages (needed by examples webpack).
+# Detects stale dists by comparing newest src mtime vs dist mtime.
+needs_build=false
+
 if [ ! -d packages/pages-runtime/dist ]; then
-  echo "Building packages (first run takes ~60s)..."
+  needs_build=true
+else
+  newest_src=$(find packages/*/src -name '*.ts' -newer packages/pages-runtime/dist -print -quit 2>/dev/null || true)
+  if [ -n "$newest_src" ]; then
+    needs_build=true
+  fi
+fi
+
+if [ "$needs_build" = true ]; then
+  echo "Building packages (takes ~60s)..."
+  yarn clean
   yarn build:packages
 fi
 
