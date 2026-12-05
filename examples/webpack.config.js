@@ -97,6 +97,7 @@ module.exports = (env = {}) => {
       "dock-test-bundle": path.resolve(__dirname, "src/dock-test-entry.ts"),
       "diagram-export-tool": path.resolve(__dirname, "src/diagram-export-tool.ts"),
       "builder-bundle": path.resolve(__dirname, "src/builder-entry.ts"),
+      "dashboard-bundle": path.resolve(__dirname, "src/dashboard-entry.ts"),
     },
     output: {
       path: path.resolve(__dirname, "dist"),
