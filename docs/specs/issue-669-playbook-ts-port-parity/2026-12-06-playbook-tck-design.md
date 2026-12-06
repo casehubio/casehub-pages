@@ -15,15 +15,17 @@ The CaseHub playbook language has four executors:
 3. Pages scenario executor (UI: navigate/wait/assert/graphql/rest/simulate)
 4. Pages TypeScript port of `yaml-core` (12.5k TS lines)
 
-The language direction (LD-1 "One Semantics") requires that every executor claiming a conformance level passes it with zero expected failures. Platform has landed all planned language changes (WS-1 through WS-6, 362 commits since the Nov 7 parity audit), but no conformance levels are defined — the scaffolding exists (`PlaybookLevel`, `PlaybookLevelRegistry`, `LevelFilteredRegistry`) but is empty.
+The language direction (LD-1 "One Semantics") requires that every executor claiming a conformance level passes it with zero expected failures. Platform has landed all planned language changes (WS-1 through WS-6, 362 commits since the Nov 7 parity audit). Platform already defines 5 levels in `MapPlaybookLevelRegistry` using a cumulative model with `PlaybookCapabilities` strings — the scaffolding is live, not empty.
 
 The Nov 7 parity audit (#608) identified 27 gaps across 5 phases. Some may have been addressed; platform changes since then may have introduced new gaps.
 
+**Conformance target (DECISION NEEDED):** Issue #669's acceptance criteria require a decision on which conformance levels the pages executor will pass. Based on the parity gap analysis (§5), the pages executor has full parity at Level 4 (advanced) and near-parity at Levels 1–3. The recommended target is **Level 3 (intermediate)** at initial TCK launch, with Level 4–5 conformance following after remaining gaps are closed. Level 5 features (mcp-invoke, graphql-invoke) are server-only on pages — the executor correctly produces printout traces. The human must decide whether the conformance target should be Level 3 or Level 5 (with the printout-trace model for server-only features).
+
 **This work:**
-1. Defines TCK levels and their capability sets
+1. Adopts the existing 5-level taxonomy from `MapPlaybookLevelRegistry`
 2. Refreshes the parity audit (hybrid: validate existing + identify new gaps)
 3. Writes TCK test fixtures organised by level
-4. Lands level definitions on platform
+4. Updates level definitions on platform where needed
 5. Implements parity fixes on the pages TS port
 
 ---
@@ -46,133 +48,149 @@ Levels are ordered by execution complexity, not architectural tiers. Each level 
 
 ### 2.4 What "Passing a Level" Means
 
-An executor **passes** a level when all TCK tests for that level produce the expected outcomes. For capabilities the executor supports natively, this means correct execution results. For capabilities the executor does not natively support, this means correct **printout traces** — the step is encountered, logged as unsupported, and the playbook continues without error.
+Conformance has three tiers, each with distinct TCK verification:
 
-A TCK test for `agent-session-open` on a browser-based executor would expect: the step is recognised, a printout trace is produced (not a parse error or crash), and the playbook continues. The test does NOT expect a real agent session to open — that's a native-execution concern, not a conformance concern.
+1. **Schema conformance** (non-negotiable, all executors): every valid playbook YAML must parse on all runtimes. This is not level-gated — a Level 1 executor must still parse Level 5 syntax. Verified by schema-acceptance TCK tests that run unconditionally.
 
-This distinction means every executor can potentially pass every level. The levels measure "does your runner handle this complexity correctly?" not "does your runtime have this integration?"
+2. **Execution conformance** (claimed levels): an executor **claims** specific levels and correctly executes all features at those levels. "Pages passes Level 3" means pages correctly executes all structural features and plugin actions through Level 3, with zero expected failures. TCK tests at a claimed level assert correct execution outcomes, not just parse acceptance.
+
+3. **Graceful degradation** (above claimed levels): features above the executor's claimed level produce **printout traces** rather than errors. A Level 3 executor encountering a Level 5 `agent-session-open` step recognises it, produces a printout trace, and continues. Graceful degradation is verified by separate TCK tests — it is not part of "passing a level."
+
+An executor opts into levels per LD-1: "each level runs on every executor that **claims** it, with zero expected failures." This means conformance is a declaration, not automatic — producing printout traces for Level 5 features does not constitute Level 5 conformance.
 
 ---
 
 ## 3. TCK Level Definitions
 
-### Level 1 — Core
+This section adopts the existing 5-level taxonomy from `MapPlaybookLevelRegistry` in platform's `yaml-core`. The levels represent progressive execution complexity using a **cumulative model** — each level subsumes all previous levels.
 
-**Capabilities:** Parse all YAML, linear step execution, variable resolution, printout traces for unsupported steps.
+### 3.1 Conformance Axes
 
-| Capability | Description |
-|-----------|-------------|
-| `parse` | Accept all valid playbook YAML (all keywords, step types, decorators, structural keys) |
-| `linear-execution` | Execute steps sequentially, one after another |
-| `variable-resolution` | Resolve `${var}` references from variables, params, and step outputs |
-| `printout-unsupported` | Produce trace output for steps the runtime cannot natively execute |
-| `module-expansion` | Expand module imports with parameter substitution |
-| `foreach-expansion` | Expand `forEach` iterations |
-| `include-expansion` | Expand `include` references |
-| `front-matter` | Parse and apply playbook front matter |
-| `portability-check` | Determine step portability (universal/java/ts/both) |
-| `result-types` | Produce typed `Result` (success/failure/skipped) with category and detail |
-| `canonical-form` | Accept bare-list format; reject `steps:` wrapper |
-| `combined-key-parsing` | Parse combined-key syntax (`"block myBlock":`, `"if condition":`) |
-| `scalar-subject` | Map scalar step values to `_subject` parameter |
-| `primary-input` | Map scalar values to the action definition's first required input |
+TCK conformance operates on two axes:
 
-### Level 2 — Control Flow
+1. **Plugin capability conformance** — Each plugin action declares a capability string via `Definition.capability()` (default: `"steps"`). The `LevelFilteredRegistry` gates which actions are available at each level by filtering against the level's capability set. TCK tests verify that the correct plugin actions are available and behave correctly.
 
-**Capabilities:** Conditional execution, branching, error handling, iteration.
+2. **Structural feature conformance** — Language constructs (if-else, match, try-catch, block, parallel, barrier, etc.) are resolved by the Walker and evaluated by the `StructuralEvaluator`/`StructuralStepEvaluator`. These are not plugin actions and are not filtered by `LevelFilteredRegistry`. TCK tests verify that structural features execute correctly.
 
-| Capability | Description |
-|-----------|-------------|
-| `if-else` | Conditional step execution with optional else branch |
-| `match-dispatch` | Pattern matching with typed variable flow |
-| `try-catch-finally` | Error handling with typed catch scope (`${error.type/message/step/detail}`) |
-| `select` | First-match branching |
-| `block` | Named step groups |
-| `loop-step` | Loop as a combined-key step type |
-| `control-step` | `pause`/`resume` lifecycle control (parse + printout at minimum) |
+Both axes share the level infrastructure: `PlaybookLevel.capabilities()` contains the coarse-grained `PlaybookCapabilities` strings that cover both plugin filtering and structural feature gating.
 
-### Level 3 — Decorators
+### 3.2 Level Definitions
 
-**Capabilities:** Step decoration with cross-cutting behaviour.
+| Level | Name | Plugin Capabilities (cumulative) |
+|-------|------|----------------------------------|
+| 1 | foundational | `steps`, `variable-resolution`, `control-flow` |
+| 2 | basic-patterns | + `decorators` |
+| 3 | intermediate | + `concurrency`, `modules` |
+| 4 | advanced | + `orchestration`, `correlation`, `state-machine` |
+| 5 | expert | + `mcp-invoke`, `graphql-invoke`, `codegen` |
 
-| Capability | Description |
-|-----------|-------------|
-| `timeout` | Execution time limit with interrupt |
-| `retry` | Automatic retry on failure with configurable policy |
-| `on-error` | Error handling decorator (not catch — step-level recovery) |
-| `transform` | Output transformation |
-| `capture` | Output capture to named variables |
-| `guard` / `when` | Conditional execution decorator |
-| `background` | Async execution |
-| `cancel` | Cancellation support |
-| `from` | Input source binding |
-| `delay` | Execution delay |
-| `on-success` / `on-failure` | Outcome-conditional callbacks |
-| `on-complete` | Completion callback |
-| `trigger` | Event trigger |
-| `priority` | Execution priority |
-| `resource` | Resource binding |
-| `at` | Temporal trigger |
-| `decorator-chain-ordering` | Correct composition order matching platform |
-| `annotation-syntax` | Parse `#@Name(args)` annotation comments |
-| `annotation-map` | Produce `AnnotationMap` with step-level and document-level entries |
-| `absorb-siblings` | Plugin steps with `absorbSiblings: true` absorb unknown sibling keys |
+#### Level 1 — Foundational
 
-### Level 4 — Orchestration
+**Plugin capabilities:** `steps`, `variable-resolution`, `control-flow`
 
-**Capabilities:** Multi-step coordination across concurrent execution paths.
+**Structural features tested:**
 
-| Capability | Description |
-|-----------|-------------|
-| `parallel` | Concurrent step execution |
-| `race` | First-to-complete |
-| `barrier` | Synchronisation point |
-| `quorum` | N-of-M completion |
-| `signal` | Named signal publish/wait |
-| `semaphore` | Concurrency limiting |
-| `mutex` | Mutual exclusion |
-| `channel` | Producer/consumer coordination |
-| `state-machine` | State transition management |
-| `spawn-join` | Task spawning with join |
-| `latch` | Countdown coordination |
-| `counter` / `gauge` / `flag` / `accumulator` | Shared state primitives |
-| `pools` | Agent pool declarations |
-| `orchestration-block` | Top-level `orchestration:` pre-declarations |
+| Feature | Description |
+|---------|-------------|
+| Linear execution | Execute steps sequentially |
+| Variable resolution | Resolve `${var}` from variables, params, step outputs |
+| If-else | Conditional execution with optional else branch |
+| Match dispatch | Pattern matching with typed variable flow |
+| Try-catch-finally | Error handling with typed catch scope (`${error.type/message/step/detail}`) |
+| Select | First-match branching |
+| Block | Named step groups |
+| Loop | Loop as combined-key step type |
+| Control step | `pause`/`resume` lifecycle control (parse + printout at minimum) |
+| forEach expansion | Expand `forEach` iterations |
+| Canonical form | Accept bare-list format; reject `steps:` wrapper |
+| Combined-key parsing | `"block myBlock":`, `"if condition":` syntax |
+| Scalar subject | Map scalar step values to `_subject` parameter |
+| Primary input | Map scalar values to action definition's first required input |
+| Result types | Typed `Result` (success/failure/skipped) with category and detail |
+| Printout traces | Trace output for steps the runtime cannot natively execute |
+| Front matter | Parse and apply playbook front matter |
+| Portability check | Determine step portability (universal/java/ts/both) |
 
-### Level 5 — Invoke and Agent
+#### Level 2 — Basic Patterns
 
-**Capabilities:** External service invocation and agent session management.
+**Plugin capabilities:** + `decorators`
 
-| Capability | Description |
-|-----------|-------------|
-| `rest-request` | HTTP invocation with compact syntax (`rest-request GET /url:`) |
-| `graphql` | GraphQL invocation with compact syntax |
-| `mcp-call` | MCP tool invocation |
-| `process-exec` | External process execution |
-| `agent-invoke` | Ephemeral agent invocation (open/query/close) |
-| `agent-session-open` | Agent session lifecycle — open |
-| `agent-session-query` | Agent session lifecycle — query |
-| `agent-session-clear` | Agent session lifecycle — clear |
-| `agent-session-close` | Agent session lifecycle — close |
-| `invoke-bindings` | All invoke binding types with compact syntax |
-| `compact-enforcement` | Reject verbose `invoke: { binding: X }` forms |
-| `simulated` | Simulation invoke binding with corpus |
-| `domain-variable-sources` | Auto-registered domain variable prefixes |
+**Structural features tested:**
 
-### Level 6 — Testing
+| Feature | Description |
+|---------|-------------|
+| Decorator chain | timeout, retry, on-error, transform, capture, guard/when, background, cancel, from, delay, on-success/on-failure, on-complete, trigger, priority, resource, at |
+| Decorator ordering | Correct composition order matching platform |
+| Annotation syntax | Parse `#@Name(args)` annotation comments |
+| Annotation map | Produce `AnnotationMap` with step-level and document-level entries |
+| Absorb siblings | Plugin steps with `absorbSiblings: true` absorb unknown sibling keys |
 
-**Capabilities:** Playbook testing infrastructure.
+#### Level 3 — Intermediate
 
-| Capability | Description |
-|-----------|-------------|
-| `test-discovery` | Discover and load `.test.yaml` files |
-| `test-execution` | Execute test cases with setup/teardown lifecycle |
-| `assert` | Expression-based assertion |
-| `assert-that` | Matcher-based assertions (12 matchers) |
-| `run-playbook` | Sub-playbook execution in tests |
-| `validate-playbook` | Compilation check returning step count, names, declarations |
-| `verify-simulation` | Invocation journal assertions (called, calledAtLeast, neverCalled, inOrder, exhaustive) |
-| `simulate-block` | Inline `simulate:` block parsing in test YAML |
+**Plugin capabilities:** + `concurrency`, `modules`
+
+**Structural features tested:**
+
+| Feature | Description |
+|---------|-------------|
+| Parallel | Concurrent step execution |
+| Race | First-to-complete semantics |
+| Module expansion | Expand module imports with parameter substitution |
+| Module cross-root | Cross-root module resolution |
+| Include expansion | Expand `include` references |
+
+#### Level 4 — Advanced
+
+**Plugin capabilities:** + `orchestration`, `correlation`, `state-machine`
+
+**Structural features tested:**
+
+| Feature | Description |
+|---------|-------------|
+| Barrier | Synchronisation point |
+| Quorum | N-of-M completion |
+| Signal | Named signal publish/wait |
+| Semaphore | Concurrency limiting |
+| Mutex | Mutual exclusion |
+| Channel | Producer/consumer coordination |
+| State machine | State transition management |
+| Spawn-join | Task spawning with join |
+| Latch | Countdown coordination |
+| Shared state | Counter, gauge, flag, accumulator primitives |
+| Pools | Agent pool declarations |
+| Orchestration block | Top-level `orchestration:` pre-declarations |
+
+#### Level 5 — Expert
+
+**Plugin capabilities:** + `mcp-invoke`, `graphql-invoke`, `codegen`
+
+**Structural features tested:**
+
+| Feature | Description |
+|---------|-------------|
+| REST invocation | Compact syntax (`rest-request GET /url:`) |
+| GraphQL invocation | Compact syntax |
+| MCP invocation | MCP tool invocation |
+| Process execution | External process execution |
+| Agent sessions | Lifecycle: open/query/clear/close |
+| Invoke bindings | All binding types with compact syntax |
+| Compact enforcement | Reject verbose `invoke: { binding: X }` forms |
+| Simulated binding | Simulation invoke binding with corpus |
+| Domain variable sources | Auto-registered domain prefixes |
+
+### 3.3 Capability Categories
+
+`PlaybookCapabilities` defines three additional categories not in the level taxonomy:
+
+**Client-only capabilities:** `chapters`, `sections`, `aria`, `spotlight`, `tutorials` — pages-specific (scenario engine, tutorial system). Out of scope for cross-runtime conformance. TCK tests for client-only capabilities run only on the pages executor.
+
+**Server-only capabilities:** `orchestration`, `correlation`, `mcp-invoke`, `graphql-invoke`, `codegen` — in Levels 4–5. The pages executor produces printout traces for server-only plugin actions (existing portability pattern: `aria` on Java → printout, `mcp` in browser → printout).
+
+**Risk-bearing capabilities:** `process-execution`, `raw-http`, `expression-mvel`, `env-access` — excluded from assisted authoring contexts (LD-9 Trust model, TN-2). TCK tests for risk-bearing capabilities carry a `trust: elevated` marker and are excluded from sandboxed TCK runs.
+
+### 3.4 Testing Infrastructure
+
+Testing infrastructure is not a conformance level. Test plugins (`assert`, `assertThat`, `verify-simulation`, `run-playbook`, `validate-playbook`) are registered with `capability = "steps"` and are available at all levels. Test infrastructure conformance — the ability to discover, parse, and execute `.test.yaml` files — is verified as a cross-cutting prerequisite, not a level gate.
 
 ---
 
@@ -180,46 +198,58 @@ This distinction means every executor can potentially pass every level. The leve
 
 ### 4.1 Fixture Location
 
-TCK test fixtures live in platform's `yaml-test-core` module (or a new `yaml-tck` submodule), organised by level:
+TCK test fixtures live in a new `yaml-tck` submodule in the platform repo. This module contains only `.test.yaml` fixture files — no code. Separating fixtures from the Java test infrastructure (`yaml-test-core`) makes them consumable by both runtimes: `yaml-test` (Java, JUnit Platform) depends on `yaml-tck` for fixtures, and the pages TS runner references the same files via a build-time copy or git submodule.
 
 ```
 yaml-tck/
   src/main/resources/tck/
-    level-1-core/
-      parse-all-keywords.test.yaml
+    level-1-foundational/
       linear-execution.test.yaml
       variable-resolution.test.yaml
-      printout-unsupported.test.yaml
-      module-expansion.test.yaml
-      ...
-    level-2-control-flow/
       if-else.test.yaml
       match-dispatch.test.yaml
       try-catch-typed-error.test.yaml
+      select.test.yaml
+      block.test.yaml
+      canonical-form.test.yaml
+      combined-key.test.yaml
+      scalar-subject.test.yaml
+      primary-input.test.yaml
+      printout-unsupported.test.yaml
       ...
-    level-3-decorators/
+    level-2-basic-patterns/
       timeout.test.yaml
       retry.test.yaml
       decorator-chain-ordering.test.yaml
+      annotation-syntax.test.yaml
+      absorb-siblings.test.yaml
       ...
-    level-4-orchestration/
+    level-3-intermediate/
       parallel.test.yaml
-      barrier.test.yaml
-      signal.test.yaml
+      race.test.yaml
+      module-expansion.test.yaml
       ...
-    level-5-invoke-agent/
+    level-4-advanced/
+      barrier.test.yaml
+      quorum.test.yaml
+      signal.test.yaml
+      state-machine.test.yaml
+      ...
+    level-5-expert/
       rest-request-compact.test.yaml
       agent-session-lifecycle.test.yaml
+      mcp-call.test.yaml
       ...
-    level-6-testing/
-      assert-matchers.test.yaml
-      verify-simulation.test.yaml
+    schema-acceptance/
+      parse-all-keywords.test.yaml
       ...
 ```
 
+The `schema-acceptance/` directory contains tests that verify all executors parse all valid YAML (§2.4 tier 1). These run unconditionally, not gated by level.
+
 ### 4.2 Test Format
 
-Tests use the existing `.test.yaml` format:
+Tests use the existing `.test.yaml` format with assertions as **inline steps**, not a separate `assert:` block. Both the Java `YamlTestExecutor` and TS `YamlTestExecutor` process `testCase.steps` — there is no code path for a top-level `assert:` key.
 
 ```yaml
 name: "L1 — variable resolution"
@@ -229,39 +259,59 @@ tests:
   - name: "resolves simple variable"
     steps:
       - log: ${greeting}
-    assert:
-      - output: contains "hello"
+        capture: logOutput
+      - assertThat: ${logOutput}
+        contains: "hello"
 
   - name: "resolves variable with default"
     steps:
       - log: ${missing:-fallback}
-    assert:
-      - output: contains "fallback"
+        capture: logOutput
+      - assertThat: ${logOutput}
+        contains: "fallback"
 ```
+
+The `TestCase` record (Java) has fields: `name`, `setupSteps`, `steps`, `teardownSteps`, `simulateBlock`. The TS `TestCase` interface mirrors this: `name`, `steps`, optional `simulate`. All assertions are inline steps within the `steps` list.
 
 ### 4.3 Platform Level Registration
 
-Level definitions are registered in `PlaybookLevelRegistry`. Each level lists its capabilities as strings matching the capability column in Section 3.
+Level definitions are already registered in `MapPlaybookLevelRegistry`'s constructor using `PlaybookCapabilities` strings. Each level cumulatively adds capabilities:
 
 ```java
-var registry = new MapPlaybookLevelRegistry();
-registry.register(new PlaybookLevel("core", 1, Set.of(
-    "parse", "linear-execution", "variable-resolution",
-    "printout-unsupported", "module-expansion", ...)));
-registry.register(new PlaybookLevel("control-flow", 2, Set.of(
-    "if-else", "match-dispatch", "try-catch-finally", ...)));
-// ... levels 3-6
+// Existing code in MapPlaybookLevelRegistry constructor
+Set<String> cumulative = new LinkedHashSet<>();
+cumulative.addAll(Set.of(STEPS, VARIABLE_RESOLUTION, CONTROL_FLOW));
+register(new PlaybookLevel("foundational", 1, Set.copyOf(cumulative)));
+
+cumulative.add(DECORATORS);
+register(new PlaybookLevel("basic-patterns", 2, Set.copyOf(cumulative)));
+
+cumulative.addAll(Set.of(CONCURRENCY, MODULES));
+register(new PlaybookLevel("intermediate", 3, Set.copyOf(cumulative)));
+
+cumulative.addAll(Set.of(ORCHESTRATION, CORRELATION, STATE_MACHINE));
+register(new PlaybookLevel("advanced", 4, Set.copyOf(cumulative)));
+
+cumulative.addAll(Set.of(MCP_INVOKE, GRAPHQL_INVOKE, CODEGEN));
+register(new PlaybookLevel("expert", 5, Set.copyOf(cumulative)));
 ```
+
+The `LevelFilteredRegistry` wraps a `PluginRegistry` and filters `resolve()` calls against the level's capability set — only plugin actions whose `Definition.capability()` is in the level's allowed set are returned.
 
 ### 4.4 Pages TCK Runner
 
-Pages needs a TS implementation of `YamlTestDiscovery` and `YamlTestExecutor` (audit gap H4) to run TCK fixtures. This is a prerequisite for TCK execution on pages and was already Phase 2 in the existing audit.
+The TS port already has the test infrastructure needed to run TCK fixtures (audit gap H4, status: FIXED):
 
-The runner:
-1. Discovers `.test.yaml` files for the declared level
-2. Parses test structure (name, vars, params, simulate, setup, teardown, tests/steps)
-3. Executes each test case against the pages executor
-4. Reports pass/fail per test with standard output format
+- `YamlTestDiscovery` (23 lines) — recursive `.test.yaml` scanner
+- `YamlTestExecutor` (182 lines) — full setup/teardown lifecycle with simulation overlay support
+- `YamlTestParser` — parses test structure (name, vars, params, simulate, setup, teardown, tests/steps)
+- `TestCatalog` — registers all 5 test plugins: `assert`, `assertThat`, `verify-simulation`, `run-playbook`, `validate-playbook`
+
+For TCK execution, the existing runner needs two extensions:
+1. **Level-filtered discovery** — discover `.test.yaml` files for a declared level (filter by directory)
+2. **Standardised result format** — output pass/fail per test in a format comparable with Java's `TestReport`
+
+The Java TCK runner uses `yaml-test`'s `YamlTestEngine` (JUnit Platform integration). Both runtimes execute the same `.test.yaml` fixtures from `yaml-tck` but through their own test execution stacks.
 
 ---
 
@@ -280,7 +330,7 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 | C3 | `absorbSiblings` missing | FIXED | — | — |
 | C4 | `annotations` field on all step types | FIXED | — | — |
 | H1 | Annotation system (#@ syntax, parser, extractor, map, injection) | FIXED | — | — |
-| **H2** | **Type-aware expression resolution** | **OPEN** | **L3** | **XL** |
+| **H2** | **Type-aware expression resolution** | **OPEN** | **L1** | **XL** |
 | H3 | Typed error handling in catch scope | FIXED | — | — |
 | H4 | Test infrastructure (.test.yaml) | FIXED | — | — |
 | H5 | Agent session bindings (parse) | FIXED | — | — |
@@ -293,13 +343,13 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 | M4 | ControlStep (pause/resume) | FIXED (parse + types) | — | — |
 | M5 | FusedPipelineStep | FIXED | — | — |
 | M6 | SimulateBlockParser | FIXED | — | — |
-| **M7** | **DecoratorChain loop position** | **OPEN** (verify Java alignment) | **L3** | **XS** |
+| **M7** | **DecoratorChain loop position** | **OPEN** (verify Java alignment) | **L2** | **XS** |
 | M8 | `vars:`/`params:` key naming | FIXED | — | — |
 | M9 | AgentBinding fields | FIXED | — | — |
 | L1 | OnCompleteExpander `name` → `step:` | FIXED | — | — |
-| **L2** | **Decorator badge rendering (22 missing)** | **OPEN** | **L3** | **M** |
+| **L2** | **Decorator badge rendering (22 missing)** | **OPEN** | **L2** | **M** |
 | **L3** | **Action icon coverage** | **OPEN** | **L5** | **S** |
-| **L4** | **Step-viewer missing step types** | **OPEN** (parse done, rendering TBD) | **L1** | **S** |
+| **L4-vis** | **Step-viewer missing step types** | **OPEN** (parse done, rendering TBD) | **L1** | **S** |
 | #742 | `name` as structural key | FIXED | — | — |
 | #735 | Combined-key invoke shorthand | FIXED | — | — |
 | P1 | primaryInput() scalar-to-definition mapping | FIXED | — | — |
@@ -312,54 +362,53 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 
 | ID | Description | Status | TCK Level | Effort |
 |----|-------------|--------|-----------|--------|
-| N1 | FailureRecoveryHandler SPI (RecoveryState, RECOVERED outcome) | NEW | L3 | M |
+| N1 | FailureRecoveryHandler SPI (RecoveryState, RECOVERED outcome) | NEW | L2 | M |
 | N2 | UserInputProvider / PromptUser (manual intervention) | NEW | L5 | M |
 | N3 | WaitProvider / AwaitStep (request-intervention wait-state) | PARTIAL | L5 | S |
-| N4 | ModuleLoader (cross-root resolution) | NEW | L1 | M |
-| N5 | CompositeStepExecutionListener (multi-listener) | NEW | L3 | S |
-| N6 | OTelStepExecutionListener (observability) | NEW | L3 | M |
+| N4 | ModuleLoader (cross-root resolution) | NEW | L3 | M |
+| N5 | CompositeStepExecutionListener (multi-listener) | NEW | L1 | S |
+| N6 | OTelStepExecutionListener (observability) | NEW | L1 | M |
 | N7 | Bare-list format enforcement (reject `steps:` globally) | PARTIAL | L1 | S |
 | N8 | PluginMeta / @GeneratePlugin (runtime plugin name derivation) | NEW | L1 | S |
-| N9 | Template match dispatch (UnifiedTemplateRegistry, MatchCompiler) | NEW | L2 | L |
-| N10 | DomainAnnotationHandler SPI (AnnotationContext threading) | NEW | L3 | M |
+| N9 | Template match dispatch (UnifiedTemplateRegistry, MatchCompiler) | NEW | L1 | L |
+| N10 | DomainAnnotationHandler SPI (AnnotationContext threading) | NEW | L2 | M |
 | N11 | DomainVariableSource (auto-register domain prefixes) | NEW | L1 | S |
 | N12 | Date coercion (String → LocalDate) | NEW | L1 | XS |
 | N13 | PlaybookLevel / PlaybookLevelRegistry / LevelFilteredRegistry | NEW | L1 | M |
+| N14 | TS Definition missing `capability` and `domain` fields | NEW | L1 | S |
 
 ### 5.3 Summary by TCK Level
 
-| Level | Open Gaps | Total Effort |
-|-------|-----------|-------------|
-| L1 Core | 6 (N4, N7, N8, N11, N12, N13) + 1 visual (L4) | ~M aggregate |
-| L2 Control Flow | 1 (N9) | L |
-| L3 Decorators | 6 (H2, M7, N1, N5, N6, N10) + 1 visual (L2) | XL (driven by H2) |
-| L4 Orchestration | 0 | — (full parity) |
-| L5 Invoke+Agent | 3 (N2, N3, L3-icons) | M aggregate |
-| L6 Testing | 0 | — (test infra now exists) |
+| Level | Name | Open Gaps | Total Effort |
+|-------|------|-----------|-------------|
+| L1 | Foundational | 8 (H2, N5, N6, N7, N8, N9, N11, N12, N13, N14) + 1 visual (L4-vis) | XL (driven by H2, N9) |
+| L2 | Basic Patterns | 3 (M7, N1, N10) + 1 visual (L2-badges) | M aggregate |
+| L3 | Intermediate | 1 (N4) | M |
+| L4 | Advanced | 0 | — (full parity) |
+| L5 | Expert | 3 (N2, N3, L3-icons) | M aggregate |
 
-**Total: 18 open gaps.** L4 (Orchestration) and L6 (Testing) are at full parity.
+**Total: 19 open gaps.** L4 (Advanced) is at full parity. Testing infrastructure exists on both runtimes (H4 FIXED).
 
 ---
 
 ## 6. Implementation Sequence
 
-### Phase 0 — Platform: Level Definitions
-Land `PlaybookLevel` definitions in platform's `yaml-core`. Define the 6 levels with their capability sets. Write basic registration tests.
+### Phase 0 — Prerequisites
+1. Add `capability` and `domain` fields to TS `Definition` interface (gap N14) — prerequisite for `LevelFilteredRegistry` on the TS port.
+2. Create `yaml-tck` submodule in platform repo (fixture-only, no code).
+3. Verify existing `MapPlaybookLevelRegistry` levels are correct — the 5 levels and their capabilities are already registered. Update if needed.
 
-### Phase 1 — Schema Parity (TCK Level 1 prerequisite)
-All parsing/acceptance gaps from the parity audit. The TS Walker must accept every keyword, step type, and structural key that Java accepts. This was already the #608 Phase 1 scope.
+### Phase 1 — Schema Parity
+All parsing/acceptance gaps from the parity audit. The TS Walker must accept every keyword, step type, and structural key that Java accepts. This was already the #608 Phase 1 scope. Schema-acceptance TCK tests run unconditionally on all executors (§2.4 tier 1).
 
-### Phase 2 — Test Infrastructure (TCK Level 6 prerequisite for running TCK)
-Implement `.test.yaml` runner on pages TS port (H4). This unblocks running TCK fixtures on pages.
+### Phase 2 — Write TCK Fixtures
+Write `.test.yaml` test fixtures for each level, starting from Level 1. Run against platform's `YamlTestEngine` first (should pass). Then run against pages' `YamlTestExecutor` to identify failures. Extend the pages test runner with level-filtered discovery and standardised result format.
 
-### Phase 3 — Write TCK Fixtures
-Write `.test.yaml` test fixtures for each level, starting from Level 1. Run against platform's runner first (should pass). Then run against pages to identify failures.
+### Phase 3 — Runtime Parity Fixes
+Fix TS port gaps identified by TCK test failures, working through levels 1–5 progressively.
 
-### Phase 4 — Runtime Parity Fixes
-Fix TS port gaps identified by TCK test failures, working through levels 1-6 progressively.
-
-### Phase 5 — Cross-Parser-Test Extension
-Extend the existing cross-parser-test from parsing-only to execution-semantics. The TCK fixtures subsume this — if both runtimes pass the same `.test.yaml` files, execution semantics are verified.
+### Phase 4 — Cross-Runtime Parity Test
+No `cross-parser-test` module exists in either codebase (despite references in `code-review-notes.md` and issue #669). The TCK fixtures themselves serve as the cross-runtime parity test: both runtimes execute the same `.test.yaml` files and must produce the same outcomes. Create a CI job that runs the TCK suite on both runtimes and compares results.
 
 ---
 
@@ -367,13 +416,16 @@ Extend the existing cross-parser-test from parsing-only to execution-semantics. 
 
 | Deliverable | Repo | Description |
 |------------|------|-------------|
-| Level definitions | platform | `PlaybookLevel` registrations for 6 levels |
-| TCK fixtures | platform | `.test.yaml` files organised by level |
-| Test runner | pages | TS `.test.yaml` discovery and execution |
+| `yaml-tck` module | platform | `.test.yaml` fixture files organised by level |
+| Level verification | platform | Verify existing `MapPlaybookLevelRegistry` 5-level definitions are complete |
+| TS `Definition` update | pages | Add `capability` and `domain` fields to TS `Definition` interface |
+| Test runner extensions | pages | Level-filtered discovery and standardised result format |
 | Schema parity fixes | pages | Walker keyword/step type/structural key acceptance |
 | Runtime parity fixes | pages | Execution behaviour fixes identified by TCK |
 | Updated parity audit | pages | Refreshed gap document with TCK level mapping |
-| Conformance declaration | pages | Which levels the pages executor passes |
+| Conformance declaration | pages | Which levels the pages executor passes (DECISION NEEDED) |
+| Cross-runtime CI | pages | CI job running TCK on both runtimes and comparing results |
+| GitHub issues | pages | File tracking issues for all deferred parity gaps |
 
 ---
 
