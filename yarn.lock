@@ -2039,6 +2039,7 @@ __metadata:
     lit: "npm:^3.3.3"
     rimraf: "npm:^6.1.0"
     typescript: "npm:~5.8.0"
+    vite: "npm:^6.3.5"
     vitest: "npm:^3.2.1"
   languageName: unknown
   linkType: soft
