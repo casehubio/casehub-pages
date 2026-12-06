@@ -19,7 +19,7 @@ The language direction (LD-1 "One Semantics") requires that every executor claim
 
 The Nov 7 parity audit (#608) identified 27 gaps across 5 phases. Some may have been addressed; platform changes since then may have introduced new gaps.
 
-**Conformance target (DECISION NEEDED):** Issue #669's acceptance criteria require a decision on which conformance levels the pages executor will pass. Based on the parity gap analysis (§5), the pages executor has full parity at Level 4 (advanced) and near-parity at Levels 1–3. The recommended target is **Level 3 (intermediate)** at initial TCK launch, with Level 4–5 conformance following after remaining gaps are closed. Level 5 features (mcp-invoke, graphql-invoke) are server-only on pages — the executor correctly produces printout traces. The human must decide whether the conformance target should be Level 3 or Level 5 (with the printout-trace model for server-only features).
+**Conformance target:** Level 5 (expert) — full conformance. Everything parses, everything runs. Server-only capabilities (mcp-invoke, graphql-invoke on the browser side; aria on the Java side) produce printout traces via the existing portability model. TCK verifies execution outcomes, not mechanism identity — the TS port uses JS expression evaluation (not MVEL/JQ), and conformance is about producing correct results for the same inputs.
 
 **This work:**
 1. Adopts the existing 5-level taxonomy from `MapPlaybookLevelRegistry`
@@ -330,7 +330,7 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 | C3 | `absorbSiblings` missing | FIXED | — | — |
 | C4 | `annotations` field on all step types | FIXED | — | — |
 | H1 | Annotation system (#@ syntax, parser, extractor, map, injection) | FIXED | — | — |
-| **H2** | **Type-aware expression resolution** | **OPEN** | **L1** | **XL** |
+| **H2** | **Type-aware expression resolution** | **REFRAMED** — TS uses JS expression evaluation (not MVEL/JQ). TCK verifies outcomes, not mechanism. Gap is verifying result equivalence, not porting MVEL. | **L1** | **M** |
 | H3 | Typed error handling in catch scope | FIXED | — | — |
 | H4 | Test infrastructure (.test.yaml) | FIXED | — | — |
 | H5 | Agent session bindings (parse) | FIXED | — | — |
@@ -381,7 +381,7 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 
 | Level | Name | Open Gaps | Total Effort |
 |-------|------|-----------|-------------|
-| L1 | Foundational | 10 (H2, N5, N6, N7, N8, N9, N11, N12, N13, N14) + 1 visual (L4-vis) | XL (driven by H2, N9) |
+| L1 | Foundational | 10 (H2, N5, N6, N7, N8, N9, N11, N12, N13, N14) + 1 visual (L4-vis) | L (driven by N9; H2 reframed from XL to M) |
 | L2 | Basic Patterns | 3 (M7, N1, N10) + 1 visual (L2-badges) | M aggregate |
 | L3 | Intermediate | 1 (N4) | M |
 | L4 | Advanced | 0 | — (full parity) |
@@ -423,7 +423,7 @@ No `cross-parser-test` module exists in either codebase (despite references in `
 | Schema parity fixes | pages | Walker keyword/step type/structural key acceptance |
 | Runtime parity fixes | pages | Execution behaviour fixes identified by TCK |
 | Updated parity audit | pages | Refreshed gap document with TCK level mapping |
-| Conformance declaration | pages | Which levels the pages executor passes (DECISION NEEDED) |
+| Conformance declaration | pages | Level 5 (expert) — full conformance with printout model |
 | Cross-runtime CI | pages | CI job running TCK on both runtimes and comparing results |
 | GitHub issues | pages | File tracking issues for all deferred parity gaps |
 
