@@ -22,6 +22,11 @@
     ]]></description>
 
     <change-notes><![CDATA[
+    <h3>0.2.0</h3>
+    <ul>
+        <li>Playbook split-view editor — YAML text editor with live step viewer preview</li>
+        <li>Bidirectional sync — cursor position ↔ step highlighting</li>
+    </ul>
     <h3>0.1.0</h3>
     <ul>
         <li>Initial release — LSP client via LSP4IJ</li>
