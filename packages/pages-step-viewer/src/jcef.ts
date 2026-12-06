@@ -1,12 +1,10 @@
 import { parse } from 'yaml';
 import type { ResolvedStep } from '@casehubio/yaml-core/step';
 import { Walker } from '@casehubio/yaml-core/step';
-import { StepPositionScanner, type StepLineInfo } from '@casehubio/yaml-core';
+import { StepPositionScanner } from '@casehubio/yaml-core';
 import { demoCatalog } from './demo-catalog.js';
 import './pages-step-viewer.js';
 import type { PagesStepViewer } from './pages-step-viewer.js';
-
-let cachedInfos: StepLineInfo[] = [];
 
 function getViewer(): PagesStepViewer {
   return document.querySelector('pages-step-viewer') as PagesStepViewer;
@@ -20,7 +18,6 @@ function getViewer(): PagesStepViewer {
     viewer.steps = [];
     viewer.positionInfos = [];
     viewer.error = null;
-    cachedInfos = [];
     return;
   }
 
@@ -30,7 +27,6 @@ function getViewer(): PagesStepViewer {
       viewer.steps = [];
       viewer.positionInfos = [];
       viewer.error = doc ? 'YAML must be a list of steps' : null;
-      cachedInfos = [];
       return;
     }
     const steps: ResolvedStep[] = Walker.resolve(
@@ -41,12 +37,10 @@ function getViewer(): PagesStepViewer {
     viewer.steps = steps;
     viewer.positionInfos = infos;
     viewer.error = null;
-    cachedInfos = infos;
   } catch (e) {
     viewer.steps = [];
     viewer.positionInfos = [];
     viewer.error = e instanceof Error ? e.message : String(e);
-    cachedInfos = [];
   }
 };
 

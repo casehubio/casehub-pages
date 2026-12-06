@@ -44,6 +44,7 @@ class PlaybookPreviewPanel(
         Disposer.register(this, browser)
 
         jsQuery = JBCefJSQuery.create(browser as JBCefBrowserBase)
+        Disposer.register(this, jsQuery)
         jsQuery.addHandler { lineStr ->
             val line = lineStr.toIntOrNull() ?: return@addHandler null
             ApplicationManager.getApplication().invokeLater {
