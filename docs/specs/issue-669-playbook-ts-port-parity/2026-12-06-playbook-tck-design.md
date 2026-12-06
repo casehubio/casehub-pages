@@ -70,9 +70,9 @@ TCK conformance operates on two axes:
 
 1. **Plugin capability conformance** — Each plugin action declares a capability string via `Definition.capability()` (default: `"steps"`). The `LevelFilteredRegistry` gates which actions are available at each level by filtering against the level's capability set. TCK tests verify that the correct plugin actions are available and behave correctly.
 
-2. **Structural feature conformance** — Language constructs (if-else, match, try-catch, block, parallel, barrier, etc.) are resolved by the Walker and evaluated by the `StructuralEvaluator`/`StructuralStepEvaluator`. These are not plugin actions and are not filtered by `LevelFilteredRegistry`. TCK tests verify that structural features execute correctly.
+2. **Structural feature conformance** — Language constructs (if-else, match, try-catch, block, parallel, barrier, etc.) are resolved by the Walker and evaluated by the `StructuralEvaluator`/`StructuralStepEvaluator`. These are not plugin actions and are not filtered by `LevelFilteredRegistry`. The Walker and StructuralEvaluator dispatch all structural features unconditionally — there is no runtime gating. TCK tests verify that structural features execute correctly.
 
-Both axes share the level infrastructure: `PlaybookLevel.capabilities()` contains the coarse-grained `PlaybookCapabilities` strings that cover both plugin filtering and structural feature gating.
+`PlaybookLevel.capabilities()` contains the coarse-grained `PlaybookCapabilities` strings that gate plugin action availability via `LevelFilteredRegistry`. Structural features are **not** runtime-gated by levels — the TCK level directories organise structural feature tests by complexity tier (matching the progressive-complexity model), but both runtimes handle all structural features regardless of claimed level. Schema-level gating (which structural keywords appear in generated JSON Schemas per capability set) is handled by `StepSchemaComposer`, not by the Walker or StructuralEvaluator.
 
 ### 3.2 Level Definitions
 
@@ -381,7 +381,7 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 
 | Level | Name | Open Gaps | Total Effort |
 |-------|------|-----------|-------------|
-| L1 | Foundational | 8 (H2, N5, N6, N7, N8, N9, N11, N12, N13, N14) + 1 visual (L4-vis) | XL (driven by H2, N9) |
+| L1 | Foundational | 10 (H2, N5, N6, N7, N8, N9, N11, N12, N13, N14) + 1 visual (L4-vis) | XL (driven by H2, N9) |
 | L2 | Basic Patterns | 3 (M7, N1, N10) + 1 visual (L2-badges) | M aggregate |
 | L3 | Intermediate | 1 (N4) | M |
 | L4 | Advanced | 0 | — (full parity) |
