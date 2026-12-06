@@ -259,13 +259,77 @@ The runner:
 
 ## 5. Parity Gap Refresh
 
-_[PLACEHOLDER — delta audit results from fork will populate this section]_
+Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps from 362 platform commits since.
 
-This section will contain the refreshed gap analysis:
-- Existing #608 gaps validated against current platform HEAD
-- New gaps identified from platform changes since Nov 7
-- Each gap mapped to its TCK level
-- Status: new / existing / fixed / partially-fixed
+### 5.1 Original #608 Gaps — Status
+
+**22 of 27 gaps FIXED.** The TS port has been actively maintained.
+
+| ID | Description | Status | TCK Level | Effort |
+|----|-------------|--------|-----------|--------|
+| C1 | Scalar subject `value` → `_subject` | FIXED | — | — |
+| C2 | `capture` keyword missing | FIXED | — | — |
+| C3 | `absorbSiblings` missing | FIXED | — | — |
+| C4 | `annotations` field on all step types | FIXED | — | — |
+| H1 | Annotation system (#@ syntax, parser, extractor, map, injection) | FIXED | — | — |
+| **H2** | **Type-aware expression resolution** | **OPEN** | **L3** | **XL** |
+| H3 | Typed error handling in catch scope | FIXED | — | — |
+| H4 | Test infrastructure (.test.yaml) | FIXED | — | — |
+| H5 | Agent session bindings (parse) | FIXED | — | — |
+| H6 | Missing DECORATOR_KEYS (at, on-complete, resource, priority) | FIXED | — | — |
+| H7 | VariableResolver dual-registration | FIXED | — | — |
+| H8 | Result.failure.detail field | FIXED | — | — |
+| M1 | barrier/quorum in COMBINED_KEY_PREFIXES | FIXED | — | — |
+| M2 | `concurrent:` keyword | FIXED | — | — |
+| M3 | `pools:` / `orchestration:` top-level keys | FIXED | — | — |
+| M4 | ControlStep (pause/resume) | FIXED (parse + types) | — | — |
+| M5 | FusedPipelineStep | FIXED | — | — |
+| M6 | SimulateBlockParser | FIXED | — | — |
+| **M7** | **DecoratorChain loop position** | **OPEN** (verify Java alignment) | **L3** | **XS** |
+| M8 | `vars:`/`params:` key naming | FIXED | — | — |
+| M9 | AgentBinding fields | FIXED | — | — |
+| L1 | OnCompleteExpander `name` → `step:` | FIXED | — | — |
+| **L2** | **Decorator badge rendering (22 missing)** | **OPEN** | **L3** | **M** |
+| **L3** | **Action icon coverage** | **OPEN** | **L5** | **S** |
+| **L4** | **Step-viewer missing step types** | **OPEN** (parse done, rendering TBD) | **L1** | **S** |
+| #742 | `name` as structural key | FIXED | — | — |
+| #735 | Combined-key invoke shorthand | FIXED | — | — |
+| P1 | primaryInput() scalar-to-definition mapping | FIXED | — | — |
+| P2 | Compact invoke binding syntax + reject verbose | FIXED | — | — |
+| P5 | Enforce combined-key form | FIXED | — | — |
+
+### 5.2 New Gaps Since Nov 7
+
+13 new gaps from platform changes (WS-1 through WS-6 landing, plus additional features).
+
+| ID | Description | Status | TCK Level | Effort |
+|----|-------------|--------|-----------|--------|
+| N1 | FailureRecoveryHandler SPI (RecoveryState, RECOVERED outcome) | NEW | L3 | M |
+| N2 | UserInputProvider / PromptUser (manual intervention) | NEW | L5 | M |
+| N3 | WaitProvider / AwaitStep (request-intervention wait-state) | PARTIAL | L5 | S |
+| N4 | ModuleLoader (cross-root resolution) | NEW | L1 | M |
+| N5 | CompositeStepExecutionListener (multi-listener) | NEW | L3 | S |
+| N6 | OTelStepExecutionListener (observability) | NEW | L3 | M |
+| N7 | Bare-list format enforcement (reject `steps:` globally) | PARTIAL | L1 | S |
+| N8 | PluginMeta / @GeneratePlugin (runtime plugin name derivation) | NEW | L1 | S |
+| N9 | Template match dispatch (UnifiedTemplateRegistry, MatchCompiler) | NEW | L2 | L |
+| N10 | DomainAnnotationHandler SPI (AnnotationContext threading) | NEW | L3 | M |
+| N11 | DomainVariableSource (auto-register domain prefixes) | NEW | L1 | S |
+| N12 | Date coercion (String → LocalDate) | NEW | L1 | XS |
+| N13 | PlaybookLevel / PlaybookLevelRegistry / LevelFilteredRegistry | NEW | L1 | M |
+
+### 5.3 Summary by TCK Level
+
+| Level | Open Gaps | Total Effort |
+|-------|-----------|-------------|
+| L1 Core | 6 (N4, N7, N8, N11, N12, N13) + 1 visual (L4) | ~M aggregate |
+| L2 Control Flow | 1 (N9) | L |
+| L3 Decorators | 6 (H2, M7, N1, N5, N6, N10) + 1 visual (L2) | XL (driven by H2) |
+| L4 Orchestration | 0 | — (full parity) |
+| L5 Invoke+Agent | 3 (N2, N3, L3-icons) | M aggregate |
+| L6 Testing | 0 | — (test infra now exists) |
+
+**Total: 18 open gaps.** L4 (Orchestration) and L6 (Testing) are at full parity.
 
 ---
 
