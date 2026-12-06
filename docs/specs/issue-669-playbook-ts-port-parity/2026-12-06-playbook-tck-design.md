@@ -44,6 +44,14 @@ The levels define the vocabulary for the playbook language's capability surface.
 
 Levels are ordered by execution complexity, not architectural tiers. Each level subsumes the previous — a Level 3 executor passes all Level 1, 2, and 3 tests.
 
+### 2.4 What "Passing a Level" Means
+
+An executor **passes** a level when all TCK tests for that level produce the expected outcomes. For capabilities the executor supports natively, this means correct execution results. For capabilities the executor does not natively support, this means correct **printout traces** — the step is encountered, logged as unsupported, and the playbook continues without error.
+
+A TCK test for `agent-session-open` on a browser-based executor would expect: the step is recognised, a printout trace is produced (not a parse error or crash), and the playbook continues. The test does NOT expect a real agent session to open — that's a native-execution concern, not a conformance concern.
+
+This distinction means every executor can potentially pass every level. The levels measure "does your runner handle this complexity correctly?" not "does your runtime have this integration?"
+
 ---
 
 ## 3. TCK Level Definitions
