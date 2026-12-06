@@ -46,6 +46,12 @@ val copyServerBundle = tasks.register<Copy>("copyServerBundle") {
     into(layout.buildDirectory.dir("resources/main/server"))
 }
 
+val copyPreviewBundle = tasks.register<Copy>("copyPreviewBundle") {
+    from("../../packages/pages-step-viewer/dist/jcef-bundle.js")
+    into(layout.buildDirectory.dir("resources/main/preview"))
+}
+
 tasks.named("processResources") {
     dependsOn(copyServerBundle)
+    dependsOn(copyPreviewBundle)
 }
