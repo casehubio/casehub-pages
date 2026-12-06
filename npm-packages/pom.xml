@@ -60,6 +60,20 @@
                 <version>3.5.0</version>
                 <executions>
                     <execution>
+                        <id>yarn-install</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>yarn</executable>
+                            <workingDirectory>${project.basedir}/..</workingDirectory>
+                            <arguments>
+                                <argument>install</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>pack-npm-packages</id>
                         <phase>generate-resources</phase>
                         <goals>
