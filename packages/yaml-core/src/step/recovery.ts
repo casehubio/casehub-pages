@@ -69,3 +69,18 @@ export class RecoveryState {
 
 export type UserInputProvider =
   (promptText: string, context: Record<string, unknown>) => string | null;
+
+export interface WaitRequest {
+  readonly name: string;
+  readonly description: string | null;
+  readonly context: Record<string, unknown>;
+  readonly timeout?: number;
+}
+
+export type WaitResult =
+  | { kind: 'completed'; payload: Record<string, unknown> }
+  | { kind: 'timed-out'; name: string }
+  | { kind: 'cancelled'; name: string; reason: string };
+
+export type WaitProvider =
+  (request: WaitRequest) => WaitResult;

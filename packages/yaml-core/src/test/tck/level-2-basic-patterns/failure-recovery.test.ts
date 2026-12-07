@@ -5,6 +5,9 @@ import type {
   RecoveryContext,
   RecoveryAction,
   UserInputProvider,
+  WaitProvider,
+  WaitRequest,
+  WaitResult,
 } from '../../../step/recovery.js';
 
 describe('Failure recovery integration', () => {
@@ -158,6 +161,61 @@ describe('Failure recovery integration', () => {
       expect(accumulator['phone']).toBe('+1234567890');
       expect(accumulator['email']).toBe('user@example.com');
       expect(Object.keys(accumulator)).toHaveLength(2);
+    });
+  });
+
+  describe('WaitProvider / AwaitStep', () => {
+    it('WaitProvider accepts WaitRequest and returns WaitResult', () => {
+      const provider: WaitProvider = (request: WaitRequest): WaitResult => {
+        expect(request.name).toBe('approval');
+        expect(request.description).toBe('Needs approval');
+        expect(request.context['requestId']).toBe('123');
+        return { kind: 'completed', payload: { approved: true } };
+      };
+      const result = provider({
+        name: 'approval',
+        description: 'Needs approval',
+        context: { requestId: '123' },
+      });
+      expect(result.kind).toBe('completed');
+      if (result.kind === 'completed') {
+        expect(result.payload['approved']).toBe(true);
+      }
+    });
+
+    it('WaitResult timed-out variant', () => {
+      const result: WaitResult = { kind: 'timed-out', name: 'approval' };
+      expect(result.kind).toBe('timed-out');
+      if (result.kind === 'timed-out') {
+        expect(result.name).toBe('approval');
+      }
+    });
+
+    it('WaitResult cancelled variant', () => {
+      const result: WaitResult = { kind: 'cancelled', name: 'approval', reason: 'user declined' };
+      expect(result.kind).toBe('cancelled');
+      if (result.kind === 'cancelled') {
+        expect(result.reason).toBe('user declined');
+      }
+    });
+
+    it('WaitRequest timeout is optional', () => {
+      const request: WaitRequest = {
+        name: 'approval',
+        description: null,
+        context: {},
+      };
+      expect(request.timeout).toBeUndefined();
+    });
+
+    it('WaitRequest timeout in milliseconds', () => {
+      const request: WaitRequest = {
+        name: 'approval',
+        description: null,
+        context: {},
+        timeout: 30000,
+      };
+      expect(request.timeout).toBe(30000);
     });
   });
 });

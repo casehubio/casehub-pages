@@ -89,7 +89,7 @@ export { InvocationJournal, SimulationOverlay, SimulationRuntime, inputContains 
 export type { StepOutcomeEntry, OutcomeSummary, ExecutionOutcome } from './outcome.js';
 export { OutcomeCollector } from './outcome.js';
 
-export type { FailureRecoveryHandler, RecoveryAction, RecoveryContext, UserInputProvider } from './recovery.js';
+export type { FailureRecoveryHandler, RecoveryAction, RecoveryContext, UserInputProvider, WaitProvider, WaitRequest, WaitResult } from './recovery.js';
 export { RecoveryState } from './recovery.js';
 
 export { ChainedServiceRegistry } from './chained-service-registry.js';
