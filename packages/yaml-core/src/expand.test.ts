@@ -1,5 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdirSync, writeFileSync, rmSync } from 'fs';
+import { join } from 'path';
+import { tmpdir } from 'os';
 import { expand } from './expand.js';
+import { createFileSystemModuleLoader } from './module-loader.js';
 
 describe('expand', () => {
   it('passes through documents without yaml-core constructs', () => {
@@ -302,5 +306,88 @@ describe('expand', () => {
     const pages = result.map['pages'] as Record<string, unknown>;
     expect(pages['dash.main']).toBeDefined();
     expect(pages['login.main']).toBeUndefined();
+  });
+});
+
+describe('expand with moduleLoader', () => {
+  let testDir: string;
+  let modulesDir: string;
+
+  beforeEach(() => {
+    testDir = join(tmpdir(), `tck-expand-test-${Date.now()}`);
+    modulesDir = join(testDir, 'modules');
+    mkdirSync(modulesDir, { recursive: true });
+  });
+
+  afterEach(() => {
+    rmSync(testDir, { recursive: true, force: true });
+  });
+
+  it('loads external module via moduleLoader', () => {
+    writeFileSync(join(modulesDir, 'card.yaml'), [
+      'module:',
+      '  name: card',
+      '  parameters:',
+      '    title:',
+      '      type: STRING',
+      '      required: true',
+      '  outputs: {}',
+      'sections:',
+      '  components:',
+      '    card-widget:',
+      '      type: text',
+    ].join('\n'));
+    const result = expand({
+      imports: [{ module: 'card', as: 'mycard', parameters: { title: 'Hello' } }],
+      components: {},
+    }, { moduleLoader: createFileSystemModuleLoader(), basePath: testDir });
+    const components = result.map['components'] as Record<string, unknown>;
+    expect(components['mycard.card-widget']).toBeDefined();
+  });
+
+  it('inline modules still work without moduleLoader', () => {
+    const result = expand({
+      modules: {
+        simple: {
+          parameters: {},
+          outputs: {},
+          sections: {
+            components: { widget: { type: 'text' } },
+          },
+        },
+      },
+      imports: [{ module: 'simple', as: 's', parameters: {} }],
+      components: {},
+    });
+    const components = result.map['components'] as Record<string, unknown>;
+    expect(components['s.widget']).toBeDefined();
+  });
+
+  it('inline takes precedence over external', () => {
+    writeFileSync(join(modulesDir, 'overlap.yaml'), [
+      'module:',
+      '  name: overlap',
+      '  parameters: {}',
+      '  outputs: {}',
+      'sections:',
+      '  components:',
+      '    external-widget:',
+      '      type: text',
+    ].join('\n'));
+    const result = expand({
+      modules: {
+        overlap: {
+          parameters: {},
+          outputs: {},
+          sections: {
+            components: { inline_widget: { type: 'text' } },
+          },
+        },
+      },
+      imports: [{ module: 'overlap', as: 'o', parameters: {} }],
+      components: {},
+    }, { moduleLoader: createFileSystemModuleLoader(), basePath: testDir });
+    const components = result.map['components'] as Record<string, unknown>;
+    expect(components['o.inline_widget']).toBeDefined();
   });
 });

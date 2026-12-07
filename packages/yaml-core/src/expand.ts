@@ -18,6 +18,8 @@ const YAML_CORE_KEYS = new Set(['variables', 'vars', 'params', 'modules', 'impor
 
 interface ExpandOptions {
   strict?: boolean;
+  moduleLoader?: import('./module-loader.js').ModuleLoader;
+  basePath?: string;
 }
 
 interface MapElement {
@@ -181,6 +183,31 @@ export function expand(
   const workingMap = { ...map };
 
   const modules = parseModules(rawModules);
+
+  if (options?.moduleLoader && options.basePath) {
+    const loaderImports = parseImports(rawImports);
+    const expandedLoaderImports = ImportExpander.expand(loaderImports, iterationGroups, dataSources);
+    const unresolvedImports = expandedLoaderImports.filter(imp => imp.module && !modules[imp.module]);
+    if (unresolvedImports.length > 0) {
+      try {
+        const externalModules = options.moduleLoader(unresolvedImports, options.basePath);
+        for (const [name, mod] of Object.entries(externalModules)) {
+          if (!modules[name]) {
+            modules[name] = mod;
+          }
+        }
+      } catch (e) {
+        if (strict) throw e;
+        diagnostics.push({
+          severity: 'error',
+          message: e instanceof Error ? e.message : String(e),
+          path: ['imports'],
+          category: 'module-load-error',
+        });
+      }
+    }
+  }
+
   const rawParsedImports = parseImports(rawImports);
   const imports = ImportExpander.expand(rawParsedImports, iterationGroups, dataSources);
 
