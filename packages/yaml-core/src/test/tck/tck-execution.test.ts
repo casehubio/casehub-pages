@@ -18,7 +18,7 @@ const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
 
 const logDefinition: Definition = {
   name: 'log',
-  inputs: { message: { type: 'STRING' as any, required: true } },
+  inputs: { message: { type: 'STRING', required: true } },
   outputs: {},
   absorbSiblings: true,
 };
@@ -101,7 +101,7 @@ async function runTckTest(
     lastResult = await evaluator.evaluate(step, ctx);
 
     if (lastResult.kind === 'success' && 'decorators' in step) {
-      const captureVal = (step as any).decorators?.['capture'];
+      const captureVal = (step.decorators as Record<string, unknown>)['capture'];
       if (captureVal != null) {
         const captureName = String(captureVal);
         const capturedOutput = lastResult.output;

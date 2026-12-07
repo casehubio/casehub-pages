@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { VariableResolver } from './variable-resolver.js';
-import type { VariableSource } from './types.js';
+import type { DomainVariableSource, VariableSource } from './types.js';
 import { chainSources, forEachContextSource, nestedSource } from './types.js';
 
 function mapSource(values: Record<string, string>): VariableSource {
@@ -408,7 +408,7 @@ describe('VariableSource.nested', () => {
 
 describe('DomainVariableSource', () => {
   it('withDomainSources registers prefix-based resolution', () => {
-    const source: import('./types.js').DomainVariableSource = {
+    const source: DomainVariableSource = {
       prefix: () => 'test',
       resolve: (path: string) => path === 'value' ? 42 : undefined,
     };
@@ -418,11 +418,11 @@ describe('DomainVariableSource', () => {
   });
 
   it('withDomainSources supports multiple sources', () => {
-    const sourceA: import('./types.js').DomainVariableSource = {
+    const sourceA: DomainVariableSource = {
       prefix: () => 'alpha',
       resolve: (path: string) => path === 'x' ? 'a-val' : undefined,
     };
-    const sourceB: import('./types.js').DomainVariableSource = {
+    const sourceB: DomainVariableSource = {
       prefix: () => 'beta',
       resolve: (path: string) => path === 'y' ? 'b-val' : undefined,
     };
