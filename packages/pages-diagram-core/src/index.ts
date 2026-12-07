@@ -13,3 +13,4 @@ export { YamlPathResolver } from './yaml-path-resolver.js';
 export type { SourceRange } from './yaml-path-resolver.js';
 export { YamlSyncController } from './yaml-sync-controller.js';
 export type { SyncOptions } from './yaml-sync-controller.js';
+export { DiagramSourceShell } from './diagram-source-shell.js';

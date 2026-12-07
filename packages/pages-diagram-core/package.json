@@ -26,8 +26,16 @@
     "lit": "^3.3.3",
     "yaml": "^2.7.0"
   },
+  "optionalDependencies": {
+    "@casehubio/pages-code-editor": "workspace:*",
+    "@casehubio/pages-editor-core": "workspace:*",
+    "@codemirror/view": "^6.0.0"
+  },
   "devDependencies": {
+    "@casehubio/pages-code-editor": "workspace:*",
+    "@casehubio/pages-editor-core": "workspace:*",
     "@casehubio/pages-tsconfig": "workspace:*",
+    "@codemirror/view": "^6.0.0",
     "@types/react": "^18.3.0",
     "@xyflow/react": "^12.4.0",
     "jsdom": "^29.1.1",
