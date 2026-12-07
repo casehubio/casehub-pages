@@ -18,6 +18,7 @@ import type {
   FailureRecoveryHandler,
   RecoveryContext,
   RecoveryAction,
+  UserInputProvider,
 } from '../../step/recovery.js';
 
 const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
@@ -67,7 +68,13 @@ const requireCapabilityAction: Action = {
         kind: 'failure',
         message: `${capability} not ready`,
         failureCategory: 'unmet-requirement',
-        detail: { capability, options: [{ type: 'provider', 'setup-playbook': 'inline-recovery' }] },
+        detail: {
+          capability,
+          options: [
+            { type: 'provider', 'setup-playbook': 'inline-recovery' },
+            { type: 'manual', capability, promptText: `Enter ${capability} value`, variableName: capability },
+          ],
+        },
       };
     }
     return stepSuccess({ satisfied: true });
@@ -197,10 +204,33 @@ class AlwaysUnrecoverableHandler implements FailureRecoveryHandler {
   }
 }
 
+class PromptUserTestHandler implements FailureRecoveryHandler {
+  canRecover(failure: { message: string; failureCategory?: string }): boolean {
+    return failure.failureCategory === 'unmet-requirement';
+  }
+
+  diagnose(
+    failure: { message: string; failureCategory?: string; detail?: Record<string, unknown> },
+    _context: RecoveryContext,
+  ): RecoveryAction {
+    const detail = failure.detail ?? {};
+    const options = (detail['options'] as Array<Record<string, unknown>>) ?? [];
+    const manualOption = options.find(o => o['type'] === 'manual') ?? {};
+    return {
+      kind: 'prompt-user',
+      promptText: String(manualOption['promptText'] ?? 'Enter value'),
+      variableName: String(manualOption['variableName'] ?? 'input'),
+      capability: String(detail['capability'] ?? ''),
+      metadata: {},
+    };
+  }
+}
+
 const TEST_HANDLERS: Record<string, FailureRecoveryHandler> = {
   'unmet-requirement': new UnmetRequirementTestHandler(),
   'always-resolve': new AlwaysResolveHandler(),
   'always-unrecoverable': new AlwaysUnrecoverableHandler(),
+  'prompt-user': new PromptUserTestHandler(),
 };
 
 function resolveHandlers(config?: { handlers?: string[] }): FailureRecoveryHandler[] {
@@ -224,6 +254,7 @@ function attemptRecovery(
   step: ResolvedStep,
   handlers: FailureRecoveryHandler[],
   state: RecoveryState,
+  userInputProvider?: UserInputProvider,
 ): { recovered: boolean; outputVars?: Record<string, unknown> } {
   if (state.isAtLimit()) {
     return { recovered: false };
@@ -255,8 +286,21 @@ function attemptRecovery(
       case 'unrecoverable':
         return { recovered: false };
 
-      case 'prompt-user':
-        return { recovered: false };
+      case 'prompt-user': {
+        if (!userInputProvider) {
+          return { recovered: false };
+        }
+        const promptCtx: Record<string, unknown> = {
+          capability: action.capability,
+          variableName: action.variableName,
+          ...action.metadata,
+        };
+        const input = userInputProvider(action.promptText, promptCtx);
+        if (input === null) {
+          return { recovered: false };
+        }
+        return { recovered: true, outputVars: { [action.variableName]: input } };
+      }
     }
   }
 
@@ -268,6 +312,7 @@ async function runTckTestWithRecovery(
   vars: Record<string, unknown> = {},
   handlers: FailureRecoveryHandler[] = [],
   maxDepth: number = DEFAULT_MAX_RECOVERY_DEPTH,
+  userInputProvider?: UserInputProvider,
 ): Promise<{ result: Result; outcomes: StepOutcomeRecord[] }> {
   resetCallCounts();
   const catalog = new TckCatalog();
@@ -280,6 +325,7 @@ async function runTckTestWithRecovery(
   let resolver = buildVarResolver(vars);
   let lastResult: Result = stepSuccess({});
   const recoveryState = RecoveryState.initial(maxDepth);
+  const manualAccumulator: Record<string, unknown> = {};
 
   for (const step of resolved) {
     const ctx: Context = {
@@ -294,12 +340,14 @@ async function runTckTestWithRecovery(
 
     if (lastResult.kind === 'failure' && handlers.length > 0) {
       const failure = lastResult as { kind: 'failure'; message: string; failureCategory?: string; detail?: Record<string, unknown> };
-      const recoveryResult = attemptRecovery(failure, step, handlers, recoveryState);
+      const recoveryResult = attemptRecovery(failure, step, handlers, recoveryState, userInputProvider);
 
       if (recoveryResult.recovered) {
         outcomes.push({ stepName: step.name ?? 'anonymous', outcome: 'recovered' });
 
         if (recoveryResult.outputVars) {
+          Object.assign(manualAccumulator, recoveryResult.outputVars);
+          resolver = resolver.withObjectScope('manual', manualAccumulator);
           lastResult = stepSuccess(recoveryResult.outputVars);
         } else {
           const retryCtx: Context = {
@@ -372,6 +420,13 @@ function discoverFixtures(maxLevel: number): Array<{ name: string; level: number
   return fixtures;
 }
 
+function resolveProvider(config?: { provider?: { response?: string | null } }): UserInputProvider | undefined {
+  if (!config?.provider) return undefined;
+  const response = config.provider.response;
+  return (_promptText: string, _context: Record<string, unknown>) =>
+    response !== undefined && response !== null ? String(response) : null;
+}
+
 describe('TCK execution', () => {
   const fixtures = discoverFixtures(2);
 
@@ -384,7 +439,8 @@ describe('TCK execution', () => {
         it(test.name, async () => {
           const handlers = resolveHandlers(test.recovery);
           if (handlers.length > 0) {
-            const { result } = await runTckTestWithRecovery(test.steps, doc.vars ?? {}, handlers);
+            const provider = resolveProvider(test.recovery);
+            const { result } = await runTckTestWithRecovery(test.steps, doc.vars ?? {}, handlers, DEFAULT_MAX_RECOVERY_DEPTH, provider);
             if (test.expectFailure) {
               expect(result.kind).toBe('failure');
             } else {
@@ -455,6 +511,52 @@ describe('TCK recovery execution', () => {
       ],
       {},
       [new AlwaysUnrecoverableHandler()],
+    );
+    expect(result.kind).toBe('failure');
+    expect(outcomes[0].outcome).toBe('failure');
+  });
+
+  it('prompt-user injects variable into manual scope', async () => {
+    resetCallCounts();
+    const provider: UserInputProvider = (_promptText, _context) => '+1234567890';
+    const { result, outcomes } = await runTckTestWithRecovery(
+      [
+        { 'require-capability': { capability: 'sms', failUntilCall: 999 }, capture: 'output' },
+        { assertThat: '${manual.sms}', equals: '+1234567890' },
+      ],
+      {},
+      [new PromptUserTestHandler()],
+      DEFAULT_MAX_RECOVERY_DEPTH,
+      provider,
+    );
+    expect(result.kind).toBe('success');
+    expect(outcomes[0].outcome).toBe('recovered');
+  });
+
+  it('prompt-user without provider stays failed', async () => {
+    resetCallCounts();
+    const { result, outcomes } = await runTckTestWithRecovery(
+      [
+        { 'require-capability': { capability: 'sms', failUntilCall: 999 } },
+      ],
+      {},
+      [new PromptUserTestHandler()],
+    );
+    expect(result.kind).toBe('failure');
+    expect(outcomes[0].outcome).toBe('failure');
+  });
+
+  it('prompt-user cancelled by provider returning null', async () => {
+    resetCallCounts();
+    const provider: UserInputProvider = () => null;
+    const { result, outcomes } = await runTckTestWithRecovery(
+      [
+        { 'require-capability': { capability: 'sms', failUntilCall: 999 } },
+      ],
+      {},
+      [new PromptUserTestHandler()],
+      DEFAULT_MAX_RECOVERY_DEPTH,
+      provider,
     );
     expect(result.kind).toBe('failure');
     expect(outcomes[0].outcome).toBe('failure');

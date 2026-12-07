@@ -66,3 +66,6 @@ export class RecoveryState {
     return this.chain.has(path);
   }
 }
+
+export type UserInputProvider =
+  (promptText: string, context: Record<string, unknown>) => string | null;
