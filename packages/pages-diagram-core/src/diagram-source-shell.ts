@@ -147,15 +147,15 @@ export class DiagramSourceShell extends LitElement {
     await editor.updateComplete;
 
     try {
-      const { EDITABLE_TEXT } = await import('@casehubio/pages-editor-core');
+      const editorCorePath = '@casehubio/pages-editor-core';
+      const { EDITABLE_TEXT } = await import(/* @vite-ignore */ editorCorePath);
       const bridge = editor[EDITABLE_TEXT];
       const view = editor.editorView;
 
       if (bridge) this._syncController.setEditorBridge(bridge);
       if (view) {
-        const { EditorView } = await import('@codemirror/view');
         this._syncController.setScrollTo((offset: number) => {
-          view.dispatch({ effects: EditorView.scrollIntoView(offset, { y: 'center' }) });
+          view.dispatch({ selection: { anchor: offset }, scrollIntoView: true });
         });
       }
     } catch {
