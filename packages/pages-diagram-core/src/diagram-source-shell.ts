@@ -152,7 +152,12 @@ export class DiagramSourceShell extends LitElement {
       const view = editor.editorView;
 
       if (bridge) this._syncController.setEditorBridge(bridge);
-      if (view) this._syncController.setEditorView(view);
+      if (view) {
+        const { EditorView } = await import('@codemirror/view');
+        this._syncController.setScrollTo((offset: number) => {
+          view.dispatch({ effects: EditorView.scrollIntoView(offset, { y: 'center' }) });
+        });
+      }
     } catch {
       // pages-editor-core not available — sync won't work but shell still renders
     }

@@ -1,7 +1,5 @@
 import type { ReactiveControllerHost, ReactiveController } from 'lit';
 import type { YamlPathResolver } from './yaml-path-resolver.js';
-import type { EditorView } from '@codemirror/view';
-import { EditorView as EV } from '@codemirror/view';
 
 export interface SyncOptions {
   readonly cursorDebounceMs?: number;
@@ -36,7 +34,7 @@ export class YamlSyncController implements ReactiveController {
   private _options: Required<SyncOptions>;
   private _resolver: YamlPathResolver | null = null;
   private _bridge: EditableTextBridge | null = null;
-  private _editorView: EditorView | null = null;
+  private _scrollTo: ((offset: number) => void) | null = null;
   private _syncing = false;
   private _cursorDisposable: Disposable | null = null;
   private _debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -60,8 +58,8 @@ export class YamlSyncController implements ReactiveController {
     this._setupCursorListener();
   }
 
-  setEditorView(view: EditorView): void {
-    this._editorView = view;
+  setScrollTo(fn: (offset: number) => void): void {
+    this._scrollTo = fn;
   }
 
   toggleEditMode(): void {
@@ -89,7 +87,7 @@ export class YamlSyncController implements ReactiveController {
   };
 
   private _onDiagramNodeClick(nodeId: string): void {
-    if (!this._resolver || !this._bridge || !this._editorView) return;
+    if (!this._resolver || !this._bridge) return;
 
     const range = this._resolver.resolveRange(nodeId);
     if (!range) return;
@@ -101,9 +99,7 @@ export class YamlSyncController implements ReactiveController {
         { line: range.startLine, col: range.startCol },
         this._options.highlightStyle,
       );
-      this._editorView.dispatch({
-        effects: EV.scrollIntoView(range.startOffset, { y: 'center' }),
-      });
+      this._scrollTo?.(range.startOffset);
       this.syncedNodeId = nodeId;
       this._host.requestUpdate();
     } finally {

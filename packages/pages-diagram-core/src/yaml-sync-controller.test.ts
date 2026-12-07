@@ -48,26 +48,21 @@ function createMockBridge() {
   };
 }
 
-function createMockEditorView() {
-  return {
-    dispatch: vi.fn(),
-    state: {
-      doc: { length: CASE_YAML.length },
-    },
-  };
+function createMockScrollTo() {
+  return vi.fn();
 }
 
 describe('YamlSyncController', () => {
   let host: ReactiveControllerHost & HTMLElement;
   let bridge: ReturnType<typeof createMockBridge>;
-  let editorView: ReturnType<typeof createMockEditorView>;
+  let scrollTo: ReturnType<typeof createMockScrollTo>;
   let resolver: YamlPathResolver;
   let controller: YamlSyncController;
 
   beforeEach(() => {
     host = createMockHost();
     bridge = createMockBridge();
-    editorView = createMockEditorView();
+    scrollTo = createMockScrollTo();
     const yamlPaths = new Map<string, readonly (string | number)[]>([
       ['worker:worker-a', ['spec', 'workers', 0]],
     ]);
@@ -76,7 +71,7 @@ describe('YamlSyncController', () => {
     controller = new YamlSyncController(host);
     controller.setResolver(resolver);
     controller.setEditorBridge(bridge as any);
-    controller.setEditorView(editorView as any);
+    controller.setScrollTo(scrollTo);
     controller.hostConnected();
   });
 
@@ -90,7 +85,7 @@ describe('YamlSyncController', () => {
 
     expect(bridge.removeHighlight).toHaveBeenCalledTimes(0);
     expect(bridge.highlightBlock).toHaveBeenCalled();
-    expect(editorView.dispatch).toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalled();
     expect(controller.syncedNodeId).toBe('worker:worker-a');
   });
 
