@@ -2,6 +2,7 @@ export type {
   ParameterType,
   ParsedValue,
 
+  DomainVariableSource,
   ObjectVariableSource,
   YamlModuleParameter,
   YamlModuleOutput,

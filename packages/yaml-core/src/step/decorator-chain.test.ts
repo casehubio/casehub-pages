@@ -437,6 +437,26 @@ describe('DecoratorChain', () => {
       expect(result.kind).toBe('success');
     });
 
+    it('loop wraps outside on-error — each iteration gets error handling', async () => {
+      let callCount = 0;
+      const action: Action = {
+        execute: vi.fn().mockImplementation(() => {
+          callCount++;
+          return Promise.resolve(stepFailure(`fail-${callCount}`));
+        }),
+      };
+      const chain = DecoratorChain.build({
+        loop: 3,
+        'on-error': 'fallback-step',
+      }, action);
+      const result = await chain.execute(mockContext());
+      // With loop OUTSIDE on-error (Java parity):
+      // Each iteration: action fails → on-error catches → returns success → loop continues
+      // All 3 iterations execute.
+      expect(action.execute).toHaveBeenCalledTimes(3);
+      expect(result.kind).toBe('success');
+    });
+
     it('skips everything when if is false even with other decorators', async () => {
       const action = mockAction();
       const chain = DecoratorChain.build({

@@ -405,3 +405,36 @@ describe('VariableSource.nested', () => {
       .toBe('Bearer abc123');
   });
 });
+
+describe('DomainVariableSource', () => {
+  it('withDomainSources registers prefix-based resolution', () => {
+    const source: import('./types.js').DomainVariableSource = {
+      prefix: () => 'test',
+      resolve: (path: string) => path === 'value' ? 42 : undefined,
+    };
+    const resolver = new VariableResolver({}, new Set())
+      .withDomainSources([source]);
+    expect(resolver.resolve('${test.value}')).toBe(42);
+  });
+
+  it('withDomainSources supports multiple sources', () => {
+    const sourceA: import('./types.js').DomainVariableSource = {
+      prefix: () => 'alpha',
+      resolve: (path: string) => path === 'x' ? 'a-val' : undefined,
+    };
+    const sourceB: import('./types.js').DomainVariableSource = {
+      prefix: () => 'beta',
+      resolve: (path: string) => path === 'y' ? 'b-val' : undefined,
+    };
+    const resolver = new VariableResolver({}, new Set())
+      .withDomainSources([sourceA, sourceB]);
+    expect(resolver.resolve('${alpha.x}')).toBe('a-val');
+    expect(resolver.resolve('${beta.y}')).toBe('b-val');
+  });
+
+  it('withDomainSources with empty list returns unchanged resolver', () => {
+    const resolver = new VariableResolver({ var: (name) => name === 'x' ? 'ok' : undefined }, new Set());
+    const same = resolver.withDomainSources([]);
+    expect(same.resolve('${var.x}')).toBe('ok');
+  });
+});

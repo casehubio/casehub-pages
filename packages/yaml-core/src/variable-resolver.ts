@@ -1,4 +1,4 @@
-import type { DeferredPrefixHandler, ObjectVariableSource, VariableSource, YamlModuleParameter } from './types.js';
+import type { DeferredPrefixHandler, DomainVariableSource, ObjectVariableSource, VariableSource, YamlModuleParameter } from './types.js';
 import { chainSources, drillFields, UnresolvedVariableError } from './types.js';
 
 const VAR_PATTERN = /\$\{([^}]+)}/g;
@@ -67,6 +67,14 @@ export class VariableResolver {
     const newObjSources = { ...this.objectSources, [prefix]: objSource };
     const newContainers = { ...this.scopeContainers, [prefix]: record };
     return new VariableResolver(this.prefixSources, this.deferredPrefixes, this.deferredPrefixHandler, newObjSources, newContainers);
+  }
+
+  withDomainSources(sources: DomainVariableSource[]): VariableResolver {
+    let r: VariableResolver = this;
+    for (const source of sources) {
+      r = r.withObjectScope(source.prefix(), { resolve: (path) => source.resolve(path), allowContainerReturn: () => true });
+    }
+    return r;
   }
 
   withChainedScope(prefix: string, source: VariableSource): VariableResolver {

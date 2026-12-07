@@ -100,6 +100,11 @@ export interface ObjectVariableSource {
   allowContainerReturn(): boolean;
 }
 
+export interface DomainVariableSource {
+  prefix(): string;
+  resolve(path: string): unknown;
+}
+
 export function drillOnlySource(source: ObjectVariableSource): ObjectVariableSource {
   return {
     resolve: (name: string) => source.resolve(name),
