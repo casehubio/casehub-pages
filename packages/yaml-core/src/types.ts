@@ -178,7 +178,7 @@ export interface ExpansionDiagnostic {
   message: string;
   path: string[];
   category: 'unresolved-variable' | 'invalid-parameter' | 'circular-module'
-    | 'unknown-prefix' | 'expansion-error';
+    | 'unknown-prefix' | 'expansion-error' | 'module-load-error';
 }
 
 export interface ExpandResult {

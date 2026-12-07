@@ -1,8 +1,25 @@
 import { LitElement, html, css, nothing } from 'lit';
-import { customElement, property, state, query } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { YamlPathResolver } from './yaml-path-resolver.js';
 import { YamlSyncController } from './yaml-sync-controller.js';
 import type { Extension } from '@codemirror/state';
+
+type YamlPaths = ReadonlyMap<string, readonly (string | number)[]>;
+
+/** The slotted diagram element, accessed by duck typing (any pages diagram component). */
+interface DiagramHost {
+  yaml?: string;
+  _currentYaml?: string;
+  _adapterResult?: { yamlPaths?: YamlPaths };
+  _fullRender?: (yaml: string) => Promise<void>;
+  _updateWithoutLayout?: (yaml: string) => void;
+}
+
+/** The pages-code-editor element, accessed by duck typing to keep pages-editor-core optional. */
+interface CodeEditorHost {
+  updateComplete: Promise<unknown>;
+  editorView?: { dispatch(spec: { selection: { anchor: number }; scrollIntoView: boolean }): void };
+}
 
 @customElement('pages-diagram-source-shell')
 export class DiagramSourceShell extends LitElement {
@@ -95,17 +112,17 @@ export class DiagramSourceShell extends LitElement {
   private _onSlotChange() {
     const slot = this.shadowRoot?.querySelector('slot');
     const assigned = slot?.assignedElements() ?? [];
-    const diagram = assigned[0] as any;
+    const diagram = assigned[0] as HTMLElement | undefined;
     if (!diagram) return;
 
     this._diagramEl = diagram;
-    this._connectDiagram(diagram);
+    this._connectDiagram(diagram as HTMLElement & DiagramHost);
   }
 
-  private _connectDiagram(diagram: any) {
+  private _connectDiagram(diagram: DiagramHost) {
     const update = () => {
       const yaml = diagram._currentYaml ?? diagram.yaml ?? '';
-      const yamlPaths = diagram._adapterResult?.yamlPaths ?? new Map();
+      const yamlPaths: YamlPaths = diagram._adapterResult?.yamlPaths ?? new Map();
 
       if (yaml !== this._yaml) {
         this._yaml = yaml;
@@ -118,7 +135,7 @@ export class DiagramSourceShell extends LitElement {
         this._syncController.setResolver(this._resolver);
       }
 
-      this._wireEditor();
+      void this._wireEditor();
     };
 
     const origFullRender = diagram._fullRender?.bind(diagram);
@@ -141,15 +158,15 @@ export class DiagramSourceShell extends LitElement {
   }
 
   private async _wireEditor() {
-    const editor = this.shadowRoot?.querySelector('pages-code-editor') as any;
+    const editor = this.shadowRoot?.querySelector('pages-code-editor') as (CodeEditorHost & Record<symbol, unknown>) | null | undefined;
     if (!editor) return;
 
     await editor.updateComplete;
 
     try {
       const editorCorePath = '@casehubio/pages-editor-core';
-      const { EDITABLE_TEXT } = await import(/* @vite-ignore */ editorCorePath);
-      const bridge = editor[EDITABLE_TEXT];
+      const { EDITABLE_TEXT } = (await import(/* @vite-ignore */ editorCorePath)) as { EDITABLE_TEXT: symbol };
+      const bridge = editor[EDITABLE_TEXT] as Parameters<YamlSyncController['setEditorBridge']>[0] | undefined;
       const view = editor.editorView;
 
       if (bridge) this._syncController.setEditorBridge(bridge);

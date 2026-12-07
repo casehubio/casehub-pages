@@ -1722,9 +1722,12 @@ __metadata:
   dependencies:
     "@casehubio/graph-core": "workspace:*"
     "@casehubio/graph-renderer": "workspace:*"
+    "@casehubio/pages-code-editor": "workspace:*"
     "@casehubio/pages-diagram-palette": "workspace:*"
+    "@casehubio/pages-editor-core": "workspace:*"
     "@casehubio/pages-property-palette": "workspace:*"
     "@casehubio/pages-tsconfig": "workspace:*"
+    "@codemirror/view": "npm:^6.0.0"
     "@types/react": "npm:^18.3.0"
     "@xyflow/react": "npm:^12.4.0"
     jsdom: "npm:^29.1.1"
@@ -1733,6 +1736,13 @@ __metadata:
     typescript: "npm:~5.8.0"
     vitest: "npm:^3.0.0"
     yaml: "npm:^2.7.0"
+  dependenciesMeta:
+    "@casehubio/pages-code-editor":
+      optional: true
+    "@casehubio/pages-editor-core":
+      optional: true
+    "@codemirror/view":
+      optional: true
   languageName: unknown
   linkType: soft
 
@@ -2306,6 +2316,18 @@ __metadata:
   dependencies:
     "@marijn/find-cluster-break": "npm:^1.0.0"
   checksum: 10c0/eccc99ebffe4d469d38abbd0cef5a9eaa245ee8b0b3bb51fc24ffcb330666d736968b3fa0b34d2bbbd6b58586d29c6132bc6090274749f48f92cb9bd2458d6ed
+  languageName: node
+  linkType: hard
+
+"@codemirror/view@npm:^6.0.0":
+  version: 6.44.2
+  resolution: "@codemirror/view@npm:6.44.2"
+  dependencies:
+    "@codemirror/state": "npm:^6.7.0"
+    crelt: "npm:^1.0.6"
+    style-mod: "npm:^4.1.0"
+    w3c-keyname: "npm:^2.2.4"
+  checksum: 10c0/7f1ec7e22b56ebcaf6c57d919dedfa2b4f234a979b120635c8fc52f46c53aa297b5fd2c2bf355b6b6da01de0d21001e2f9175adfb7ec7bc17573d6eaba1230bc
   languageName: node
   linkType: hard
 

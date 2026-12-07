@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { createFileSystemModuleLoader, ModuleNotFoundError } from './module-loader.js';
+import { ModuleNotFoundError } from './module-loader.js';
+import { createFileSystemModuleLoader } from './node/file-system-module-loader.js';
 import type { ModuleLoader } from './module-loader.js';
 import type { YamlImport } from './types.js';
 
