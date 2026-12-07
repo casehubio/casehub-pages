@@ -128,6 +128,9 @@ export interface Definition {
   portability?: Portability;
   absorbSiblings?: boolean;
   streamingType?: StreamingTypeInfo;
+  capability?: string;
+  domain?: string;
+  variants?: Record<string, Record<string, Parameter>>;
 }
 
 export interface DefinitionFile {
