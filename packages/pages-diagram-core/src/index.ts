@@ -9,3 +9,5 @@ export { GitHubBackend } from './github-backend.js';
 export type { GitHubBackendConfig } from './github-backend.js';
 export { DiagramBaseMixin } from './diagram-base-mixin.js';
 export type { AdapterResult, DiagramBaseInterface, LayoutResult } from './diagram-base-mixin.js';
+export { YamlPathResolver } from './yaml-path-resolver.js';
+export type { SourceRange } from './yaml-path-resolver.js';
