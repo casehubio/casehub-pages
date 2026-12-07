@@ -28,6 +28,9 @@ import { createFileSystemModuleLoader } from '../../node/file-system-module-load
 import type { StepExecutionListener } from '../../step/step-execution-listener.js';
 import { CompositeStepExecutionListener } from '../../step/step-execution-listener.js';
 import type { PluginStep } from '../../step/walker.js';
+import { OTelStepExecutionListener } from '../../step/otel-step-execution-listener.js';
+import { SpanStatusCode } from '@opentelemetry/api';
+import type { Tracer, Span, SpanOptions } from '@opentelemetry/api';
 
 const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
 
@@ -498,6 +501,44 @@ function resolveListeners(config?: { count?: number; throwAt?: number }):
   };
 }
 
+interface TckMockSpan {
+  name: string;
+  attributes: Map<string, string>;
+  status: { code: number; message?: string } | null;
+  ended: boolean;
+  end(): void;
+  setAttribute(key: string, value: string): TckMockSpan;
+  setStatus(s: { code: number; message?: string }): TckMockSpan;
+}
+
+function createTckMockTracer(): { tracer: Tracer; spans: TckMockSpan[] } {
+  const spans: TckMockSpan[] = [];
+  const tracer = {
+    startSpan(name: string, _options?: SpanOptions): Span {
+      const span: TckMockSpan = {
+        name,
+        attributes: new Map(),
+        status: null,
+        ended: false,
+        end() { this.ended = true; },
+        setAttribute(key: string, value: string) { this.attributes.set(key, value); return this; },
+        setStatus(s: { code: number; message?: string }) { this.status = s; return this; },
+      };
+      spans.push(span);
+      return span as unknown as Span;
+    },
+    startActiveSpan: undefined as unknown,
+  } as unknown as Tracer;
+  return { tracer, spans };
+}
+
+function resolveOtelListener(config?: Record<string, unknown>):
+  { listener: OTelStepExecutionListener | undefined; spans: TckMockSpan[] } {
+  if (!config?.otel) return { listener: undefined, spans: [] };
+  const { tracer, spans } = createTckMockTracer();
+  return { listener: new OTelStepExecutionListener(tracer), spans };
+}
+
 describe('TCK execution', () => {
   const fixtures = discoverFixtures(5);
 
@@ -508,7 +549,9 @@ describe('TCK execution', () => {
 
       for (const test of doc.tests ?? []) {
         it(test.name, async () => {
-          const { listener, calls: listenerCalls } = resolveListeners(test.listener);
+          const { listener: compositeListener, calls: listenerCalls } = resolveListeners(test.listener);
+          const { listener: otelListener, spans: otelSpans } = resolveOtelListener(test);
+          const activeListener = otelListener ?? compositeListener;
           const handlers = resolveHandlers(test.recovery);
           if (handlers.length > 0) {
             const provider = resolveProvider(test.recovery);
@@ -520,7 +563,7 @@ describe('TCK execution', () => {
             }
           } else {
             const waitProv = resolveWaitProvider(test);
-            const result = await runTckTest(test.steps, test.vars ?? doc.vars ?? {}, waitProv, listener);
+            const result = await runTckTest(test.steps, test.vars ?? doc.vars ?? {}, waitProv, activeListener);
             if (test.expectFailure) {
               expect(result.kind).toBe('failure');
             } else {
@@ -530,6 +573,29 @@ describe('TCK execution', () => {
 
           if (test.expectListenerCalls) {
             expect(listenerCalls).toEqual(test.expectListenerCalls);
+          }
+
+          if (test.expectSpans) {
+            const expected = test.expectSpans as Array<{
+              name: string;
+              attributes?: Record<string, string>;
+              status?: string;
+            }>;
+            const endedSpans = otelSpans.filter(s => s.ended);
+            expect(endedSpans).toHaveLength(expected.length);
+            for (let i = 0; i < expected.length; i++) {
+              const exp = expected[i]!;
+              const actual = endedSpans[i]!;
+              expect(actual.name).toBe(exp.name);
+              if (exp.attributes) {
+                for (const [key, value] of Object.entries(exp.attributes)) {
+                  expect(actual.attributes.get(key)).toBe(String(value));
+                }
+              }
+              if (exp.status === 'ERROR') {
+                expect(actual.status?.code).toBe(SpanStatusCode.ERROR);
+              }
+            }
           }
         });
       }

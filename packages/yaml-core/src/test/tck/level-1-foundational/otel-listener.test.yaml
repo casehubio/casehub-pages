@@ -1,0 +1,49 @@
+name: "L1 — OTel step execution listener"
+tests:
+  - name: "single step creates span with correct name and outcome"
+    otel: true
+    steps:
+      - log: "hello"
+    expectSpans:
+      - name: "step:log"
+        attributes:
+          casehub.step.type: plugin
+          casehub.step.action: log
+          casehub.step.outcome: success
+
+  - name: "span attributes include step name when present"
+    otel: true
+    steps:
+      - name: greet
+        log: "hello"
+    expectSpans:
+      - name: "step:log"
+        attributes:
+          casehub.step.name: greet
+          casehub.step.outcome: success
+
+  - name: "failure sets error status on span"
+    otel: true
+    expectFailure: true
+    steps:
+      - assert:
+          that: "false"
+          equals: "true"
+    expectSpans:
+      - name: "step:assert"
+        attributes:
+          casehub.step.outcome: failure
+        status: ERROR
+
+  - name: "multiple steps create multiple spans in order"
+    otel: true
+    steps:
+      - log: "first"
+      - log: "second"
+    expectSpans:
+      - name: "step:log"
+        attributes:
+          casehub.step.outcome: success
+      - name: "step:log"
+        attributes:
+          casehub.step.outcome: success
