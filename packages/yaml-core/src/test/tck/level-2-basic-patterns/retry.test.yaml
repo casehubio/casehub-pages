@@ -1,0 +1,10 @@
+name: "L2 — retry decorator"
+tests:
+  - name: "retry does not retry on success"
+    steps:
+      - log: "no retry needed"
+        retry:
+          max: 3
+        capture: output
+      - assertThat: "${output.message}"
+        equals: "no retry needed"

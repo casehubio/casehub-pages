@@ -1,0 +1,31 @@
+name: "L1 — variable resolution"
+vars:
+  greeting: hello
+  nested:
+    value: world
+  count: 3
+tests:
+  - name: "resolves simple variable"
+    steps:
+      - assertThat: "${var.greeting}"
+        equals: "hello"
+
+  - name: "resolves nested variable"
+    steps:
+      - assertThat: "${var.nested.value}"
+        equals: "world"
+
+  - name: "resolves variable with default"
+    steps:
+      - assertThat: "${var.missing:-fallback}"
+        equals: "fallback"
+
+  - name: "resolves multiple variables in one expression"
+    steps:
+      - assertThat: "${var.greeting} ${var.nested.value}"
+        contains: "hello"
+
+  - name: "resolves numeric variable"
+    steps:
+      - assertThat: "${var.count}"
+        equals: "3"
