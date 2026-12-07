@@ -26,7 +26,7 @@ export type {
   ResolvedStep, PluginStep, InvokeStep, BlockStep, IfElseStep,
   MatchStep, ParallelStep, TryCatchFinallyStep, SelectStep,
   BarrierStep, QuorumStep, DelayStep, RaceStep, SelectBranch, ResolvedMatchCase,
-  EmitEventStep, ControlStep, FusedPipelineStep,
+  EmitEventStep, ControlStep, FusedPipelineStep, AwaitStep,
   Action, Result, ServiceRegistry, Catalog, CatalogEntry,
 } from './walker.js';
 export { Walker, MapServiceRegistry, stepSuccess, stepFailure, stepFailureWithCategory } from './walker.js';

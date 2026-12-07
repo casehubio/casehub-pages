@@ -562,3 +562,53 @@ describe('TCK recovery execution', () => {
     expect(outcomes[0].outcome).toBe('failure');
   });
 });
+
+describe('AwaitStep walker parsing', () => {
+  it('parses await with intervention sub-key', () => {
+    const catalog = new TckCatalog();
+    const steps = Walker.resolve([
+      { await: { intervention: 'approval-required', description: 'Waiting for approval', context: { requestId: '123' } } },
+    ], catalog);
+    expect(steps).toHaveLength(1);
+    const step = steps[0]!;
+    expect(step.kind).toBe('await');
+    if (step.kind === 'await') {
+      expect(step.interventionName).toBe('approval-required');
+      expect(step.description).toBe('Waiting for approval');
+      expect(step.context['requestId']).toBe('123');
+    }
+  });
+
+  it('await requires intervention key', () => {
+    const catalog = new TckCatalog();
+    expect(() => Walker.resolve([
+      { await: { description: 'no intervention' } },
+    ], catalog)).toThrow('intervention');
+  });
+
+  it('await with name', () => {
+    const catalog = new TckCatalog();
+    const steps = Walker.resolve([
+      { name: 'wait-for-approval', await: { intervention: 'mgr-approval' } },
+    ], catalog);
+    expect(steps).toHaveLength(1);
+    const step = steps[0]!;
+    expect(step.kind).toBe('await');
+    if (step.kind === 'await') {
+      expect(step.name).toBe('wait-for-approval');
+      expect(step.interventionName).toBe('mgr-approval');
+    }
+  });
+
+  it('await defaults context to empty object and description to null', () => {
+    const catalog = new TckCatalog();
+    const steps = Walker.resolve([
+      { await: { intervention: 'simple-wait' } },
+    ], catalog);
+    const step = steps[0]!;
+    if (step.kind === 'await') {
+      expect(step.context).toEqual({});
+      expect(step.description).toBeNull();
+    }
+  });
+});

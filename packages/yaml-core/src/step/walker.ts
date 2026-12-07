@@ -87,7 +87,8 @@ export type ResolvedStep =
   | RaceStep
   | EmitEventStep
   | ControlStep
-  | FusedPipelineStep;
+  | FusedPipelineStep
+  | AwaitStep;
 
 export interface PluginStep {
   kind: 'plugin';
@@ -230,6 +231,16 @@ export interface FusedPipelineStep {
   annotations: unknown[];
 }
 
+export interface AwaitStep {
+  kind: 'await';
+  name: string | null;
+  interventionName: string;
+  description: string | null;
+  context: Record<string, unknown>;
+  decorators: Record<string, unknown>;
+  annotations: unknown[];
+}
+
 const RESERVED_KEYS = new Set([
   'step', 'name', 'invoke', 'if', 'then', 'else', 'match', 'cases', 'block',
   'try', 'catch', 'finally', 'select',
@@ -353,6 +364,9 @@ export class Walker {
         structuralValue = value;
       } else if (key === 'quorum' && typeof value === 'object' && value !== null && !Array.isArray(value)) {
         structuralType = 'quorum';
+        structuralValue = value;
+      } else if (key === 'await' && typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        structuralType = 'await';
         structuralValue = value;
       } else if (key === 'emit-event') {
         structuralType = 'emit-event';
@@ -608,6 +622,17 @@ export class Walker {
       const timeoutRaw = quorumVal['timeout'] as string | undefined;
       const timeout = timeoutRaw ? parseDurationMs(timeoutRaw) : undefined;
       return { kind: 'quorum', name: stepName, required, ofSteps, ...(timeout !== undefined ? { timeout } : {}), decorators: mergedDecorators, annotations: stepAnns };
+    }
+
+    if (structuralType === 'await') {
+      const awaitVal = structuralValue as Record<string, unknown>;
+      const intervention = awaitVal['intervention'] as string;
+      if (!intervention) {
+        throw new Error(`${stepPath}: await requires 'intervention' key`);
+      }
+      const description = (awaitVal['description'] as string) ?? null;
+      const context = (awaitVal['context'] as Record<string, unknown>) ?? {};
+      return { kind: 'await', name: stepName, interventionName: intervention, description, context, decorators: mergedDecorators, annotations: stepAnns };
     }
 
     if (structuralType && PROMOTABLE_DECORATORS.has(structuralType)) {
