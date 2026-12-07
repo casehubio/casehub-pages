@@ -66,6 +66,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skipFrontend}</skip>
                             <executable>yarn</executable>
                             <workingDirectory>${project.basedir}/..</workingDirectory>
                             <arguments>
@@ -80,6 +81,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skipFrontend}</skip>
                             <executable>bash</executable>
                             <arguments>
                                 <argument>${project.basedir}/pack-all.sh</argument>

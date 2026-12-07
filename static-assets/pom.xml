@@ -59,6 +59,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skipFrontend}</skip>
                             <executable>bash</executable>
                             <arguments>
                                 <argument>${project.basedir}/assembly.sh</argument>
