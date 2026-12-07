@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { RecoveryState } from '../../../step/recovery.js';
 import type {
   FailureRecoveryHandler,
-  RecoveryContext,
   RecoveryAction,
   UserInputProvider,
   WaitProvider,

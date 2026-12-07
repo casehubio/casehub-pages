@@ -23,7 +23,8 @@ import type {
   WaitRequest,
   WaitResult,
 } from '../../step/recovery.js';
-import { createFileSystemModuleLoader, ModuleNotFoundError } from '../../module-loader.js';
+import { ModuleNotFoundError } from '../../module-loader.js';
+import { createFileSystemModuleLoader } from '../../node/file-system-module-loader.js';
 
 const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
 
@@ -434,7 +435,7 @@ function resolveProvider(config?: { provider?: { response?: string | null } }): 
   if (!config?.provider) return undefined;
   const response = config.provider.response;
   return (_promptText: string, _context: Record<string, unknown>) =>
-    response !== undefined && response !== null ? String(response) : null;
+    response !== undefined && response !== null ? response : null;
 }
 
 function resolveWaitProvider(test: Record<string, unknown>): WaitProvider | undefined {
