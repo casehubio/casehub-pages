@@ -272,7 +272,6 @@ export function parsePageContent(
     const items: GridItem[] = gridRaw.map((entryRaw, i) => {
       const entry = entryRaw as Record<string, unknown>;
       const atRaw = (entry["at"] ?? entry["placement"]) as Record<string, unknown> | undefined;
-      const type = entry["type"] as string | undefined;
 
       let at: GridPlacement;
       if (atRaw) {

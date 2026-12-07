@@ -70,11 +70,10 @@ export class VariableResolver {
   }
 
   withDomainSources(sources: DomainVariableSource[]): VariableResolver {
-    let r: VariableResolver = this;
-    for (const source of sources) {
-      r = r.withObjectScope(source.prefix(), { resolve: (path) => source.resolve(path), allowContainerReturn: () => true });
-    }
-    return r;
+    return sources.reduce<VariableResolver>(
+      (r, source) => r.withObjectScope(source.prefix(), { resolve: (path) => source.resolve(path), allowContainerReturn: () => true }),
+      this,
+    );
   }
 
   withChainedScope(prefix: string, source: VariableSource): VariableResolver {

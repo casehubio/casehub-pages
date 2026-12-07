@@ -27,7 +27,7 @@ export class StructuralEvaluator {
 
   constructor(invokeHandlers: InvokeHandler[] = [], listener?: StepExecutionListener) {
     this.invokeHandlers = invokeHandlers;
-    if (listener) this.listener = listener;
+    this.listener = listener;
   }
   async evaluate(step: ResolvedStep, context: Context): Promise<Result> {
     let processedStep = step;
