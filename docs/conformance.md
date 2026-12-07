@@ -12,7 +12,7 @@
 | Schema | Schema acceptance | PASS | 39 schema-acceptance tests pass |
 | 1 | Foundational | PARTIAL | N5 (#775), N6 (#776), N8 (#777), N9 (#778), N13 (#780), L4-vis (#783) pending |
 | 2 | Basic Patterns | PARTIAL | N10 (#779), L2-badges (#781) pending |
-| 3 | Intermediate | PARTIAL | N4 (#774) pending |
+| 3 | Intermediate | PASS | Full parity — module loading with cross-root resolution |
 | 4 | Advanced | PASS | Full parity — orchestration is structural |
 | 5 | Expert | PARTIAL | L3-icons (#782) pending — printout traces active |
 
@@ -24,8 +24,9 @@
 - L2 recovery inline: 7/7 pass (run-playbook, no-handler, resolved, unrecoverable, prompt-user success/cancel/no-provider)
 - L2 recovery integration: 9/9 pass
 - L5 execution: 5/5 pass (await-intervention: completed, timed-out, cancelled, no-provider, variable resolution)
+- L3 execution: 4/4 pass (module loading, extension chain, not-found, path traversal)
 - L5 await integration: 14/14 pass (walker parsing, evaluator dispatch, type contracts)
-- Total: 115/115 pass
+- Total: 119/119 pass
 
 ## Closed Gaps (This Plan)
 
@@ -40,6 +41,7 @@
 | N1 | FailureRecoveryHandler SPI ported; L2 TCK fixtures verify recovery scenarios |
 | N2 | UserInputProvider SPI ported; L5 TCK fixtures verify prompt-user recovery with manual scope |
 | N3 | WaitProvider SPI ported; L5 TCK fixtures verify await-intervention with ServiceRegistry wiring |
+| N4 | ModuleLoader SPI ported; L3 TCK tests verify filesystem loading with path traversal protection |
 
 ## Printout Model
 

@@ -1,0 +1,13 @@
+module:
+  name: extended-layout
+  extendsModule: base-layout
+  parameters:
+    footer:
+      type: STRING
+      required: true
+  outputs: {}
+sections:
+  components:
+    footer-bar:
+      type: text
+      content: "${var.footer}"

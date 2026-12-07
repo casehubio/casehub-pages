@@ -1,0 +1,14 @@
+module:
+  name: greeting
+  parameters:
+    name:
+      type: STRING
+      required: true
+  outputs:
+    greeting-text:
+      value: "Hello ${var.name}"
+sections:
+  components:
+    greeting-card:
+      type: text
+      content: "Hello ${var.name}"

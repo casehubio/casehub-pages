@@ -1,0 +1,12 @@
+module:
+  name: base-layout
+  parameters:
+    title:
+      type: STRING
+      required: true
+  outputs: {}
+sections:
+  components:
+    header:
+      type: text
+      content: "${var.title}"

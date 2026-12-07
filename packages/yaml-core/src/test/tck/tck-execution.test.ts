@@ -23,6 +23,7 @@ import type {
   WaitRequest,
   WaitResult,
 } from '../../step/recovery.js';
+import { createFileSystemModuleLoader, ModuleNotFoundError } from '../../module-loader.js';
 
 const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
 
@@ -405,6 +406,7 @@ async function runTckTestWithRecovery(
 const LEVEL_DIRS: Record<number, string> = {
   1: 'level-1-foundational',
   2: 'level-2-basic-patterns',
+  3: 'level-3-intermediate',
   5: 'level-5-expert',
 };
 
@@ -750,5 +752,54 @@ describe('AwaitStep evaluation', () => {
     expect(capturedRequest).not.toBeNull();
     expect(capturedRequest!.description).toBe('Approval for invoice-99');
     expect(capturedRequest!.context['owner']).toBe('alice');
+  });
+});
+
+describe('L3: Module loading', () => {
+  it('loads single module from modules directory', () => {
+    const loader = createFileSystemModuleLoader();
+    const fixtureDir = join(__dirname_resolved, 'level-3-intermediate');
+    const result = loader(
+      [{ module: 'greeting', as: 'g', parameters: { name: 'world' } }],
+      fixtureDir,
+    );
+    expect(result['greeting']).toBeDefined();
+    expect(result['greeting'].name).toBe('greeting');
+    expect(result['greeting'].sections['components']['greeting-card']).toBeDefined();
+  });
+
+  it('loads module with extension chain', () => {
+    const loader = createFileSystemModuleLoader();
+    const fixtureDir = join(__dirname_resolved, 'level-3-intermediate');
+    const result = loader(
+      [
+        { module: 'base-layout', as: 'base', parameters: { title: 'Dashboard' } },
+        { module: 'extended-layout', as: 'ext', parameters: { title: 'Dashboard', footer: 'Copyright' } },
+      ],
+      fixtureDir,
+    );
+    expect(result['extended-layout']).toBeDefined();
+    expect(result['extended-layout'].parameters['title']).toBeDefined();
+    expect(result['extended-layout'].parameters['footer']).toBeDefined();
+    expect(result['extended-layout'].sections['components']['header']).toBeDefined();
+    expect(result['extended-layout'].sections['components']['footer-bar']).toBeDefined();
+  });
+
+  it('module not found throws ModuleNotFoundError', () => {
+    const loader = createFileSystemModuleLoader();
+    const fixtureDir = join(__dirname_resolved, 'level-3-intermediate');
+    expect(() => loader(
+      [{ module: 'nonexistent', as: 'x', parameters: {} }],
+      fixtureDir,
+    )).toThrow(ModuleNotFoundError);
+  });
+
+  it('path traversal is rejected', () => {
+    const loader = createFileSystemModuleLoader();
+    const fixtureDir = join(__dirname_resolved, 'level-3-intermediate');
+    expect(() => loader(
+      [{ module: '../tck-execution.test', as: 'x', parameters: {} }],
+      fixtureDir,
+    )).toThrow('path traversal');
   });
 });
