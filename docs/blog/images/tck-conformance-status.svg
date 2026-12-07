@@ -24,9 +24,9 @@
   <text x="60" y="119" class="level-label">L1</text>
   <text x="100" y="119" class="level-name">Foundational</text>
   <circle cx="540" cy="114" r="12" class="status-pass"/>
-  <text x="540" y="118" text-anchor="middle" class="count-text">7</text>
+  <text x="540" y="118" text-anchor="middle" class="count-text">25</text>
   <circle cx="580" cy="114" r="12" class="status-partial"/>
-  <text x="580" y="118" text-anchor="middle" class="count-text">7</text>
+  <text x="580" y="118" text-anchor="middle" class="count-text">6</text>
   <text x="610" y="119" class="gap-text">PARTIAL</text>
 
   <!-- L2 row -->
@@ -34,9 +34,9 @@
   <text x="60" y="165" class="level-label">L2</text>
   <text x="100" y="165" class="level-name">Basic Patterns</text>
   <circle cx="540" cy="160" r="12" class="status-pass"/>
-  <text x="540" y="164" text-anchor="middle" class="count-text">4</text>
+  <text x="540" y="164" text-anchor="middle" class="count-text">32</text>
   <circle cx="580" cy="160" r="12" class="status-partial"/>
-  <text x="580" y="164" text-anchor="middle" class="count-text">3</text>
+  <text x="580" y="164" text-anchor="middle" class="count-text">2</text>
   <text x="610" y="165" class="gap-text">PARTIAL</text>
 
   <!-- L3 row -->
@@ -60,7 +60,7 @@
   <text x="60" y="303" class="level-label">L5</text>
   <text x="100" y="303" class="level-name">Expert</text>
   <circle cx="580" cy="298" r="12" class="status-partial"/>
-  <text x="580" y="302" text-anchor="middle" class="count-text">3</text>
+  <text x="580" y="302" text-anchor="middle" class="count-text">2</text>
   <text x="610" y="303" class="gap-text">PARTIAL</text>
 
   <!-- Legend -->

@@ -107,8 +107,48 @@ There's a known limitation we chose to accept. The TS port's `isTruthy()` only h
 
 ![Pages executor conformance — per-level status](images/tck-conformance-status.svg)
 
-73 TCK tests pass. 6 gaps closed. 13 tracking issues remain (#771–#783). The conformance declaration is in `docs/conformance.md` — it reports PASS for schema acceptance and L4 (Advanced), PARTIAL for levels 1, 2, 3, and 5 with specific issue references for each gap.
+96 TCK tests pass. 8 gaps closed. 11 tracking issues remain (#773–#783). The conformance declaration is in `docs/conformance.md` — it reports PASS for schema acceptance and L4 (Advanced), PARTIAL for levels 1, 2, 3, and 5 with specific issue references for each gap.
 
-L4's full pass is worth noting. Orchestration — signals, semaphores, channels, state machines, barriers, quorum, all of it — is at complete parity. The TS port implemented every orchestration primitive. The remaining gaps cluster around infrastructure SPIs (FailureRecoveryHandler, CompositeStepExecutionListener, OTelStepExecutionListener) and template match dispatch. These are real work but not conceptually hard. The largest remaining gap is N9 (template match dispatch with `UnifiedTemplateRegistry` and `MatchCompiler`) at effort L. Everything else is M or below.
+L4's full pass is worth noting. Orchestration — signals, semaphores, channels, state machines, barriers, quorum, all of it — is at complete parity. The TS port implemented every orchestration primitive. The remaining gaps are infrastructure SPIs (CompositeStepExecutionListener, OTelStepExecutionListener), template match dispatch, and the WaitProvider. The largest remaining gap is N9 (template match dispatch with `UnifiedTemplateRegistry` and `MatchCompiler`) at effort L. Everything else is M or below.
 
 The hardest part was deciding what conformance means. The implementation followed from that decision.
+
+## The recovery SPI
+
+The first infrastructure SPI gap was `FailureRecoveryHandler` — the mechanism that lets a playbook recover from a failed step instead of aborting. When a step fails, registered handlers get a chance to diagnose the failure and prescribe a recovery action. Java has four action types: run a sub-playbook to fix the problem, mark the step as resolved without re-running it, declare the failure unrecoverable with enriched detail, or prompt the user for manual input.
+
+The TS port had none of this. No handler interface, no recovery state tracking, no `RECOVERED` outcome in the step model. The `Result` type only knew success and failure.
+
+![Recovery action flow — from step failure to handler diagnosis to outcome](images/recovery-action-flow.svg)
+
+Porting the types was straightforward. `RecoveryAction` maps to a discriminated union with four variants. `RecoveryState` is an immutable class that tracks recursion depth and cycle detection — `descend()` returns a new instance with the path added to the chain, `wouldCycle()` checks for loops, `isAtLimit()` gates on max depth. `FailureRecoveryHandler` is the same interface shape as Java — `canRecover()` for filtering, `diagnose()` for prescription. All live in a single `recovery.ts` file.
+
+The interesting question was where the recovery loop belongs. Java puts it in `PlaybookRunnerCore` — the runner wraps each step evaluation with failure handling. The TS port doesn't have a PlaybookRunner equivalent; the `StructuralEvaluator` handles step dispatch, and the TCK runner orchestrates the evaluation loop. I kept the evaluator pure and built the recovery loop as a wrapper in the TCK runner. When a production PlaybookRunner eventually exists, the loop moves there. For now, the evaluator doesn't know recovery exists, and that feels right — it evaluates steps, it doesn't retry them.
+
+The `StepOutcomeEntry` result union gained `'recovered'` alongside `'success'`, `'failure'`, and `'skipped'`. This is the TS equivalent of Java's `StepOutcome.RECOVERED` enum value.
+
+```typescript
+export type RecoveryAction =
+  | { kind: 'run-playbook'; playbookPath: string; vars: Record<string, unknown> }
+  | { kind: 'resolved'; explanation: string }
+  | { kind: 'unrecoverable'; reason: string; enrichedDetail: Record<string, unknown> }
+  | { kind: 'prompt-user'; promptText: string; variableName: string;
+      capability: string; metadata: Record<string, unknown> };
+```
+
+## UserInputProvider and the manual scope
+
+`UserInputProvider` is the companion SPI to `PromptUser`. When a handler prescribes manual intervention, the runner calls the provider with a prompt text and context map. The user's response gets injected into a `manual` variable scope — `${manual.phone}`, `${manual.email}` — that accumulates across multiple prompts in the same playbook run.
+
+Java's `UserInputProvider` is a `@FunctionalInterface` with one method. The TS equivalent is a function type:
+
+```typescript
+export type UserInputProvider =
+  (promptText: string, context: Record<string, unknown>) => string | null;
+```
+
+Returning `null` means the user cancelled. No provider configured means the step stays failed with a descriptive error. Both match Java's behaviour exactly.
+
+The manual scope was the only part that required thinking. The TCK runner's `runTckTestWithRecovery` maintains a `manualAccumulator` object. Each prompt-user recovery appends to it. The resolver gets the accumulator via `withObjectScope('manual', manualAccumulator)`. Because the resolver holds a reference to the mutable object, later accumulations are visible to subsequent steps without re-binding — which is the same behaviour Java gets from passing a mutable `LinkedHashMap` to the resolver.
+
+The YAML fixtures test the full path: a step fails with `failureCategory: 'unmet-requirement'`, the `PromptUserTestHandler` extracts the prompt config from the failure detail, the mock provider returns a value, and the next step asserts `${manual.sms}` equals the provided input. Three test cases cover success, cancellation (null return), and no-provider fallback.
