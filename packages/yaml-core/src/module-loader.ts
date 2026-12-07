@@ -20,6 +20,9 @@ export class ModuleNotFoundError extends Error {
 
 function parseModuleFile(yaml: string): YamlModuleFile {
   const doc = parse(yaml) as Record<string, unknown>;
+  if (!doc['module'] || typeof doc['module'] !== 'object') {
+    throw new Error("Module file is missing required 'module:' block");
+  }
   const mod = doc['module'] as Record<string, unknown>;
   return {
     module: {

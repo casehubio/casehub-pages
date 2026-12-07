@@ -4,7 +4,7 @@ import type {
   BarrierStep, QuorumStep, InvokeStep, DelayStep, RaceStep,
   EmitEventStep, ControlStep, FusedPipelineStep, AwaitStep,
 } from './walker.js';
-import { stepSuccess, stepFailure } from './walker.js';
+import { stepSuccess, stepFailure, stepFailureWithCategory } from './walker.js';
 import { mergeAbortSignals } from './abort-utils.js';
 import { ParallelCompletionTracker } from './parallel-completion-tracker.js';
 import type { Context } from './decorator-chain.js';
@@ -418,7 +418,7 @@ export class StructuralEvaluator {
     try {
       provider = context.services.lookup({ name: 'WaitProvider' });
     } catch {
-      return stepFailure(`Intervention '${step.interventionName}' requires a WaitProvider but none is configured`);
+      return stepFailureWithCategory(`Intervention '${step.interventionName}' requires a WaitProvider but none is configured`, 'no-provider');
     }
     let resolvedDescription = step.description;
     if (resolvedDescription !== null) {
@@ -458,15 +458,15 @@ export class StructuralEvaluator {
     try {
       result = provider(request);
     } catch (e) {
-      return stepFailure(`Intervention '${step.interventionName}' provider failed: ${e instanceof Error ? e.message : String(e)}`);
+      return stepFailureWithCategory(`Intervention '${step.interventionName}' provider failed: ${e instanceof Error ? e.message : String(e)}`, 'provider-error');
     }
     switch (result.kind) {
       case 'completed':
         return stepSuccess(result.payload);
       case 'timed-out':
-        return stepFailure(`Intervention '${result.name}' timed out`);
+        return stepFailureWithCategory(`Intervention '${result.name}' timed out`, 'timeout');
       case 'cancelled':
-        return stepFailure(`Intervention '${result.name}' cancelled: ${result.reason}`);
+        return stepFailureWithCategory(`Intervention '${result.name}' cancelled: ${result.reason}`, 'cancelled');
     }
   }
 }
