@@ -36,6 +36,8 @@ export { ParameterValidator, ParameterValidationError } from './parameter-valida
 export type { ParameterViolation } from './parameter-validator.js';
 export { ModuleExpander } from './module-expander.js';
 export type { ExpandedModule, SectionDeserializer, SectionContentRewriter, ExpansionOptions, ModuleBridge, TypedExpandedModule } from './module-expander.js';
+export type { ModuleLoader } from './module-loader.js';
+export { createFileSystemModuleLoader, ModuleNotFoundError } from './module-loader.js';
 export { ImportExpander } from './import-expander.js';
 export { IncludeExpander } from './include-expander.js';
 export type { TemplateLoader, IncludeDirective } from './include-expander.js';
