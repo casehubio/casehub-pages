@@ -11,3 +11,5 @@ export { DiagramBaseMixin } from './diagram-base-mixin.js';
 export type { AdapterResult, DiagramBaseInterface, LayoutResult } from './diagram-base-mixin.js';
 export { YamlPathResolver } from './yaml-path-resolver.js';
 export type { SourceRange } from './yaml-path-resolver.js';
+export { YamlSyncController } from './yaml-sync-controller.js';
+export type { SyncOptions } from './yaml-sync-controller.js';
