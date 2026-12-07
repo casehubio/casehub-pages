@@ -14,7 +14,7 @@
 | 2 | Basic Patterns | PARTIAL | N10 (#779), L2-badges (#781) pending |
 | 3 | Intermediate | PARTIAL | N4 (#774) pending |
 | 4 | Advanced | PASS | Full parity — orchestration is structural |
-| 5 | Expert | PARTIAL | N3 (#773), L3-icons (#782) pending — printout traces active |
+| 5 | Expert | PARTIAL | L3-icons (#782) pending — printout traces active |
 
 ## TCK Test Results
 
@@ -23,7 +23,9 @@
 - L2 execution: 16/16 pass (capture, failure recovery, loop-until, retry, timeout, when-guard)
 - L2 recovery inline: 7/7 pass (run-playbook, no-handler, resolved, unrecoverable, prompt-user success/cancel/no-provider)
 - L2 recovery integration: 9/9 pass
-- Total: 96/96 pass
+- L5 execution: 5/5 pass (await-intervention: completed, timed-out, cancelled, no-provider, variable resolution)
+- L5 await integration: 14/14 pass (walker parsing, evaluator dispatch, type contracts)
+- Total: 115/115 pass
 
 ## Closed Gaps (This Plan)
 
@@ -37,6 +39,7 @@
 | H2 | Fixed variable resolution in evaluateIfElse/evaluateMatch; 21 TCK fixtures verify outcome parity |
 | N1 | FailureRecoveryHandler SPI ported; L2 TCK fixtures verify recovery scenarios |
 | N2 | UserInputProvider SPI ported; L5 TCK fixtures verify prompt-user recovery with manual scope |
+| N3 | WaitProvider SPI ported; L5 TCK fixtures verify await-intervention with ServiceRegistry wiring |
 
 ## Printout Model
 

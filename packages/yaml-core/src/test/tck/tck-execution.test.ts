@@ -134,12 +134,16 @@ function buildVarResolver(vars: Record<string, unknown>): VariableResolver {
 async function runTckTest(
   steps: Record<string, unknown>[],
   vars: Record<string, unknown> = {},
+  waitProvider?: WaitProvider,
 ): Promise<Result> {
   const catalog = new TckCatalog();
   const resolved = Walker.resolve(steps, catalog);
   const evaluator = new StructuralEvaluator();
   const scope = new DefaultScenarioScope();
   const services = new MapServiceRegistry();
+  if (waitProvider) {
+    services.register({ name: 'WaitProvider' }, waitProvider);
+  }
 
   let resolver = buildVarResolver(vars);
   let lastResult: Result = stepSuccess({});
@@ -401,6 +405,7 @@ async function runTckTestWithRecovery(
 const LEVEL_DIRS: Record<number, string> = {
   1: 'level-1-foundational',
   2: 'level-2-basic-patterns',
+  5: 'level-5-expert',
 };
 
 function discoverFixtures(maxLevel: number): Array<{ name: string; level: number; path: string }> {
@@ -430,8 +435,26 @@ function resolveProvider(config?: { provider?: { response?: string | null } }): 
     response !== undefined && response !== null ? String(response) : null;
 }
 
+function resolveWaitProvider(test: Record<string, unknown>): WaitProvider | undefined {
+  const awaitConfig = test['await'] as { provider?: { kind: string; payload?: Record<string, unknown>; reason?: string } } | undefined;
+  if (!awaitConfig?.provider) return undefined;
+  const providerConfig = awaitConfig.provider;
+  return (_request: WaitRequest): WaitResult => {
+    switch (providerConfig.kind) {
+      case 'completed':
+        return { kind: 'completed', payload: providerConfig.payload ?? {} };
+      case 'timed-out':
+        return { kind: 'timed-out', name: _request.name };
+      case 'cancelled':
+        return { kind: 'cancelled', name: _request.name, reason: providerConfig.reason ?? 'cancelled' };
+      default:
+        throw new Error(`Unknown wait provider kind: ${providerConfig.kind}`);
+    }
+  };
+}
+
 describe('TCK execution', () => {
-  const fixtures = discoverFixtures(2);
+  const fixtures = discoverFixtures(5);
 
   for (const fixture of fixtures) {
     describe(`L${fixture.level}: ${fixture.name}`, () => {
@@ -450,7 +473,8 @@ describe('TCK execution', () => {
               expect(result.kind).toBe('success');
             }
           } else {
-            const result = await runTckTest(test.steps, doc.vars ?? {});
+            const waitProv = resolveWaitProvider(test);
+            const result = await runTckTest(test.steps, test.vars ?? doc.vars ?? {}, waitProv);
             if (test.expectFailure) {
               expect(result.kind).toBe('failure');
             } else {

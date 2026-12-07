@@ -1,0 +1,63 @@
+name: Await intervention
+level: 5
+tests:
+  - name: await-completed returns payload
+    await:
+      provider:
+        kind: completed
+        payload:
+          approved: true
+          approver: manager
+    steps:
+      - await:
+          intervention: approval-required
+          description: "Waiting for approval"
+          context:
+            requestId: "req-42"
+        capture: result
+      - assertThat: "${result.approved}"
+        equals: "true"
+
+  - name: await-timed-out is failure
+    await:
+      provider:
+        kind: timed-out
+    expectFailure: true
+    steps:
+      - await:
+          intervention: approval-required
+
+  - name: await-cancelled is failure
+    await:
+      provider:
+        kind: cancelled
+        reason: user declined
+    expectFailure: true
+    steps:
+      - await:
+          intervention: approval-required
+
+  - name: await-no-provider fails closed
+    expectFailure: true
+    steps:
+      - await:
+          intervention: approval-required
+
+  - name: await with variable resolution
+    vars:
+      item: invoice-99
+      user: alice
+    await:
+      provider:
+        kind: completed
+        payload:
+          resolved: true
+    steps:
+      - await:
+          intervention: data-review
+          description: "Review ${var.item}"
+          context:
+            owner: "${var.user}"
+        capture: result
+      - assertThat: "${result.resolved}"
+        equals: "true"
