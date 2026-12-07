@@ -49,6 +49,7 @@ export { StructuralEvaluator } from './structural-evaluator.js';
 
 export type { StepExecutionListener } from './step-execution-listener.js';
 export { CompositeStepExecutionListener } from './step-execution-listener.js';
+export { OTelStepExecutionListener } from './otel-step-execution-listener.js';
 
 export type { Runner, DeadlineContext } from './runner.js';
 export { DefaultDeadlineContext, QuorumTracker, ScopeUtils } from './runner.js';
