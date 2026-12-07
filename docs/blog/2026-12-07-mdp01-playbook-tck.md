@@ -55,8 +55,30 @@ The levels aren't just a testing framework. They're the shared vocabulary for th
 
 This matters for the long term. The next time someone asks "what does the pages executor actually support?" the answer is a level number, not a 492-line audit document.
 
-## What's next
+## Closing the gaps
 
-Three batches of implementation remain. Quick parity fixes for the XS/S gaps — bare-list enforcement, date coercion, decorator chain ordering. Then L1/L2 execution fixtures with a level-filtered TCK runner on the pages side. Then filing tracking issues for the larger gaps (template match dispatch, ModuleLoader cross-root resolution) and writing the formal conformance declaration.
+The quick parity fixes turned out to be three different kinds of problem. The decorator chain ordering (M7) was a genuine execution-semantics bug — Java wraps `loop` outside `on-error` and `from`, so each loop iteration gets its own error handling. The TS port had `loop` inside them, meaning the loop would abort on the first failure before `on-error` could catch it. Three lines moved in `DecoratorChain.build()`, one test to prove the behaviour matches.
 
-The 18 remaining gaps are real work, but nothing is XL any more. The largest is N9 (template match dispatch with `UnifiedTemplateRegistry` and `MatchCompiler`) at effort L. Everything else is M or below. The hardest part — deciding what conformance means and how to test it — is done.
+`DomainVariableSource` (N11) was a missing interface — Java plugins can register domain-prefixed variable scopes (`test.value`, `config.timeout`) through an SPI that the TS port didn't have. The fix was the interface plus a `withDomainSources()` method on the `VariableResolver`, delegating to the existing `withObjectScope` machinery. Clean and small.
+
+Date coercion (N12) turned out to be a non-issue. Java's SnakeYAML uses YAML 1.1, which auto-parses bare dates like `2026-01-15` into `LocalDate` objects. Java's `PluginScanner.coerceParams()` exists to coerce those back to strings when the parameter type expects a string. The TS `yaml` library uses YAML 1.2 core schema by default, which leaves dates as strings. No coercion needed. The gap was real on the Java side and absent on the TS side — one of those cases where a younger codebase dodges a problem by choosing a newer standard.
+
+Bare-list enforcement (N7) was already handled. The walker's `REMOVED_KEYS` set rejects `steps:` and `do:` as keys at every nesting level. Four existing tests confirmed it. The gap was marked PARTIAL because there's no document-level guard equivalent to Java's `PlaybookParser.rejectStepsWrapper()`, but that's outside the walker's scope and outside TCK scope.
+
+## Execution fixtures
+
+The execution TCK runner needed three things the schema runner didn't: a `log` action that returns its input as output, `capture` handling at the runner level (not in the decorator chain — Java does it in `PlaybookRunnerCore`, not `DecoratorChain`), and variable resolution from the fixture's `vars:` block.
+
+Both runtimes register vars under a `var` prefix, so fixtures use `${var.greeting}` for variables and `${output.message}` for captured step output. The fixtures are cross-runtime by design — same YAML, same expected outcomes, different execution stacks underneath.
+
+Seven L1 tests cover variable resolution (simple, nested, default value, multi-expression, numeric) and linear execution order with capture chaining. Four L2 tests cover timeout pass-through, retry on success, and capture storage with overwrite. All 11 pass.
+
+## Conformance status
+
+![Pages executor conformance — per-level status](images/tck-conformance-status.svg)
+
+50 TCK tests pass. 5 gaps closed. 14 tracking issues filed for the remaining open gaps (#770–#783). The conformance declaration is in `docs/conformance.md` — it reports PASS for schema acceptance and L4 (Advanced), PARTIAL for levels 1, 2, 3, and 5 with specific issue references for each gap.
+
+L4's full pass is worth noting. Orchestration — signals, semaphores, channels, state machines, barriers, quorum, all of it — is at complete parity. The TS port implemented every orchestration primitive. The remaining gaps cluster around infrastructure SPIs (FailureRecoveryHandler, CompositeStepExecutionListener, OTelStepExecutionListener) and template match dispatch. These are real work but not conceptually hard. The largest remaining gap is N9 (template match dispatch with `UnifiedTemplateRegistry` and `MatchCompiler`) at effort L. Everything else is M or below.
+
+The hardest part was deciding what conformance means. The implementation followed from that decision.
