@@ -19,6 +19,9 @@ import type {
   RecoveryContext,
   RecoveryAction,
   UserInputProvider,
+  WaitProvider,
+  WaitRequest,
+  WaitResult,
 } from '../../step/recovery.js';
 
 const __dirname_resolved = dirname(fileURLToPath(import.meta.url));
@@ -610,5 +613,118 @@ describe('AwaitStep walker parsing', () => {
       expect(step.context).toEqual({});
       expect(step.description).toBeNull();
     }
+  });
+});
+
+describe('AwaitStep evaluation', () => {
+  it('await-completed returns payload as success output', async () => {
+    const provider: WaitProvider = (_req: WaitRequest): WaitResult => {
+      return { kind: 'completed', payload: { approved: true, approver: 'manager' } };
+    };
+    const catalog = new TckCatalog();
+    const resolved = Walker.resolve([
+      { await: { intervention: 'approval', description: 'Wait for approval', context: { id: '42' } }, capture: 'result' },
+      { assertThat: '${result.approved}', equals: 'true' },
+    ], catalog);
+    const evaluator = new StructuralEvaluator();
+    const scope = new DefaultScenarioScope();
+    const services = new MapServiceRegistry();
+    services.register({ name: 'WaitProvider' }, provider);
+    let resolver = buildVarResolver({});
+    let lastResult: Result = stepSuccess({});
+    for (const step of resolved) {
+      const ctx: Context = { params: {}, services, scope, stepName: step.name ?? 'anonymous', resolver };
+      lastResult = await evaluator.evaluate(step, ctx);
+      if (lastResult.kind === 'success' && 'decorators' in step) {
+        const captureVal = (step.decorators as Record<string, unknown>)['capture'];
+        if (captureVal != null) {
+          resolver = resolver.withObjectScope(String(captureVal), lastResult.output);
+        }
+      }
+      if (lastResult.kind === 'failure') break;
+    }
+    expect(lastResult.kind).toBe('success');
+  });
+
+  it('await-timed-out returns failure', async () => {
+    const provider: WaitProvider = (_req: WaitRequest): WaitResult => {
+      return { kind: 'timed-out', name: 'approval' };
+    };
+    const catalog = new TckCatalog();
+    const resolved = Walker.resolve([
+      { await: { intervention: 'approval' } },
+    ], catalog);
+    const evaluator = new StructuralEvaluator();
+    const scope = new DefaultScenarioScope();
+    const services = new MapServiceRegistry();
+    services.register({ name: 'WaitProvider' }, provider);
+    const resolver = buildVarResolver({});
+    const ctx: Context = { params: {}, services, scope, stepName: 'anonymous', resolver };
+    const result = await evaluator.evaluate(resolved[0]!, ctx);
+    expect(result.kind).toBe('failure');
+    if (result.kind === 'failure') {
+      expect(result.message).toContain('timed out');
+    }
+  });
+
+  it('await-cancelled returns failure with reason', async () => {
+    const provider: WaitProvider = (_req: WaitRequest): WaitResult => {
+      return { kind: 'cancelled', name: 'approval', reason: 'user declined' };
+    };
+    const catalog = new TckCatalog();
+    const resolved = Walker.resolve([
+      { await: { intervention: 'approval' } },
+    ], catalog);
+    const evaluator = new StructuralEvaluator();
+    const scope = new DefaultScenarioScope();
+    const services = new MapServiceRegistry();
+    services.register({ name: 'WaitProvider' }, provider);
+    const resolver = buildVarResolver({});
+    const ctx: Context = { params: {}, services, scope, stepName: 'anonymous', resolver };
+    const result = await evaluator.evaluate(resolved[0]!, ctx);
+    expect(result.kind).toBe('failure');
+    if (result.kind === 'failure') {
+      expect(result.message).toContain('cancelled');
+      expect(result.message).toContain('user declined');
+    }
+  });
+
+  it('await-no-provider fails closed', async () => {
+    const catalog = new TckCatalog();
+    const resolved = Walker.resolve([
+      { await: { intervention: 'approval' } },
+    ], catalog);
+    const evaluator = new StructuralEvaluator();
+    const scope = new DefaultScenarioScope();
+    const services = new MapServiceRegistry();
+    const resolver = buildVarResolver({});
+    const ctx: Context = { params: {}, services, scope, stepName: 'anonymous', resolver };
+    const result = await evaluator.evaluate(resolved[0]!, ctx);
+    expect(result.kind).toBe('failure');
+    if (result.kind === 'failure') {
+      expect(result.message).toContain('WaitProvider');
+    }
+  });
+
+  it('await resolves variables in description and context', async () => {
+    let capturedRequest: WaitRequest | null = null;
+    const provider: WaitProvider = (req: WaitRequest): WaitResult => {
+      capturedRequest = req;
+      return { kind: 'completed', payload: {} };
+    };
+    const catalog = new TckCatalog();
+    const resolved = Walker.resolve([
+      { await: { intervention: 'approval', description: 'Approval for ${var.item}', context: { owner: '${var.user}' } } },
+    ], catalog);
+    const evaluator = new StructuralEvaluator();
+    const scope = new DefaultScenarioScope();
+    const services = new MapServiceRegistry();
+    services.register({ name: 'WaitProvider' }, provider);
+    const resolver = buildVarResolver({ item: 'invoice-99', user: 'alice' });
+    const ctx: Context = { params: {}, services, scope, stepName: 'anonymous', resolver };
+    await evaluator.evaluate(resolved[0]!, ctx);
+    expect(capturedRequest).not.toBeNull();
+    expect(capturedRequest!.description).toBe('Approval for invoice-99');
+    expect(capturedRequest!.context['owner']).toBe('alice');
   });
 });

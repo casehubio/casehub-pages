@@ -2,7 +2,7 @@ import type {
   ResolvedStep, Result, PluginStep, BlockStep, ParallelStep,
   IfElseStep, MatchStep, TryCatchFinallyStep, SelectStep,
   BarrierStep, QuorumStep, InvokeStep, DelayStep, RaceStep,
-  EmitEventStep, ControlStep, FusedPipelineStep,
+  EmitEventStep, ControlStep, FusedPipelineStep, AwaitStep,
 } from './walker.js';
 import { stepSuccess, stepFailure } from './walker.js';
 import { mergeAbortSignals } from './abort-utils.js';
@@ -65,6 +65,7 @@ export class StructuralEvaluator {
       case 'emit-event': return this.evaluateEmitEvent(step, context);
       case 'control': return this.evaluateControl(step, context);
       case 'fused-pipeline': return this.evaluateFusedPipeline(step, context);
+      case 'await': return this.evaluateAwait(step, context);
     }
   }
 
@@ -409,6 +410,63 @@ export class StructuralEvaluator {
       return stepFailure(
         `Fused pipeline '${step.name ?? 'anonymous'}' failed: ${err instanceof Error ? err.message : String(err)}`,
       );
+    }
+  }
+
+  private async evaluateAwait(step: AwaitStep, context: Context): Promise<Result> {
+    let provider: import('./recovery.js').WaitProvider;
+    try {
+      provider = context.services.lookup({ name: 'WaitProvider' });
+    } catch {
+      return stepFailure(`Intervention '${step.interventionName}' requires a WaitProvider but none is configured`);
+    }
+    let resolvedDescription = step.description;
+    if (resolvedDescription !== null) {
+      resolvedDescription = context.resolver.resolveString(resolvedDescription, (step.name ?? 'await') + '.description');
+    }
+    const resolvedContext: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(step.context)) {
+      if (typeof value === 'string') {
+        resolvedContext[key] = context.resolver.resolveString(value, (step.name ?? 'await') + '.context.' + key);
+      } else {
+        resolvedContext[key] = value;
+      }
+    }
+    let timeout: number | undefined;
+    const timeoutVal = step.decorators['timeout'];
+    if (timeoutVal !== undefined) {
+      if (typeof timeoutVal === 'number') {
+        timeout = timeoutVal;
+      } else {
+        const str = String(timeoutVal);
+        const m = str.match(/^(\d+)(ms|s|m|h)$/);
+        if (m) {
+          const n = parseInt(m[1]!, 10);
+          timeout = m[2] === 'ms' ? n : m[2] === 's' ? n * 1000 : m[2] === 'm' ? n * 60000 : n * 3600000;
+        } else {
+          timeout = parseInt(str, 10);
+        }
+      }
+    }
+    const request: import('./recovery.js').WaitRequest = {
+      name: step.interventionName,
+      description: resolvedDescription,
+      context: resolvedContext,
+      ...(timeout !== undefined ? { timeout } : {}),
+    };
+    let result: import('./recovery.js').WaitResult;
+    try {
+      result = provider(request);
+    } catch (e) {
+      return stepFailure(`Intervention '${step.interventionName}' provider failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    switch (result.kind) {
+      case 'completed':
+        return stepSuccess(result.payload);
+      case 'timed-out':
+        return stepFailure(`Intervention '${result.name}' timed out`);
+      case 'cancelled':
+        return stepFailure(`Intervention '${result.name}' cancelled: ${result.reason}`);
     }
   }
 }
