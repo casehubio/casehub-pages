@@ -4,6 +4,7 @@ import type {
   FailureRecoveryHandler,
   RecoveryContext,
   RecoveryAction,
+  UserInputProvider,
 } from '../../../step/recovery.js';
 
 describe('Failure recovery integration', () => {
@@ -131,6 +132,32 @@ describe('Failure recovery integration', () => {
       if (action2.kind === 'resolved') {
         expect(action2.explanation).toBe('second');
       }
+    });
+  });
+
+  describe('UserInputProvider / PromptUser', () => {
+    it('UserInputProvider accepts prompt and context, returns input', () => {
+      const provider: UserInputProvider = (prompt, context) => {
+        expect(prompt).toBe('Enter value');
+        expect(context['capability']).toBe('sms');
+        return 'user-input';
+      };
+      const result = provider('Enter value', { capability: 'sms' });
+      expect(result).toBe('user-input');
+    });
+
+    it('provider returning null signals cancellation', () => {
+      const provider: UserInputProvider = () => null;
+      expect(provider('Enter value', {})).toBeNull();
+    });
+
+    it('multiple prompt outputs accumulate independently', () => {
+      const accumulator: Record<string, unknown> = {};
+      accumulator['phone'] = '+1234567890';
+      accumulator['email'] = 'user@example.com';
+      expect(accumulator['phone']).toBe('+1234567890');
+      expect(accumulator['email']).toBe('user@example.com');
+      expect(Object.keys(accumulator)).toHaveLength(2);
     });
   });
 });

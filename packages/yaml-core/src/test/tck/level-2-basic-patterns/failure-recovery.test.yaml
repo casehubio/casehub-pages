@@ -37,3 +37,36 @@ tests:
       - require-capability:
           capability: sms
           failUntilCall: 999
+
+  - name: "prompt-user injects value into manual scope"
+    recovery:
+      handlers: ["prompt-user"]
+      provider:
+        response: "+1234567890"
+    steps:
+      - require-capability:
+          capability: sms
+          failUntilCall: 999
+        capture: output
+      - assertThat: "${manual.sms}"
+        equals: "+1234567890"
+
+  - name: "prompt-user cancelled by user stays failed"
+    recovery:
+      handlers: ["prompt-user"]
+      provider:
+        response: null
+    expectFailure: true
+    steps:
+      - require-capability:
+          capability: sms
+          failUntilCall: 999
+
+  - name: "prompt-user without provider stays failed"
+    recovery:
+      handlers: ["prompt-user"]
+    expectFailure: true
+    steps:
+      - require-capability:
+          capability: sms
+          failUntilCall: 999
