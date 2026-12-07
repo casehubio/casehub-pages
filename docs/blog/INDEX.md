@@ -11,3 +11,4 @@
 | [2026-12-05-mdp01-gallery-health.md](2026-12-05-mdp01-gallery-health.md) | 2026-12-05 | Gallery health — stale dist detection, 4 missing showcase samples, 3 pre-existing runtime/parser bugs uncovered and fixed |
 | [2026-12-05-mdp02-silent-property-bugs.md](2026-12-05-mdp02-silent-property-bugs.md) | 2026-12-05 | Two silent bugs: rangeStartId timing in StatusStepList and grid vs items property mismatch in patchSlotReferences |
 | [2026-12-06-mdp01-intellij-playbook-preview.md](2026-12-06-mdp01-intellij-playbook-preview.md) | 2026-12-06 | JCEF-based split-view playbook preview in IntelliJ — sync protocol, bundle strategy, review catches |
+| [2026-12-07-mdp01-playbook-tck.md](2026-12-07-mdp01-playbook-tck.md) | 2026-12-07 | Designing a TCK for the playbook language — conformance levels, gap refresh, and shared fixtures across four executors |
