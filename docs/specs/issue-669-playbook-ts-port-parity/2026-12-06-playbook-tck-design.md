@@ -330,7 +330,7 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 | C3 | `absorbSiblings` missing | FIXED | — | — |
 | C4 | `annotations` field on all step types | FIXED | — | — |
 | H1 | Annotation system (#@ syntax, parser, extractor, map, injection) | FIXED | — | — |
-| **H2** | **Type-aware expression resolution** | **REFRAMED** — TS uses JS expression evaluation (not MVEL/JQ). TCK verifies outcomes, not mechanism. Gap is verifying result equivalence, not porting MVEL. | **L1** | **M** |
+| H2 | Type-aware expression resolution | OPEN (#770) — reframed to outcome verification | L1 | M |
 | H3 | Typed error handling in catch scope | FIXED | — | — |
 | H4 | Test infrastructure (.test.yaml) | FIXED | — | — |
 | H5 | Agent session bindings (parse) | FIXED | — | — |
@@ -343,13 +343,13 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 | M4 | ControlStep (pause/resume) | FIXED (parse + types) | — | — |
 | M5 | FusedPipelineStep | FIXED | — | — |
 | M6 | SimulateBlockParser | FIXED | — | — |
-| **M7** | **DecoratorChain loop position** | **OPEN** (verify Java alignment) | **L2** | **XS** |
+| M7 | DecoratorChain loop position | FIXED | — | — |
 | M8 | `vars:`/`params:` key naming | FIXED | — | — |
 | M9 | AgentBinding fields | FIXED | — | — |
 | L1 | OnCompleteExpander `name` → `step:` | FIXED | — | — |
-| **L2** | **Decorator badge rendering (22 missing)** | **OPEN** | **L2** | **M** |
-| **L3** | **Action icon coverage** | **OPEN** | **L5** | **S** |
-| **L4-vis** | **Step-viewer missing step types** | **OPEN** (parse done, rendering TBD) | **L1** | **S** |
+| L2 | Decorator badge rendering (22 missing) | OPEN (#781) | L2 | M |
+| L3 | Action icon coverage | OPEN (#782) | L5 | S |
+| L4-vis | Step-viewer missing step types | OPEN (#783) | L1 | S |
 | #742 | `name` as structural key | FIXED | — | — |
 | #735 | Combined-key invoke shorthand | FIXED | — | — |
 | P1 | primaryInput() scalar-to-definition mapping | FIXED | — | — |
@@ -362,20 +362,20 @@ Delta audit of Nov 7 (#608) gaps against current platform HEAD, plus new gaps fr
 
 | ID | Description | Status | TCK Level | Effort |
 |----|-------------|--------|-----------|--------|
-| N1 | FailureRecoveryHandler SPI (RecoveryState, RECOVERED outcome) | NEW | L2 | M |
-| N2 | UserInputProvider / PromptUser (manual intervention) | NEW | L5 | M |
-| N3 | WaitProvider / AwaitStep (request-intervention wait-state) | PARTIAL | L5 | S |
-| N4 | ModuleLoader (cross-root resolution) | NEW | L3 | M |
-| N5 | CompositeStepExecutionListener (multi-listener) | NEW | L1 | S |
-| N6 | OTelStepExecutionListener (observability) | NEW | L1 | M |
-| N7 | Bare-list format enforcement (reject `steps:` globally) | PARTIAL | L1 | S |
-| N8 | PluginMeta / @GeneratePlugin (runtime plugin name derivation) | NEW | L1 | S |
-| N9 | Template match dispatch (UnifiedTemplateRegistry, MatchCompiler) | NEW | L1 | L |
-| N10 | DomainAnnotationHandler SPI (AnnotationContext threading) | NEW | L2 | M |
-| N11 | DomainVariableSource (auto-register domain prefixes) | NEW | L1 | S |
-| N12 | Date coercion (String → LocalDate) | NEW | L1 | XS |
-| N13 | PlaybookLevel / PlaybookLevelRegistry / LevelFilteredRegistry | NEW | L1 | M |
-| N14 | TS Definition missing `capability` and `domain` fields | NEW | L1 | S |
+| N1 | FailureRecoveryHandler SPI (RecoveryState, RECOVERED outcome) | OPEN (#771) | L2 | M |
+| N2 | UserInputProvider / PromptUser (manual intervention) | OPEN (#772) | L5 | M |
+| N3 | WaitProvider / AwaitStep (request-intervention wait-state) | OPEN (#773) | L5 | S |
+| N4 | ModuleLoader (cross-root resolution) | OPEN (#774) | L3 | M |
+| N5 | CompositeStepExecutionListener (multi-listener) | OPEN (#775) | L1 | S |
+| N6 | OTelStepExecutionListener (observability) | OPEN (#776) | L1 | M |
+| N7 | Bare-list format enforcement (reject `steps:` globally) | FIXED (walker level) | — | — |
+| N8 | PluginMeta / @GeneratePlugin (runtime plugin name derivation) | OPEN (#777) | L1 | S |
+| N9 | Template match dispatch (UnifiedTemplateRegistry, MatchCompiler) | OPEN (#778) | L1 | L |
+| N10 | DomainAnnotationHandler SPI (AnnotationContext threading) | OPEN (#779) | L2 | M |
+| N11 | DomainVariableSource (auto-register domain prefixes) | FIXED | — | — |
+| N12 | Date coercion (String → LocalDate) | N/A (TS YAML 1.2 schema) | — | — |
+| N13 | PlaybookLevel / PlaybookLevelRegistry / LevelFilteredRegistry | OPEN (#780) | L1 | M |
+| N14 | TS Definition missing `capability` and `domain` fields | FIXED | — | — |
 
 ### 5.3 Summary by TCK Level
 
