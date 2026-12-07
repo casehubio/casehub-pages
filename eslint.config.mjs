@@ -69,7 +69,6 @@ export default tseslint.config(
       "**/tests/jest.setup.ts",
       "**/vitest.config.ts",
       "**/vite.config.ts",
-      "**/vite.*.config.ts",
       "**/dev/**",
       "npm-packages/**",
       "examples/**",

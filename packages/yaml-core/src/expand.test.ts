@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { expand } from './expand.js';
-import { createFileSystemModuleLoader } from './node/file-system-module-loader.js';
+import { createFileSystemModuleLoader } from './module-loader.js';
 
 describe('expand', () => {
   it('passes through documents without yaml-core constructs', () => {

@@ -82,8 +82,7 @@ export class YamlSyncController implements ReactiveController {
   private _handlePagesEvent = (e: CustomEvent<{ topic: string; payload: any }>) => {
     const { topic, payload } = e.detail;
     if (topic === 'graph:node:click') {
-      const nodeId = (payload as { nodeId?: unknown } | null | undefined)?.nodeId;
-      if (typeof nodeId === 'string') this._onDiagramNodeClick(nodeId);
+      this._onDiagramNodeClick(payload.nodeId);
     }
   };
 
