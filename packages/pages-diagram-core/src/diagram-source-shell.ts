@@ -2,7 +2,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state, query } from 'lit/decorators.js';
 import { YamlPathResolver } from './yaml-path-resolver.js';
 import { YamlSyncController } from './yaml-sync-controller.js';
-import type { Extension } from '@codemirror/view';
+import type { Extension } from '@codemirror/state';
 
 @customElement('pages-diagram-source-shell')
 export class DiagramSourceShell extends LitElement {
