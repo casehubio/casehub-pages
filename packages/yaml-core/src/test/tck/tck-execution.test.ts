@@ -4,7 +4,7 @@ import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from 'yaml';
 import type { Catalog, CatalogEntry, Action, Result, ResolvedStep } from '../../step/walker.js';
-import { Walker, stepSuccess, stepFailure, MapServiceRegistry } from '../../step/walker.js';
+import { Walker, stepSuccess, MapServiceRegistry } from '../../step/walker.js';
 import { StructuralEvaluator } from '../../step/structural-evaluator.js';
 import type { Context } from '../../step/decorator-chain.js';
 import { DefaultScenarioScope } from '../../orchestration/scenario-scope.js';

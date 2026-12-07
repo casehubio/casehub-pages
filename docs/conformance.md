@@ -20,7 +20,8 @@
 
 - Schema acceptance: 39/39 pass
 - L1 execution: 25/25 pass (variable resolution, linear execution, if-else conditions, match expression, variable interpolation)
-- L2 execution: 20/20 pass (timeout, retry, capture, when-guard, loop-until, failure recovery, prompt-user)
+- L2 execution: 16/16 pass (capture, failure recovery, loop-until, retry, timeout, when-guard)
+- L2 recovery inline: 7/7 pass (run-playbook, no-handler, resolved, unrecoverable, prompt-user success/cancel/no-provider)
 - L2 recovery integration: 9/9 pass
 - Total: 96/96 pass
 
