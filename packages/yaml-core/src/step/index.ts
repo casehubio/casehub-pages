@@ -105,4 +105,7 @@ export { OutcomeCollector } from './outcome.js';
 export type { FailureRecoveryHandler, RecoveryAction, RecoveryContext, UserInputProvider, WaitProvider, WaitRequest, WaitResult } from './recovery.js';
 export { RecoveryState } from './recovery.js';
 
+export type { DomainAnnotationHandler, AnnotationContext } from './domain-annotation-handler.js';
+export { UNKNOWN_ANNOTATION_CONTEXT } from './domain-annotation-handler.js';
+
 export { ChainedServiceRegistry } from './chained-service-registry.js';

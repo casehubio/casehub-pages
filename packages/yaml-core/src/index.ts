@@ -56,6 +56,9 @@ export type { PlaybookSchemaDescriptor, PlaybookSchemaRegistry } from './playboo
 export { AnnotationParser, AnnotationMap, StepPositionScanner, AnnotationExtractor, DecoratorAnnotationResolver, InjectionResolver } from './annotation/index.js';
 export type { ParsedAnnotation, Annotation, StepLineInfo } from './annotation/index.js';
 
+export type { DomainAnnotationHandler, AnnotationContext } from './step/domain-annotation-handler.js';
+export { UNKNOWN_ANNOTATION_CONTEXT } from './step/domain-annotation-handler.js';
+
 export { SimulateBlockParser, YamlTestParser, YamlTestDiscovery, YamlTestExecutor, TestCatalog, describeYamlTests } from './test/index.js';
 export type { TestFile, TestCase, TestResult, TestSuiteResult } from './test/index.js';
 
