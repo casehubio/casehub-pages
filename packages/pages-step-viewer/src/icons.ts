@@ -22,7 +22,7 @@ const ICON_MAP: Record<string, ActionIcon> = {
   'emit-event':         { symbol: '◇', colorClass: 'event' },
   'verify-simulation':  { symbol: '✓', colorClass: 'assert' },
   'expand':             { symbol: '▾', colorClass: 'click' },
-  'collapse':           { symbol: '▸', colorClass: 'click' },
+  'collapse':           { symbol: '▴', colorClass: 'click' },
   'wait':               { symbol: '⏳', colorClass: 'delay' },
   'show-markdown':      { symbol: '≡', colorClass: 'log' },
   'spotlight':          { symbol: '◎', colorClass: 'nav' },

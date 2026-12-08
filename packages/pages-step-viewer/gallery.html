@@ -249,6 +249,16 @@
 <div class="badge-grid" id="badge-grid"></div>
 
 
+<!-- ═══════════════════════════════════════════════════════ -->
+<h2>16. Control Steps — Pause / Resume</h2>
+<h3>pause and resume a named step — rendered as control-step cards</h3>
+<div id="section-16"></div>
+
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<h2>17. Fused Pipeline</h2>
+<h3>consecutive streaming steps merged into a single pipeline card</h3>
+<div id="section-17"></div>
 
 
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -1567,6 +1577,75 @@
       log.info:
         message: "shutting down gracefully"
   `);
+
+  // ═══════════════════════════════════════════════
+  // 16. Control Steps — Pause / Resume
+  // Walker resolves pause: and resume: as ControlStep kind.
+  // ═══════════════════════════════════════════════
+  renderSection('section-16', `
+# Pause a running step
+- pause: data-poller
+# Resume the paused step
+- resume: data-poller
+  `);
+
+  // ═══════════════════════════════════════════════
+  // 17. Fused Pipeline
+  // Constructed manually — fusion pass merges consecutive
+  // streaming steps, which requires catalog streaming metadata.
+  // ═══════════════════════════════════════════════
+  {
+    const container = document.getElementById('section-17');
+    const panel = document.createElement('div');
+    panel.className = 'tab-panel';
+    const fId = panelId++;
+    panel.innerHTML = `
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="rendered-${fId}">Rendered</button>
+        <button class="tab-btn" data-tab="yaml-${fId}">YAML</button>
+      </div>
+      <div class="tab-content active" id="rendered-${fId}"></div>
+      <div class="tab-content yaml-tab" id="yaml-${fId}">
+        <pre>${highlightYaml(`# Three streaming stages fused into one pipeline
+- step: parse-csv
+  parse-csv:
+    format: csv
+# ↓ fused into pipeline
+- step: enrich
+  enrich-data:
+    source: lookup-table
+# ↓ fused into pipeline
+- step: write-json
+  write-json:
+    pretty: true`)}</pre>
+      </div>
+    `;
+    container.appendChild(panel);
+    panel.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        panel.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        panel.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const fusedStep = {
+      kind: 'fused-pipeline',
+      name: 'write-json',
+      stages: [
+        { stepName: 'parse-csv', actionName: 'parse-csv', params: { format: 'csv' }, decorators: {}, inputKey: 'input' },
+        { stepName: 'enrich', actionName: 'enrich-data', params: { source: 'lookup-table' }, decorators: {}, inputKey: 'data' },
+        { stepName: 'write-json', actionName: 'write-json', params: { pretty: true }, decorators: {}, inputKey: 'data' },
+      ],
+      decorators: {},
+      annotations: [],
+    };
+    const target = document.getElementById(`rendered-${fId}`);
+    const el = document.createElement('fused-pipeline-step');
+    el.step = fusedStep;
+    target.appendChild(el);
+  }
 
   // ═══════════════════════════════════════════════
   // 7. Isolated Badges

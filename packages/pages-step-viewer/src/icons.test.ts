@@ -69,7 +69,7 @@ describe('getActionIcon', () => {
   });
 
   it('returns collapse icon', () => {
-    expect(getActionIcon('collapse')).toEqual({ symbol: '▸', colorClass: 'click' });
+    expect(getActionIcon('collapse')).toEqual({ symbol: '▴', colorClass: 'click' });
   });
 
   it('returns wait action icon', () => {
