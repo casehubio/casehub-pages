@@ -343,6 +343,12 @@ export class Walker {
           for (const c of step.cases) {
             Walker.callHandlers(c.steps, handlers, context);
           }
+          if (step.templateSpec) {
+            for (const handlerSteps of Object.values(step.templateSpec.handlers)) {
+              Walker.callHandlers(handlerSteps, handlers, context);
+            }
+            Walker.callHandlers(step.templateSpec.unmatchedHandler, handlers, context);
+          }
           break;
         case 'select':
           for (const b of step.branches) {

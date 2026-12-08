@@ -151,6 +151,83 @@ describe('DomainAnnotationHandler SPI', () => {
     expect(count).toBe(1);
   });
 
+  it('handler reaches annotated step inside parallel', () => {
+    const steps: ResolvedStep[] = [{
+      kind: 'parallel' as const,
+      name: null,
+      steps: [pluginStep('inside', [{ name: 'audit', args: { '0': 'PII' } }])],
+      decorators: {},
+      annotations: [],
+    }];
+
+    const received: ResolvedStep[] = [];
+    const handler: DomainAnnotationHandler = (step) => { received.push(step); };
+
+    Walker.callHandlers(steps, [handler], { documentType: 'playbook', metadata: {} });
+
+    expect(received).toHaveLength(1);
+    expect(received[0]!.kind).toBe('plugin');
+  });
+
+  it('handler reaches annotated step inside race', () => {
+    const steps: ResolvedStep[] = [{
+      kind: 'race' as const,
+      name: null,
+      steps: [
+        pluginStep('branch1', [{ name: 'fast', args: {} }]),
+        pluginStep('branch2'),
+      ],
+      decorators: {},
+      annotations: [],
+    }];
+
+    let count = 0;
+    const handler: DomainAnnotationHandler = () => { count++; };
+
+    Walker.callHandlers(steps, [handler], { documentType: 'playbook', metadata: {} });
+
+    expect(count).toBe(1);
+  });
+
+  it('handler reaches annotated step inside if-else', () => {
+    const steps: ResolvedStep[] = [{
+      kind: 'if-else' as const,
+      name: null,
+      condition: '${flag}',
+      thenSteps: [pluginStep('then-branch', [{ name: 'audit', args: {} }])],
+      elseSteps: [pluginStep('else-branch', [{ name: 'fallback', args: {} }])],
+      decorators: {},
+      annotations: [],
+    }];
+
+    let count = 0;
+    const handler: DomainAnnotationHandler = () => { count++; };
+
+    Walker.callHandlers(steps, [handler], { documentType: 'playbook', metadata: {} });
+
+    expect(count).toBe(2);
+  });
+
+  it('handler reaches annotated step inside select', () => {
+    const steps: ResolvedStep[] = [{
+      kind: 'select' as const,
+      name: null,
+      branches: [
+        { type: 'subscribe' as const, name: 'ch1', steps: [pluginStep('sub', [{ name: 'tag', args: {} }])] },
+        { type: 'wait' as const, name: 'timeout', steps: [pluginStep('wait')] },
+      ],
+      decorators: {},
+      annotations: [],
+    }];
+
+    let count = 0;
+    const handler: DomainAnnotationHandler = () => { count++; };
+
+    Walker.callHandlers(steps, [handler], { documentType: 'playbook', metadata: {} });
+
+    expect(count).toBe(1);
+  });
+
   it('all registered handlers are called for each annotated step', () => {
     const steps: ResolvedStep[] = [
       pluginStep('hello', [{ name: 'audit', args: { '0': 'PII' } }]),
