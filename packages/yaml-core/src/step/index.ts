@@ -109,3 +109,11 @@ export type { DomainAnnotationHandler, AnnotationContext } from './domain-annota
 export { UNKNOWN_ANNOTATION_CONTEXT } from './domain-annotation-handler.js';
 
 export { ChainedServiceRegistry } from './chained-service-registry.js';
+
+export { PlaybookCapabilities } from './playbook-capabilities.js';
+export type { PlaybookCapability } from './playbook-capabilities.js';
+
+export type { PlaybookLevel, PlaybookLevelRegistry } from './playbook-level.js';
+export { MapPlaybookLevelRegistry } from './playbook-level.js';
+
+export { LevelFilteredCatalog } from './level-filtered-catalog.js';
