@@ -169,6 +169,15 @@ Generation counter pattern for ECharts rendering. Each render tagged with a gene
 | `@casehubio/pages-tsconfig` | Shared TypeScript config base (project references, maximum strict mode: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `verbatimModuleSyntax`, `isolatedModules`). |
 | `@casehubio/pages-webpack-base` | Shared Webpack config presets for iframe component bundling. |
 
+### Workflow Annotations
+
+`Walker.resolve(steps, catalog, rawYaml)` retains annotations on parallel blocks,
+including named branches and the `concurrent` alias. Domain handlers registered
+with `Walker.callHandlers()` receive the annotated block itself as well as any
+annotated descendants. Decorator annotations such as `#@Timeout(1s)` apply to the
+block, with explicit YAML decorators taking precedence. Parallel concurrency is
+kept in the resolved step's `concurrency` field rather than its decorator map.
+
 ### IntelliJ Plugin (`plugins/intellij/`)
 
 | Module | Purpose |
