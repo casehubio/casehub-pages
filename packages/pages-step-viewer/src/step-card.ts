@@ -70,6 +70,7 @@ export class StepCard extends LitElement {
     .step-icon.agent   { background: rgba(148, 226, 213, 0.15); color: #94e2d5; }
     .step-icon.mcp     { background: rgba(203, 166, 247, 0.15); color: #cba6f7; }
     .step-icon.event   { background: rgba(249, 226, 175, 0.15); color: #f9e2af; }
+    .step-icon.editor  { background: rgba(245, 194, 231, 0.15); color: #f5c2e7; }
 
     .step-action {
       font-weight: 500;

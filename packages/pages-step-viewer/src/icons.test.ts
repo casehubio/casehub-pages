@@ -59,4 +59,64 @@ describe('getActionIcon', () => {
   it('returns verify-simulation icon', () => {
     expect(getActionIcon('verify-simulation')).toEqual({ symbol: '✓', colorClass: 'assert' });
   });
+
+  it('returns rest icon (catalog alias)', () => {
+    expect(getActionIcon('rest')).toEqual({ symbol: '⇄', colorClass: 'rest' });
+  });
+
+  it('returns expand icon', () => {
+    expect(getActionIcon('expand')).toEqual({ symbol: '▾', colorClass: 'click' });
+  });
+
+  it('returns collapse icon', () => {
+    expect(getActionIcon('collapse')).toEqual({ symbol: '▸', colorClass: 'click' });
+  });
+
+  it('returns wait action icon', () => {
+    expect(getActionIcon('wait')).toEqual({ symbol: '⏳', colorClass: 'delay' });
+  });
+
+  it('returns show-markdown icon', () => {
+    expect(getActionIcon('show-markdown')).toEqual({ symbol: '≡', colorClass: 'log' });
+  });
+
+  it('returns spotlight icon', () => {
+    expect(getActionIcon('spotlight')).toEqual({ symbol: '◎', colorClass: 'nav' });
+  });
+
+  it('returns scroll-to-row icon', () => {
+    expect(getActionIcon('scroll-to-row')).toEqual({ symbol: '⤓', colorClass: 'nav' });
+  });
+
+  it('returns simulated icon', () => {
+    expect(getActionIcon('simulated')).toEqual({ symbol: '◈', colorClass: 'agent' });
+  });
+
+  it('returns editor-insert icon', () => {
+    expect(getActionIcon('editor-insert')).toEqual({ symbol: '⎀', colorClass: 'editor' });
+  });
+
+  it('returns editor-set-content icon', () => {
+    expect(getActionIcon('editor-set-content')).toEqual({ symbol: '⎀', colorClass: 'editor' });
+  });
+
+  it('returns editor-replace icon', () => {
+    expect(getActionIcon('editor-replace')).toEqual({ symbol: '⇋', colorClass: 'editor' });
+  });
+
+  it('returns editor-delete icon', () => {
+    expect(getActionIcon('editor-delete')).toEqual({ symbol: '⌫', colorClass: 'editor' });
+  });
+
+  it('returns editor-cursor icon', () => {
+    expect(getActionIcon('editor-cursor')).toEqual({ symbol: '▏', colorClass: 'editor' });
+  });
+
+  it('returns editor-highlight icon', () => {
+    expect(getActionIcon('editor-highlight')).toEqual({ symbol: '▬', colorClass: 'editor' });
+  });
+
+  it('returns editor-completion icon', () => {
+    expect(getActionIcon('editor-completion')).toEqual({ symbol: '⊳', colorClass: 'editor' });
+  });
 });

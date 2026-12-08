@@ -458,7 +458,7 @@
   // await, delay, select are Walker-level constructs — not plugin steps.
   // ═══════════════════════════════════════════════
   renderSection('section-1', `
-# Plugin actions resolved through the catalog
+# Core ARIA actions
 - click:
     target: button
     value: "Login"
@@ -468,13 +468,63 @@
     content: "admin"
 - navigate:
     value: /dashboard/settings
+- select:
+    target: combobox
+    value: "Role"
 - assert:
     target: heading
     value: "Dashboard"
+- wait:
+    target: spinner
+    value: "Loading"
+- expand:
+    target: treeitem
+    value: "Settings"
+- collapse:
+    target: treeitem
+    value: "Settings"
+
+# Content and navigation
 - log:
     value: "checkpoint reached"
+- show-markdown:
+    value: "# Welcome"
+- spotlight:
+    target: button
+    value: "Next Step"
+- scroll-to-row:
+    target: grid
+    value: "Row 42"
+
+# Editor actions
+- editor-insert:
+    target: textbox
+    value: "Hello world"
+- editor-replace:
+    target: textbox
+    value: "updated text"
+- editor-delete:
+    target: textbox
+    value: "removed"
+- editor-cursor:
+    target: textbox
+    value: "line 5"
+- editor-highlight:
+    target: textbox
+    value: "selection"
+- editor-completion:
+    target: textbox
+    value: "autocomplete"
+
+# Integration actions
 - graphql:
     value: "query { users { id name } }"
+- rest:
+    value: "POST /api/cases"
+- simulated:
+    value: "monte-carlo run"
+- verify-simulation:
+    value: "assert calls"
   `);
 
   // ═══════════════════════════════════════════════
