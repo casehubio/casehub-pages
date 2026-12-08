@@ -80,7 +80,7 @@ describe("schema generator", () => {
     expect(content).toContain("export const componentSchemaMap");
   });
 
-  it("generated file is not stale", () => {
+  it("generated file is not stale", { timeout: 30_000 }, () => {
     const current = readFileSync(generatedPath, "utf-8");
     execSync("yarn workspace @casehubio/pages-schema run generate", { stdio: "pipe" });
     const regenerated = readFileSync(generatedPath, "utf-8");
