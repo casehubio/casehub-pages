@@ -9,6 +9,8 @@ import { AnnotationExtractor } from '../annotation/annotation-extractor.js';
 import { AnnotationMap } from '../annotation/annotation-map.js';
 import type { Annotation } from '../annotation/annotation-map.js';
 import { DecoratorAnnotationResolver } from '../annotation/decorator-annotation-resolver.js';
+import type { DomainAnnotationHandler, AnnotationContext } from './domain-annotation-handler.js';
+import { UNKNOWN_ANNOTATION_CONTEXT } from './domain-annotation-handler.js';
 
 export interface CatalogEntry {
   qualifiedName: string;
@@ -305,6 +307,52 @@ export class Walker {
     const resolved = Walker.resolveAtDepth(steps, catalog, 0, 'root', seenNames, annotationMap);
     Walker.validateRefs(resolved, seenNames);
     return FusionPass.fuse(resolved);
+  }
+
+  static callHandlers(
+    steps: ResolvedStep[],
+    handlers: DomainAnnotationHandler[],
+    context: AnnotationContext = UNKNOWN_ANNOTATION_CONTEXT,
+  ): void {
+    for (const step of steps) {
+      if (step.annotations.length > 0) {
+        for (const handler of handlers) {
+          handler(step, context);
+        }
+      }
+      switch (step.kind) {
+        case 'block':
+          Walker.callHandlers(step.steps, handlers, context);
+          break;
+        case 'parallel':
+          Walker.callHandlers(step.steps, handlers, context);
+          break;
+        case 'race':
+          Walker.callHandlers(step.steps, handlers, context);
+          break;
+        case 'if-else':
+          Walker.callHandlers(step.thenSteps, handlers, context);
+          Walker.callHandlers(step.elseSteps, handlers, context);
+          break;
+        case 'try-catch-finally':
+          Walker.callHandlers(step.trySteps, handlers, context);
+          Walker.callHandlers(step.catchSteps, handlers, context);
+          Walker.callHandlers(step.finallySteps, handlers, context);
+          break;
+        case 'match':
+          for (const c of step.cases) {
+            Walker.callHandlers(c.steps, handlers, context);
+          }
+          break;
+        case 'select':
+          for (const b of step.branches) {
+            Walker.callHandlers(b.steps, handlers, context);
+          }
+          break;
+        default:
+          break;
+      }
+    }
   }
 
   private static resolveAtDepth(
