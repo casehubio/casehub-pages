@@ -81,6 +81,114 @@ describe('label functions', () => {
   it('cancel formats as "cancel: value"', () => {
     expect(DECORATOR_CONFIG.cancel!.label('timeout')).toBe('cancel: timeout');
   });
+
+  it('on-success passes through value', () => {
+    expect(DECORATOR_CONFIG['on-success']!.label('handler')).toBe('handler');
+  });
+
+  it('on-failure passes through value', () => {
+    expect(DECORATOR_CONFIG['on-failure']!.label('fallback')).toBe('fallback');
+  });
+
+  it('on-error passes through value', () => {
+    expect(DECORATOR_CONFIG['on-error']!.label('recover')).toBe('recover');
+  });
+
+  it('on-complete passes through value', () => {
+    expect(DECORATOR_CONFIG['on-complete']!.label('cleanup')).toBe('cleanup');
+  });
+
+  it('loop passes through value', () => {
+    expect(DECORATOR_CONFIG.loop!.label('continuous')).toBe('continuous');
+  });
+
+  it('delay passes through value', () => {
+    expect(DECORATOR_CONFIG.delay!.label('500ms')).toBe('500ms');
+  });
+
+  it('wait passes through value', () => {
+    expect(DECORATOR_CONFIG.wait!.label('ready')).toBe('ready');
+  });
+
+  it('speed passes through value', () => {
+    expect(DECORATOR_CONFIG.speed!.label('2x')).toBe('2x');
+  });
+
+  it('mutex passes through value', () => {
+    expect(DECORATOR_CONFIG.mutex!.label('write-lock')).toBe('write-lock');
+  });
+
+  it('semaphore passes through value', () => {
+    expect(DECORATOR_CONFIG.semaphore!.label('pool-3')).toBe('pool-3');
+  });
+
+  it('barrier passes through value', () => {
+    expect(DECORATOR_CONFIG.barrier!.label('sync')).toBe('sync');
+  });
+
+  it('quorum passes through value', () => {
+    expect(DECORATOR_CONFIG.quorum!.label('majority')).toBe('majority');
+  });
+
+  it('transform passes through value', () => {
+    expect(DECORATOR_CONFIG.transform!.label('enrich')).toBe('enrich');
+  });
+
+  it('capture passes through value', () => {
+    expect(DECORATOR_CONFIG.capture!.label('response')).toBe('response');
+  });
+
+  it('content passes through value', () => {
+    expect(DECORATOR_CONFIG.content!.label('body')).toBe('body');
+  });
+
+  it('trigger passes through value', () => {
+    expect(DECORATOR_CONFIG.trigger!.label('on-event')).toBe('on-event');
+  });
+
+  it('transition passes through value', () => {
+    expect(DECORATOR_CONFIG.transition!.label('next')).toBe('next');
+  });
+
+  it('signal passes through value', () => {
+    expect(DECORATOR_CONFIG.signal!.label('ready')).toBe('ready');
+  });
+
+  it('at passes through value', () => {
+    expect(DECORATOR_CONFIG.at!.label('09:00')).toBe('09:00');
+  });
+
+  it('resource passes through value', () => {
+    expect(DECORATOR_CONFIG.resource!.label('db-pool')).toBe('db-pool');
+  });
+
+  it('priority passes through value', () => {
+    expect(DECORATOR_CONFIG.priority!.label('high')).toBe('high');
+  });
+
+  it('simulation passes through value', () => {
+    expect(DECORATOR_CONFIG.simulation!.label('monte-carlo')).toBe('monte-carlo');
+  });
+
+  it('mode passes through value', () => {
+    expect(DECORATOR_CONFIG.mode!.label('strict')).toBe('strict');
+  });
+
+  it('label decorator passes through value', () => {
+    expect(DECORATOR_CONFIG.label!.label('step-1')).toBe('step-1');
+  });
+
+  it('target passes through value', () => {
+    expect(DECORATOR_CONFIG.target!.label('endpoint')).toBe('endpoint');
+  });
+
+  it('actor passes through value', () => {
+    expect(DECORATOR_CONFIG.actor!.label('admin')).toBe('admin');
+  });
+
+  it('await passes through value', () => {
+    expect(DECORATOR_CONFIG.await!.label('init-done')).toBe('init-done');
+  });
 });
 
 describe('renderDecorators', () => {
@@ -98,5 +206,17 @@ describe('renderDecorators', () => {
 
   it('skips unknown decorator keys', () => {
     expect(renderDecorators({ unknownThing: 'value' })).toBe(nothing);
+  });
+
+  it('produces a badge for every DECORATOR_CONFIG entry', () => {
+    const allDecorators: Record<string, unknown> = {};
+    for (const key of Object.keys(DECORATOR_CONFIG)) {
+      allDecorators[key] = key === 'background' ? true : 'test-value';
+    }
+    const result = renderDecorators(allDecorators);
+    expect(result).not.toBe(nothing);
+    const tr = result as { values: unknown[] };
+    const badges = tr.values[0] as unknown[];
+    expect(badges.length).toBe(Object.keys(DECORATOR_CONFIG).length);
   });
 });

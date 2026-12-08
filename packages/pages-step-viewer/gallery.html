@@ -508,48 +508,181 @@
   // Each decorator is a sibling key in the step YAML object.
   // ═══════════════════════════════════════════════
   renderSection('section-3', `
-# retry — peach badge
+# ── Conditional (mauve) ──
 - click:
     target: button
-    value: "Retry me"
-  retry: 3
+    value: "Guarded click"
+  if: "\${params.enabled}"
 
-# timeout — amber badge
-- assert:
-    target: alert
-    value: "Wait for me"
-  timeout: 5000
-
-# loop — teal badge (requires timeout or cancel)
-- log:
-    value: "Looping"
-  loop: continuous
-  timeout: 30000
-
-# when — purple badge
 - click:
     target: button
     value: "Conditional"
   when: "\${each.member.admin}"
 
-# mutex — red badge
-- fill:
-    target: field
-    value: "Critical"
-  mutex: write-lock
+- log:
+    value: "On success"
+  on-success: notify
 
-# forEach — blue badge
+- log:
+    value: "On failure"
+  on-failure: fallback
+
+- log:
+    value: "On error"
+  on-error: recover
+
+- log:
+    value: "On complete"
+  on-complete: cleanup
+
+# ── Iteration (teal) ──
+- log:
+    value: "Looping"
+  loop: continuous
+  timeout: 30000
+
 - fill:
     target: row
     value: "Name"
   forEach: "member in members"
 
-# Multiple decorators on one step
+# ── Timing (yellow) ──
+- assert:
+    target: alert
+    value: "Wait for me"
+  timeout: 5000
+
+- log:
+    value: "Delayed"
+  delay: 500
+
+- log:
+    value: "Waiting for signal"
+  wait: ready
+
+- navigate:
+    value: /fast-path
+  speed: 2x
+
+# ── Synchronisation (red) ──
+- fill:
+    target: field
+    value: "Critical"
+  mutex: write-lock
+
+- click:
+    target: button
+    value: "Limited"
+  semaphore: pool-3
+
+- log:
+    value: "Sync point"
+  barrier: sync
+
+- log:
+    value: "Quorum vote"
+  quorum: majority
+
+- click:
+    target: button
+    value: "Stop loop"
+  cancel: shutdown
+
+# ── Data flow (blue) ──
+- log:
+    value: "Emit event"
+  publish: raw-events
+
+- log:
+    value: "Receive event"
+  from: raw-events
+
+- click:
+    target: button
+    value: "Enrich"
+  transform: enrich
+
+- log:
+    value: "Capture output"
+  capture: response
+
+- fill:
+    target: editor
+    value: "Body"
+  content: body
+
+# ── Control (peach) ──
+- click:
+    target: button
+    value: "Retry me"
+  retry: 3
+
+- click:
+    target: button
+    value: "Fire trigger"
+  trigger: on-event
+
+- log:
+    value: "State change"
+  transition: next
+
+- log:
+    value: "Signal sent"
+  signal: ready
+
+- log:
+    value: "Scheduled"
+  at: "09:00"
+
+- click:
+    target: button
+    value: "Resource bound"
+  resource: db-pool
+
+- click:
+    target: button
+    value: "High priority"
+  priority: high
+
+# ── Mode (green) ──
+- log:
+    value: "Background task"
+  background: true
+
+- log:
+    value: "Simulated"
+  simulation: monte-carlo
+
+- click:
+    target: button
+    value: "Strict mode"
+  mode: strict
+
+# ── Metadata (grey) ──
+- log:
+    value: "Labelled step"
+  label: step-1
+
+- click:
+    target: button
+    value: "Targeted"
+  target: endpoint
+
+- log:
+    value: "Actor step"
+  actor: admin
+
+- log:
+    value: "Await signal"
+  await: init-done
+
+# ── Multiple decorators on one step ──
 - click:
     target: button
     value: "Submit order"
   retry: 3
   timeout: 10000
+  mutex: order-lock
   `);
 
   // ═══════════════════════════════════════════════
@@ -1394,15 +1527,57 @@
     badge.label = label;
     document.getElementById(id).appendChild(badge);
   }
-  addBadge('badge-grid', 'retry', 'retry: 3');
-  addBadge('badge-grid', 'timeout', '5000ms');
-  addBadge('badge-grid', 'loop', 'continuous');
+  // ── Conditional (mauve) ──
+  addBadge('badge-grid', 'if', '${done}');
   addBadge('badge-grid', 'when', '${score >= 0.8}');
+  addBadge('badge-grid', 'on-success', 'handler');
+  addBadge('badge-grid', 'on-failure', 'fallback');
+  addBadge('badge-grid', 'on-error', 'recover');
+  addBadge('badge-grid', 'on-complete', 'cleanup');
+
+  // ── Iteration (teal) ──
+  addBadge('badge-grid', 'loop', 'continuous');
+  addBadge('badge-grid', 'forEach', 'item in collection');
+
+  // ── Timing (yellow) ──
+  addBadge('badge-grid', 'timeout', '5000ms');
+  addBadge('badge-grid', 'delay', '500ms');
+  addBadge('badge-grid', 'wait', 'ready');
+  addBadge('badge-grid', 'speed', '2x');
+
+  // ── Synchronisation (red) ──
   addBadge('badge-grid', 'mutex', 'write-lock');
-  addBadge('badge-grid', 'foreach', 'item in collection');
+  addBadge('badge-grid', 'semaphore', 'pool-3');
+  addBadge('badge-grid', 'barrier', 'sync');
+  addBadge('badge-grid', 'quorum', 'majority');
+  addBadge('badge-grid', 'cancel', 'cancel: shutdown');
+
+  // ── Data flow (blue) ──
   addBadge('badge-grid', 'publish', '→ raw-events');
   addBadge('badge-grid', 'from', '← raw-events');
-  addBadge('badge-grid', 'cancel', 'cancel: shutdown');
+  addBadge('badge-grid', 'transform', 'enrich');
+  addBadge('badge-grid', 'capture', 'response');
+  addBadge('badge-grid', 'content', 'body');
+
+  // ── Control (peach) ──
+  addBadge('badge-grid', 'retry', 'retry: 3');
+  addBadge('badge-grid', 'trigger', 'on-event');
+  addBadge('badge-grid', 'transition', 'next');
+  addBadge('badge-grid', 'signal', 'ready');
+  addBadge('badge-grid', 'at', '09:00');
+  addBadge('badge-grid', 'resource', 'db-pool');
+  addBadge('badge-grid', 'priority', 'high');
+
+  // ── Mode (green) ──
+  addBadge('badge-grid', 'background', 'background');
+  addBadge('badge-grid', 'simulation', 'monte-carlo');
+  addBadge('badge-grid', 'mode', 'strict');
+
+  // ── Metadata (grey) ──
+  addBadge('badge-grid', 'label', 'step-1');
+  addBadge('badge-grid', 'target', 'endpoint');
+  addBadge('badge-grid', 'actor', 'admin');
+  addBadge('badge-grid', 'await', 'init-done');
 
   // 8. Split View — now self-contained via pages-three-way-viewer
   // ═══════════════════════════════════════════════
