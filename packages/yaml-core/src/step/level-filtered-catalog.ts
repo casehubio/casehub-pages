@@ -19,6 +19,13 @@ export class LevelFilteredCatalog implements Catalog {
     return new LevelFilteredCatalog(delegate, level.capabilities);
   }
 
+  resolveInferred(actionName: string): CatalogEntry | undefined {
+    if (!this.delegate.resolveInferred) return undefined;
+    const entry = this.delegate.resolveInferred(actionName);
+    if (!entry) return undefined;
+    return this.allowedCapabilities.has(entry.definition.capability ?? '') ? entry : undefined;
+  }
+
   resolve(actionName: string): CatalogEntry | undefined {
     const entry = this.delegate.resolve(actionName);
     if (!entry) return undefined;

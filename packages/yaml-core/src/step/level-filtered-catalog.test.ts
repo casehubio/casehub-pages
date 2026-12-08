@@ -79,6 +79,29 @@ describe('LevelFilteredCatalog', () => {
     expect(filtered.availableActions()).toEqual(new Set(['a']));
   });
 
+  it('delegates resolveInferred with filtering', () => {
+    const base = new SimpleCatalog();
+    base.add(entry('log', 'steps'));
+    base.add(entry('par', 'concurrency'));
+    base.resolveInferred = (name: string) => base.resolve(name);
+
+    const levels = new MapPlaybookLevelRegistry();
+    const filtered = LevelFilteredCatalog.forLevel(base, levels, 'foundational');
+
+    expect(filtered.resolveInferred('log')).toBeDefined();
+    expect(filtered.resolveInferred('par')).toBeUndefined();
+  });
+
+  it('resolveInferred returns undefined when delegate lacks it', () => {
+    const base = new SimpleCatalog();
+    base.add(entry('log', 'steps'));
+
+    const levels = new MapPlaybookLevelRegistry();
+    const filtered = LevelFilteredCatalog.forLevel(base, levels, 'foundational');
+
+    expect(filtered.resolveInferred('log')).toBeUndefined();
+  });
+
   it('domain queries respect level filtering', () => {
     const base = new SimpleCatalog();
     base.add(entry('log', 'steps', 'observability'));
