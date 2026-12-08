@@ -13,3 +13,4 @@
 | [2026-12-06-mdp01-intellij-playbook-preview.md](2026-12-06-mdp01-intellij-playbook-preview.md) | 2026-12-06 | JCEF-based split-view playbook preview in IntelliJ — sync protocol, bundle strategy, review catches |
 | [2026-12-07-mdp01-playbook-tck.md](2026-12-07-mdp01-playbook-tck.md) | 2026-12-07 | Designing a TCK for the playbook language — conformance levels, gap refresh, and shared fixtures across four executors |
 | [2026-12-08-mdp01-tck-plugin-and-template-match.md](2026-12-08-mdp01-tck-plugin-and-template-match.md) | 2026-12-08 | TCK N8 (PluginMeta/toKebabCase) and N9 (template match dispatch with regex compiler, registry, Walker/Evaluator integration) |
+| [2026-12-08-mdp02-domain-annotation-handler-spi.md](2026-12-08-mdp02-domain-annotation-handler-spi.md) | 2026-12-08 | DomainAnnotationHandler SPI port — the extension point for domain-specific annotation processing, Walker.callHandlers traversal, AnnotationContext threading |
