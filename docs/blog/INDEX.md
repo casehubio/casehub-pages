@@ -16,3 +16,4 @@
 | [2026-12-08-mdp02-domain-annotation-handler-spi.md](2026-12-08-mdp02-domain-annotation-handler-spi.md) | 2026-12-08 | DomainAnnotationHandler SPI port — the extension point for domain-specific annotation processing, Walker.callHandlers traversal, AnnotationContext threading |
 | [2026-12-08-mdp03-tck-playbook-level-registry.md](2026-12-08-mdp03-tck-playbook-level-registry.md) | 2026-12-08 | TCK N13 port: PlaybookLevelRegistry and LevelFilteredCatalog from Java to TypeScript |
 | [2026-12-08-mdp01-step-viewer-tck-coverage.md](2026-12-08-mdp01-step-viewer-tck-coverage.md) | 2026-12-08 | Closing the step-viewer visual coverage gap — decorator badges, action icons, and gallery sections for ControlStep and FusedPipelineStep |
+| [2026-12-09-mdp01-agent-session-showcase.md](2026-12-09-mdp01-agent-session-showcase.md) | 2026-12-09 | Agent session showcase — REST + WebSocket streaming demo with chat bubble UI, plus parallel step annotation bug fix |
