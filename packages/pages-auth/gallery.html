@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>pages-auth Gallery</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #1e1e2e; color: #cdd6f4; padding: 2rem; }
+    h1 { font-size: 1.5rem; margin-bottom: 1.5rem; color: #89b4fa; }
+    h2 { font-size: 1.1rem; margin: 2rem 0 1rem; color: #a6adc8; border-bottom: 1px solid #313244; padding-bottom: 0.5rem; }
+    .section { margin-bottom: 2rem; padding: 1rem; background: #181825; border: 1px solid #313244; border-radius: 8px; }
+    .row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; margin-bottom: 1rem; }
+    .label { font-size: 0.8rem; color: #6c7086; margin-bottom: 0.5rem; }
+    --pages-font-family: system-ui;
+    --pages-neutral-1: rgba(255,255,255,0.05);
+    --pages-neutral-3: rgba(255,255,255,0.08);
+    --pages-neutral-4: rgba(255,255,255,0.12);
+    --pages-neutral-6: rgba(255,255,255,0.2);
+    --pages-neutral-9: #585b70;
+    --pages-neutral-11: #a6adc8;
+  </style>
+</head>
+<body>
+  <h1>pages-auth Gallery</h1>
+
+  <h2>Connect Buttons</h2>
+  <div class="section">
+    <div class="label">Connect mode (default)</div>
+    <div class="row" id="connect-buttons"></div>
+    <div class="label" style="margin-top: 1rem;">Sign-in mode</div>
+    <div class="row" id="signin-buttons"></div>
+  </div>
+
+  <h2>Provider Status Rows</h2>
+  <div class="section">
+    <div id="status-rows" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+  </div>
+
+  <h2>Scope List</h2>
+  <div class="section">
+    <pages-scope-list id="scope-demo"></pages-scope-list>
+  </div>
+
+  <h2>Passkey Components</h2>
+  <div class="section">
+    <div id="passkey-rows" style="margin-bottom: 1rem;"></div>
+    <div class="row">
+      <pages-passkey-register id="passkey-reg"></pages-passkey-register>
+      <pages-passkey-authenticate id="passkey-auth"></pages-passkey-authenticate>
+    </div>
+  </div>
+
+  <h2>Connection Management (Composed)</h2>
+  <div class="section">
+    <pages-connection-management id="conn-mgmt"></pages-connection-management>
+  </div>
+
+  <h2>Login Page (Composed)</h2>
+  <div class="section">
+    <pages-login-page id="login-page"></pages-login-page>
+  </div>
+
+  <h2>Event Log</h2>
+  <div class="section">
+    <div id="event-log" style="font-size: 0.8rem; max-height: 200px; overflow-y: auto; color: #6c7086;"></div>
+  </div>
+
+  <script type="module">
+    import './src/index.js';
+
+    const providers = ['google', 'github', 'slack', 'discord', 'apple'];
+
+    // Connect buttons
+    const connectRow = document.getElementById('connect-buttons');
+    const signinRow = document.getElementById('signin-buttons');
+    providers.forEach(p => {
+      const btn1 = document.createElement('pages-connect-button');
+      btn1.provider = p;
+      connectRow.appendChild(btn1);
+
+      const btn2 = document.createElement('pages-connect-button');
+      btn2.provider = p;
+      btn2.mode = 'signin';
+      signinRow.appendChild(btn2);
+    });
+
+    // Status rows
+    const statusContainer = document.getElementById('status-rows');
+    const connections = [
+      { provider: 'google', status: 'CONNECTED', grantedScopes: ['email', 'profile', 'calendar.readonly'], missingScopes: [], connectedAt: '2026-11-15T10:30:00Z' },
+      { provider: 'github', status: 'PARTIAL', grantedScopes: ['user:email'], missingScopes: ['repo', 'read:org'], connectedAt: '2026-10-20T14:00:00Z' },
+      { provider: 'slack', status: 'DISCONNECTED', grantedScopes: [], missingScopes: ['channels:read', 'chat:write'], connectedAt: null },
+    ];
+    connections.forEach(c => {
+      const row = document.createElement('pages-provider-status-row');
+      row.connection = c;
+      statusContainer.appendChild(row);
+    });
+
+    // Scope list
+    const scopeDemo = document.getElementById('scope-demo');
+    scopeDemo.grantedScopes = ['email', 'profile'];
+    scopeDemo.missingScopes = ['calendar.readonly', 'drive.readonly'];
+    scopeDemo.expanded = true;
+
+    // Passkey rows
+    const passkeyContainer = document.getElementById('passkey-rows');
+    const credentials = [
+      { credentialId: 'cred-1', displayName: 'MacBook Touch ID', transports: ['internal'], discoverable: true, createdAt: '2026-09-01T08:00:00Z', lastUsedAt: '2026-12-08T16:30:00Z' },
+      { credentialId: 'cred-2', displayName: 'YubiKey 5', transports: ['usb', 'nfc'], discoverable: false, createdAt: '2026-06-15T12:00:00Z', lastUsedAt: null },
+    ];
+    credentials.forEach(c => {
+      const row = document.createElement('pages-passkey-row');
+      row.credential = c;
+      passkeyContainer.appendChild(row);
+    });
+
+    // Connection management
+    const mgmt = document.getElementById('conn-mgmt');
+    mgmt.connections = connections;
+    mgmt.credentials = credentials;
+
+    // Login page
+    const login = document.getElementById('login-page');
+    login.providers = ['google', 'github', 'slack'];
+    login.passkeyEnabled = true;
+
+    // Event log
+    const log = document.getElementById('event-log');
+    document.addEventListener('pages-event', (e) => {
+      const entry = document.createElement('div');
+      entry.textContent = `${e.detail.topic}: ${JSON.stringify(e.detail.payload || {})}`;
+      log.prepend(entry);
+    });
+  </script>
+</body>
+</html>

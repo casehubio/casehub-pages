@@ -1,0 +1,24 @@
+// pages-auth registered via casehub-entry.ts
+
+var mgmt = document.getElementById('conn-mgmt');
+if (mgmt) {
+  mgmt.connections = [
+    { provider: 'google', status: 'CONNECTED', grantedScopes: ['email', 'profile', 'calendar.readonly'], missingScopes: [], connectedAt: '2026-11-15T10:30:00Z' },
+    { provider: 'github', status: 'PARTIAL', grantedScopes: ['user:email'], missingScopes: ['repo', 'read:org'], connectedAt: '2026-10-20T14:00:00Z' },
+    { provider: 'slack', status: 'DISCONNECTED', grantedScopes: [], missingScopes: ['channels:read', 'chat:write'], connectedAt: null },
+  ];
+  mgmt.credentials = [
+    { credentialId: 'cred-1', displayName: 'MacBook Touch ID', transports: ['internal'], discoverable: true, createdAt: '2026-09-01T08:00:00Z', lastUsedAt: '2026-12-08T16:30:00Z' },
+    { credentialId: 'cred-2', displayName: 'YubiKey 5', transports: ['usb', 'nfc'], discoverable: false, createdAt: '2026-06-15T12:00:00Z', lastUsedAt: null },
+  ];
+}
+
+var connLog = document.getElementById('conn-log');
+document.addEventListener('pages-event', function(e) {
+  if (connLog && e.detail && e.detail.topic) {
+    var entry = document.createElement('div');
+    entry.textContent = e.detail.topic + ': ' + JSON.stringify(e.detail.payload || {});
+    connLog.appendChild(entry);
+    connLog.scrollTop = connLog.scrollHeight;
+  }
+});

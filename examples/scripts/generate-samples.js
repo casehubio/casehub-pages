@@ -109,6 +109,8 @@ const SAMPLE_TAGS = {
   'Custom Components/Three Way Viewer.page.yaml': ['custom', 'editor', 'split-view', 'code', 'visual'],
   'Custom Components/Filter Bar.page.yaml': ['custom', 'filter', 'chips', 'dropdown', 'date-range'],
   'Custom Components/Step Wizard.page.yaml': ['custom', 'wizard', 'stepper', 'progression', 'web component'],
+  'Custom Components/Login Page.page.yaml': ['custom', 'auth', 'login', 'oauth', 'passkey', 'social'],
+  'Custom Components/Connection Management.page.yaml': ['custom', 'auth', 'connection', 'oauth', 'passkey', 'credentials'],
   'Theming/DarkMode.page.yaml': ['theme', 'dark mode'],
   'Theming/Theme Designer.page.yaml': ['theme', 'designer', 'tokens'],
   'Theming/Theme Picker.page.yaml': ['theme', 'picker'],
