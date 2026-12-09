@@ -6,7 +6,6 @@ import './connection-management.js';
 type PageEl = HTMLElement & {
   connections: readonly ServiceConnection[];
   credentials: readonly WebAuthnCredential[];
-  providers: readonly string[];
   updateComplete: Promise<boolean>;
 };
 
@@ -26,7 +25,6 @@ describe('pages-connection-management', () => {
     el = document.createElement('pages-connection-management') as PageEl;
     el.connections = CONNECTIONS;
     el.credentials = CREDENTIALS;
-    el.providers = ['google', 'github'];
     document.body.appendChild(el);
     await el.updateComplete;
   });
