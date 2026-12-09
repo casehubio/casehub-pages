@@ -24,7 +24,7 @@ export interface PluginMeta {
 export function toKebabCase(camelCase: string): string {
   let result = '';
   for (let i = 0; i < camelCase.length; i++) {
-    const c = camelCase[i];
+    const c = camelCase.charAt(i);
     if (c >= 'A' && c <= 'Z' && i > 0) {
       result += '-' + c.toLowerCase();
     } else {

@@ -29,7 +29,7 @@ export class StructuralEvaluator {
   constructor(invokeHandlers: InvokeHandler[] = [], listener?: StepExecutionListener, templateRegistry?: import('./template-registry.js').UnifiedTemplateRegistry) {
     this.invokeHandlers = invokeHandlers;
     if (listener) this.listener = listener;
-    this.templateRegistry = templateRegistry;
+    if (templateRegistry) this.templateRegistry = templateRegistry;
   }
   async evaluate(step: ResolvedStep, context: Context): Promise<Result> {
     let processedStep = step;
