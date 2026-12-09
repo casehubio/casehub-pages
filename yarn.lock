@@ -1548,6 +1548,21 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@casehubio/pages-auth@workspace:packages/pages-auth":
+  version: 0.0.0-use.local
+  resolution: "@casehubio/pages-auth@workspace:packages/pages-auth"
+  dependencies:
+    "@casehubio/pages-data": "workspace:*"
+    "@casehubio/pages-tsconfig": "workspace:*"
+    jsdom: "npm:^25.0.0"
+    lit: "npm:^3.0.0"
+    rimraf: "npm:^6.1.0"
+    typescript: "npm:~5.8.0"
+    vite: "npm:^6.3.5"
+    vitest: "npm:^3.2.1"
+  languageName: unknown
+  linkType: soft
+
 "@casehubio/pages-builder@workspace:packages/pages-builder":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-builder@workspace:packages/pages-builder"
