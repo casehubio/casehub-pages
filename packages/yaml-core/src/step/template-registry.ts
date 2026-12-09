@@ -26,6 +26,7 @@ export interface UnifiedTemplateRegistry {
   deregister(namespaceName: string): void;
   replaceOrRegister(namespace: TemplateNamespace): void;
   match(input: string): TemplateMatch;
+  // eslint-disable-next-line @typescript-eslint/unified-signatures -- The first parameter means something different in each overload.
   match(namespaceName: string, input: string): TemplateMatch;
   namespaces(): Set<string>;
 }

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { toKebabCase, scanPlugin } from './plugin-scanner.js';
 import type { PluginMeta } from './plugin-scanner.js';
-import type { CatalogEntry } from './walker.js';
 
 describe('toKebabCase', () => {
   it('converts simple camelCase', () => {

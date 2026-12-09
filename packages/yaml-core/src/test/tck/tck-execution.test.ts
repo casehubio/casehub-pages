@@ -605,7 +605,7 @@ describe('TCK execution', () => {
               expect(actual.name).toBe(exp.name);
               if (exp.attributes) {
                 for (const [key, value] of Object.entries(exp.attributes)) {
-                  expect(actual.attributes.get(key)).toBe(String(value));
+                  expect(actual.attributes.get(key)).toBe(value);
                 }
               }
               if (exp.status === 'ERROR') {
