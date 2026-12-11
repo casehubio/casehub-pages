@@ -1,13 +1,13 @@
 import { test, expect } from "@playwright/test";
 import {
-  openSample,
+  openSampleNoData,
   getComponentStatuses,
   expectNoErrors,
 } from "./helpers";
 
 test.describe("Content parity", () => {
   test("Alerts — renders alert components with severity styling", async ({ page }) => {
-    await openSample(page, "Alerts");
+    await openSampleNoData(page, "Alerts");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
     const alerts = statuses.filter((s) => s.type === "alert");
@@ -16,7 +16,7 @@ test.describe("Content parity", () => {
   });
 
   test("Content Types — renders HTML, markdown, and title", async ({ page }) => {
-    await openSample(page, "Content Types");
+    await openSampleNoData(page, "Content Types");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
 

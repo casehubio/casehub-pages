@@ -1,13 +1,11 @@
 import { test, expect } from "@playwright/test";
 import {
   openSample,
-  openSampleNoData,
   getComponentStatuses,
   countRenderedCharts,
   expectNoErrors,
   switchToTab,
   switchToSidebarPage,
-  getHash,
 } from "./helpers";
 
 const LAYOUT_SAMPLES = [

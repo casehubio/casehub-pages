@@ -1,13 +1,14 @@
 import { test, expect } from "@playwright/test";
 import {
   openSample,
+  openSampleNoData,
   getComponentStatuses,
   expectNoErrors,
 } from "./helpers";
 
 test.describe("Interactivity parity", () => {
   test("Action Button — renders action button component", async ({ page }) => {
-    await openSample(page, "Action Button");
+    await openSampleNoData(page, "Action Button");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
     const buttons = statuses.filter((s) => s.type === "action-button");
@@ -15,13 +16,13 @@ test.describe("Interactivity parity", () => {
   });
 
   test("Dynamic Visibility — toggling hides/shows components", async ({ page }) => {
-    await openSample(page, "Dynamic Visibility");
+    await openSampleNoData(page, "Dynamic Visibility");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
   });
 
   test("Navigation Rebinding — renders navigation controls", async ({ page }) => {
-    await openSample(page, "Navigation Rebinding");
+    await openSampleNoData(page, "Navigation Rebinding");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
   });

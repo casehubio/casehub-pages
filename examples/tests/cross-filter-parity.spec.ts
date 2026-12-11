@@ -50,6 +50,10 @@ test.describe("Cross-filter parity", () => {
 
       const afterStatuses = await getComponentStatuses(page);
       expectNoErrors(afterStatuses);
+
+      const afterBars = await getChartDataInfo(page, "pages-bar-chart");
+      const afterRowCount = afterBars[0]?.rowCount ?? 0;
+      expect(afterRowCount).toBeGreaterThan(0);
     }
   });
 
