@@ -10,9 +10,16 @@ export default defineConfig({
     screenshot: "only-on-failure",
     trace: "on-first-retry",
   },
-  webServer: {
-    command: "npx http-server dist -c-1 -p 8081 --silent",
-    port: 8081,
-    reuseExistingServer: true,
-  },
+  webServer: [
+    {
+      command: "npx http-server dist -c-1 -p 8081 --silent",
+      port: 8081,
+      reuseExistingServer: true,
+    },
+    {
+      command: "npx tsx server/mock-ws-server.ts",
+      port: 8082,
+      reuseExistingServer: true,
+    },
+  ],
 });

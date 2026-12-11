@@ -44,15 +44,18 @@
     "@axe-core/playwright": "^4.13.0",
     "@casehubio/pages-webpack-base": "workspace:*",
     "@playwright/test": "^1.50.0",
+    "@types/ws": "^8.18.2",
     "browser-sync": "^2.29.3",
     "chokidar": "^3.5.3",
     "http-server": "^14.1.1",
     "rimraf": "^6.1.0",
     "source-map-loader": "^5.0.0",
     "ts-loader": "^9.5.0",
+    "tsx": "^4.23.15",
     "typescript": "~5.8.0",
     "webpack": "^5.90.0",
-    "webpack-cli": "^5.1.0"
+    "webpack-cli": "^5.1.0",
+    "ws": "^8.23.2"
   },
   "keywords": [
     "casehub-pages",
