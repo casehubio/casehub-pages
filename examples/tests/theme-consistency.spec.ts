@@ -1,12 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-async function openSample(page: import("@playwright/test").Page, name: string) {
-  await page.goto("/");
-  await page.locator("#sample-count").waitFor();
-  await page.locator(`.sample-item`, { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).click();
-  await page.locator("#sample-container").waitFor({ state: "visible" });
-  await page.waitForTimeout(2000);
-}
+import { openSampleNoData } from "./helpers";
 
 const DARK_MODE_DASHBOARDS = [
   "DarkMode",
@@ -20,7 +13,7 @@ const DARK_MODE_DASHBOARDS = [
 test.describe("Theme consistency — gallery mode overrides YAML mode", () => {
   for (const name of DARK_MODE_DASHBOARDS) {
     test(`${name} — renders light when gallery is in light mode`, async ({ page }) => {
-      await openSample(page, name);
+      await openSampleNoData(page, name);
 
       const sampleTheme = await page.evaluate(() => {
         const target = document.getElementById("sample-target")!;
@@ -42,7 +35,7 @@ test.describe("Theme consistency — gallery mode overrides YAML mode", () => {
   }
 
   test("Fleet Monitor — switches to dark when gallery toggles dark", async ({ page }) => {
-    await openSample(page, "Fleet Monitor");
+    await openSampleNoData(page, "Fleet Monitor");
 
     // Toggle to dark
     await page.locator("#theme-toggle").click();
@@ -60,7 +53,7 @@ test.describe("Theme consistency — gallery mode overrides YAML mode", () => {
   });
 
   test("Fleet Monitor — toggles back to light correctly", async ({ page }) => {
-    await openSample(page, "Fleet Monitor");
+    await openSampleNoData(page, "Fleet Monitor");
 
     // Toggle dark then back to light
     await page.locator("#theme-toggle").click();
