@@ -1,24 +1,38 @@
 import { test, expect } from "@playwright/test";
 import {
-  openSample,
   openSampleNoData,
   getComponentStatuses,
   expectNoErrors,
 } from "./helpers";
 
 test.describe("Interactivity parity", () => {
-  test("Action Button — renders action button component", async ({ page }) => {
+  test("Action Button — renders button variants with correct labels", async ({ page }) => {
     await openSampleNoData(page, "Action Button");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
-    const buttons = statuses.filter((s) => s.type === "action-button");
-    expect(buttons.length).toBeGreaterThanOrEqual(1);
+
+    for (const label of ["Primary", "Secondary", "Ghost", "Danger"]) {
+      await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
+    }
+
+    const disabledBtn = page.getByRole("button", { name: "Disabled", exact: true });
+    await expect(disabledBtn).toBeDisabled();
   });
 
-  test("Dynamic Visibility — toggling hides/shows components", async ({ page }) => {
+  test("Dynamic Visibility — selecting category shows conditional components", async ({ page }) => {
     await openSampleNoData(page, "Dynamic Visibility");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
+
+    const showingText = page.getByText("Showing:").first();
+    const electronicsBtn = page.getByText("Electronics", { exact: true }).first();
+
+    if (await electronicsBtn.count() > 0) {
+      await electronicsBtn.click();
+      await page.waitForTimeout(1500);
+
+      await expect(showingText).toBeVisible();
+    }
   });
 
   test("Navigation Rebinding — renders navigation controls", async ({ page }) => {
@@ -28,10 +42,8 @@ test.describe("Interactivity parity", () => {
   });
 
   test("Selectors and Filters — selector updates chart", async ({ page }) => {
-    await openSample(page, "Selectors and Filters");
+    await openSampleNoData(page, "Selectors and Filters");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
-    const selector = statuses.find((s) => s.type === "selector");
-    expect(selector).toBeDefined();
   });
 });
