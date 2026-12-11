@@ -18,3 +18,4 @@
 | [2026-12-08-mdp01-step-viewer-tck-coverage.md](2026-12-08-mdp01-step-viewer-tck-coverage.md) | 2026-12-08 | Closing the step-viewer visual coverage gap — decorator badges, action icons, and gallery sections for ControlStep and FusedPipelineStep |
 | [2026-12-09-mdp01-agent-session-showcase.md](2026-12-09-mdp01-agent-session-showcase.md) | 2026-12-09 | Agent session showcase — REST + WebSocket streaming demo with chat bubble UI, plus parallel step annotation bug fix |
 | [2026-12-09-mdp02-auth-ui-migration.md](2026-12-09-mdp02-auth-ui-migration.md) | 2026-12-09 | Auth UI migrated from mosaic to pages-auth — composable OAuth, passkey, and login components fix the dependency direction |
+| [2026-12-11-mdp15-e2e-parity-suite.md](2026-12-11-mdp15-e2e-parity-suite.md) | 2026-12-11 | E2E parity suite — 685 tests proving every DashBuilder capability works in pages |
