@@ -42,7 +42,7 @@ export interface UserProfile {
 
 ### `StaticCredential` (`src/types/static-credential.ts`)
 
-Represents a static API key or token:
+Represents a static API key or token. Intentionally minimal for this issue; casehubio/casehub-pages#796 (credential vault) may extend it:
 
 ```ts
 export interface StaticCredential {
@@ -87,6 +87,12 @@ A pill/button containing:
 - **Avatar**: a coloured circle with the user's initials (first character of `displayName`), or a placeholder icon when `profile` is null
 - **Display name**: truncated to fit
 - **Auth method indicator**: a small badge or icon showing `authMethod` (e.g. "google", "passkey")
+
+### Null profile
+
+When `profile` is null: the pill shows a placeholder avatar (grey circle, no initials) and no display name. Clicking it does nothing (no popover). This handles the brief window between mount and first data load.
+
+If `profile` becomes null while the popover is open (e.g., the session expires), the popover closes immediately.
 
 ### Rendering — open state (popover)
 
@@ -178,6 +184,14 @@ Displays `profile` fields in a definition-list style:
 | Groups | pills for each entry in `profile.groups` |
 | Tenant | `profile.tenancyId` |
 | Status | coloured badge for `profile.userStatus` |
+
+### Null profile
+
+When `profile` is null, the identity section renders a skeleton (grey placeholder rows at the same layout positions). All other sections render normally from their own props.
+
+### Data source note
+
+`profile.connectedProviders` (string array from `/api/identity/me`) and `connections` (ServiceConnection[] from the connections endpoint) are from separate API calls. The badge uses only `profile.connectedProviders` for name pills. The profile page renders all entries in `connections` without filtering by `profile.connectedProviders` — the caller is responsible for supplying consistent data.
 
 ### Section: Connected Providers
 
