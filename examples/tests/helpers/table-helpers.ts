@@ -49,6 +49,13 @@ export async function clickNextPage(
   page: Page,
   tableSelector: string
 ): Promise<void> {
+  const firstRowBefore = await page
+    .locator(tableSelector)
+    .first()
+    .evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }) => {
+      const row = table.shadowRoot.querySelector("tbody tr");
+      return row?.textContent ?? "";
+    });
   await page
     .locator(tableSelector)
     .first()
@@ -60,7 +67,18 @@ export async function clickNextPage(
       if (!nextBtn) throw new Error("Next page button not found");
       nextBtn.click();
     });
-  await page.waitForTimeout(500);
+  await page.waitForFunction(
+    ({ sel, before }) => {
+      const table = document.querySelector(sel) as HTMLElement & {
+        shadowRoot: ShadowRoot;
+      };
+      if (!table?.shadowRoot) return false;
+      const row = table.shadowRoot.querySelector("tbody tr");
+      return (row?.textContent ?? "") !== before;
+    },
+    { sel: tableSelector, before: firstRowBefore },
+    { timeout: 5000 }
+  );
 }
 
 export async function hasSortIndicator(

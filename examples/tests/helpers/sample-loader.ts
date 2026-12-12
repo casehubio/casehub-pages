@@ -48,5 +48,40 @@ export async function openSampleNoData(
     })
     .click();
   await page.locator("#sample-container").waitFor({ state: "visible" });
-  await page.waitForTimeout(2000);
+  await page.waitForFunction(
+    () => {
+      const target = document.getElementById("sample-target");
+      if (!target) return false;
+      return target.querySelectorAll("[data-component-type]").length > 0;
+    },
+    { timeout: 10000 }
+  );
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const target = document.getElementById("sample-target");
+        if (!target) {
+          resolve(false);
+          return;
+        }
+        let last = target.innerHTML;
+        let stable = 0;
+        const check = () => {
+          const now = target.innerHTML;
+          if (now === last) {
+            stable++;
+            if (stable >= 3) {
+              resolve(true);
+              return;
+            }
+          } else {
+            stable = 0;
+            last = now;
+          }
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }),
+    { timeout: 10000 }
+  );
 }

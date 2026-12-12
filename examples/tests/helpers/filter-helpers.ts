@@ -44,5 +44,32 @@ export function selectFilterOption(
 }
 
 export async function waitForFilterUpdate(page: Page): Promise<void> {
-  await page.waitForTimeout(2000);
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const target = document.getElementById("sample-target");
+        if (!target) {
+          resolve(false);
+          return;
+        }
+        let last = target.innerHTML;
+        let stable = 0;
+        const check = () => {
+          const now = target.innerHTML;
+          if (now === last) {
+            stable++;
+            if (stable >= 3) {
+              resolve(true);
+              return;
+            }
+          } else {
+            stable = 0;
+            last = now;
+          }
+          requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }),
+    { timeout: 10000 }
+  );
 }
