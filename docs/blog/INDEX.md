@@ -20,3 +20,4 @@
 | [2026-12-09-mdp02-auth-ui-migration.md](2026-12-09-mdp02-auth-ui-migration.md) | 2026-12-09 | Auth UI migrated from mosaic to pages-auth — composable OAuth, passkey, and login components fix the dependency direction |
 | [2026-12-11-mdp15-e2e-parity-suite.md](2026-12-11-mdp15-e2e-parity-suite.md) | 2026-12-11 | E2E parity suite — 685 tests proving every DashBuilder capability works in pages |
 | [2026-12-12-mdp01-auth-controller.md](2026-12-12-mdp01-auth-controller.md) | 2026-12-12 | AuthController: non-visual controller that wires pages-auth components to platform OAuth and WebAuthn REST endpoints |
+| [2026-12-12-mdp02-session-bridge.md](2026-12-12-mdp02-session-bridge.md) | 2026-12-12 | SessionBridge: bridges auth.session-created to tokenFn, plus AuthController error-handling fixes from review |
