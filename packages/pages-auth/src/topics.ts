@@ -11,4 +11,7 @@ export const AuthTopics = {
   PASSKEY_AUTHENTICATED: 'passkey.authenticated',
   PASSKEY_AUTHENTICATE_ERROR: 'passkey.authenticate-error',
   PASSKEY_REVOKE: 'passkey.revoke',
+  LOGOUT: 'identity.logout',
+  CREDENTIAL_ROTATE: 'credential.rotate',
+  CREDENTIAL_REVOKE: 'credential.revoke',
 } as const;
