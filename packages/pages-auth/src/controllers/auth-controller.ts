@@ -1,0 +1,355 @@
+import { emitPagesEvent, type PagesEventDetail } from '@casehubio/pages-data';
+import type { ServiceConnection } from '../types/connection.js';
+import type { WebAuthnCredential } from '../types/credential.js';
+import { AuthTopics } from '../topics.js';
+import { OAuthFlowController } from './oauth-flow-controller.js';
+
+export interface AuthControllerOptions {
+  baseUrl?: string;
+  expectedOrigin?: string;
+}
+
+export interface AuthSessionCreatedDetail {
+  sessionId: string;
+  expiresAt: string;
+}
+
+interface AuthorizeResponse {
+  authorizationUrl: string;
+  state: string;
+}
+
+interface ListProvidersResponse {
+  providers: string[];
+}
+
+interface ListConnectionsResponse {
+  connections: ServiceConnection[];
+}
+
+interface ListCredentialsResponse {
+  credentials: WebAuthnCredential[];
+}
+
+interface CreationOptionsJSON {
+  challenge: string;
+  rp: PublicKeyCredentialRpEntity;
+  user: { id: string; name: string; displayName: string };
+  pubKeyCredParams: PublicKeyCredentialParameters[];
+  timeout?: number;
+  excludeCredentials?: Array<{ id: string; type: string; transports?: string[] }>;
+  authenticatorSelection?: AuthenticatorSelectionCriteria;
+  attestation?: AttestationConveyancePreference;
+}
+
+interface RequestOptionsJSON {
+  challenge: string;
+  timeout?: number;
+  rpId?: string;
+  allowCredentials?: Array<{ id: string; type: string; transports?: string[] }>;
+  userVerification?: UserVerificationRequirement;
+}
+
+function base64urlToBuffer(b64url: string): ArrayBuffer {
+  const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64.padEnd(b64.length + (4 - (b64.length % 4)) % 4, '=');
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function bufferToBase64url(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+function parseCreationOptions(json: CreationOptionsJSON): PublicKeyCredentialCreationOptions {
+  return {
+    ...json,
+    challenge: base64urlToBuffer(json.challenge),
+    user: { ...json.user, id: base64urlToBuffer(json.user.id) },
+    excludeCredentials: json.excludeCredentials?.map(c => ({
+      ...c,
+      id: base64urlToBuffer(c.id),
+      type: c.type as PublicKeyCredentialType,
+    })),
+  };
+}
+
+function parseRequestOptions(json: RequestOptionsJSON): PublicKeyCredentialRequestOptions {
+  return {
+    ...json,
+    challenge: base64urlToBuffer(json.challenge),
+    allowCredentials: json.allowCredentials?.map(c => ({
+      ...c,
+      id: base64urlToBuffer(c.id),
+      type: c.type as PublicKeyCredentialType,
+    })),
+  };
+}
+
+function serializeCredential(credential: Credential): Record<string, unknown> {
+  const pubKey = credential as PublicKeyCredential;
+  if (!pubKey.rawId) return { id: credential.id };
+  const { response } = pubKey;
+  if ('attestationObject' in response) {
+    const attResp = response as AuthenticatorAttestationResponse;
+    return {
+      id: credential.id,
+      rawId: bufferToBase64url(pubKey.rawId),
+      type: credential.type,
+      response: {
+        clientDataJSON: bufferToBase64url(attResp.clientDataJSON),
+        attestationObject: bufferToBase64url(attResp.attestationObject),
+        transports: attResp.getTransports?.() ?? [],
+      },
+    };
+  }
+  const assertion = response as AuthenticatorAssertionResponse;
+  return {
+    id: credential.id,
+    rawId: bufferToBase64url(pubKey.rawId),
+    type: credential.type,
+    response: {
+      clientDataJSON: bufferToBase64url(assertion.clientDataJSON),
+      authenticatorData: bufferToBase64url(assertion.authenticatorData),
+      signature: bufferToBase64url(assertion.signature),
+      userHandle: assertion.userHandle ? bufferToBase64url(assertion.userHandle) : null,
+    },
+  };
+}
+
+function setProp(el: Element, prop: string, value: unknown): void {
+  if (prop in el) (el as Record<string, unknown>)[prop] = value;
+}
+
+export class AuthController {
+  private readonly baseUrl: string;
+  private readonly expectedOrigin: string;
+  private readonly attached = new Set<Element>();
+  private readonly listeners = new Map<Element, EventListener>();
+  private readonly oauthFlow = new OAuthFlowController();
+
+  constructor(options: AuthControllerOptions = {}) {
+    this.baseUrl = options.baseUrl?.replace(/\/$/, '') ?? '';
+    this.expectedOrigin =
+      options.expectedOrigin ??
+      (typeof window !== 'undefined' ? window.location.origin : '');
+  }
+
+  attach(element: Element): () => void {
+    if (this.attached.has(element)) return () => this.detach(element);
+    this.attached.add(element);
+
+    const handler: EventListener = (e: Event) => {
+      const ce = e as CustomEvent<PagesEventDetail>;
+      void this.onTopic(ce.detail.topic, ce.detail.payload, e.target as Element);
+    };
+    element.addEventListener('pages-event', handler);
+    this.listeners.set(element, handler);
+
+    void this.refresh(element);
+    return () => this.detach(element);
+  }
+
+  detach(element: Element): void {
+    const handler = this.listeners.get(element);
+    if (!handler) return;
+    element.removeEventListener('pages-event', handler);
+    this.listeners.delete(element);
+    this.attached.delete(element);
+  }
+
+  destroy(): void {
+    for (const el of [...this.attached]) this.detach(el);
+    this.oauthFlow.cancel();
+  }
+
+  private async refresh(target?: Element): Promise<void> {
+    const targets = target ? [target] : [...this.attached];
+    const [providers, connections, credentials] = await Promise.allSettled([
+      this.fetchJson<ListProvidersResponse>('/connections/list-providers'),
+      this.fetchJson<ListConnectionsResponse>('/connections/list-connections'),
+      this.fetchJson<ListCredentialsResponse>('/webauthn/credentials'),
+    ]);
+
+    for (const el of targets) {
+      if (providers.status === 'fulfilled') setProp(el, 'providers', providers.value.providers);
+      if (connections.status === 'fulfilled') setProp(el, 'connections', connections.value.connections);
+      if (credentials.status === 'fulfilled') setProp(el, 'credentials', credentials.value.credentials);
+    }
+  }
+
+  private async onTopic(topic: string, payload: unknown, el: Element): Promise<void> {
+    switch (topic) {
+      case AuthTopics.CONNECT:
+        return this.handleConnect(payload as { provider: string }, el);
+      case AuthTopics.DISCONNECT:
+        return this.handleDisconnect(payload as { provider: string }, el);
+      case AuthTopics.CONSENT:
+        return this.handleConsent(payload as { provider: string }, el);
+      case AuthTopics.PASSKEY_REGISTER_REQUEST:
+        return this.handlePasskeyRegisterRequest(el);
+      case AuthTopics.PASSKEY_REGISTERED:
+        return this.handlePasskeyRegistered(payload as { credential: Credential | null }, el);
+      case AuthTopics.PASSKEY_AUTHENTICATE_REQUEST:
+        return this.handlePasskeyAuthRequest(el);
+      case AuthTopics.PASSKEY_AUTHENTICATED:
+        return this.handlePasskeyAuthenticated(payload as { credential: Credential | null }, el);
+      case AuthTopics.PASSKEY_REVOKE:
+        return this.handlePasskeyRevoke(payload as { credentialId: string }, el);
+    }
+  }
+
+  private async handleConnect(payload: { provider: string }, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { authorizationUrl, state } = await this.fetchJson<AuthorizeResponse>(
+        `/social-auth/authorize/${encodeURIComponent(payload.provider)}`,
+      );
+      const result = await this.oauthFlow.start({
+        authorizationUrl,
+        state,
+        expectedOrigin: this.expectedOrigin,
+      });
+      await this.completeOAuth(payload.provider, result.code, result.state, el);
+      await this.refresh();
+    });
+  }
+
+  private async handleDisconnect(payload: { provider: string }, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      await this.postJson(`/connections/disconnect/${encodeURIComponent(payload.provider)}`, {});
+      await this.refresh();
+    });
+  }
+
+  private async handleConsent(payload: { provider: string }, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { authorizationUrl, state } = await this.fetchJson<AuthorizeResponse>(
+        `/social-auth/authorize/${encodeURIComponent(payload.provider)}`,
+      );
+      const result = await this.oauthFlow.start({
+        authorizationUrl,
+        state,
+        expectedOrigin: this.expectedOrigin,
+      });
+      await this.completeOAuth(payload.provider, result.code, result.state, el);
+      await this.refresh();
+    });
+  }
+
+  private async handlePasskeyRegisterRequest(el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const json = await this.fetchJson<CreationOptionsJSON>('/webauthn/register-options');
+      setProp(el, 'registrationOptions', parseCreationOptions(json));
+    });
+  }
+
+  private async handlePasskeyRegistered(
+    payload: { credential: Credential | null },
+    el: Element,
+  ): Promise<void> {
+    if (!payload.credential) return;
+    await this.withLoading(el, async () => {
+      await this.postJson('/webauthn/register-complete', serializeCredential(payload.credential!));
+      setProp(el, 'registrationOptions', null);
+      const { credentials } = await this.fetchJson<ListCredentialsResponse>('/webauthn/credentials');
+      for (const target of this.attached) setProp(target, 'credentials', credentials);
+    });
+  }
+
+  private async handlePasskeyAuthRequest(el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const json = await this.fetchJson<RequestOptionsJSON>('/webauthn/authenticate-options');
+      setProp(el, 'challengeOptions', parseRequestOptions(json));
+    });
+  }
+
+  private async handlePasskeyAuthenticated(
+    payload: { credential: Credential | null },
+    el: Element,
+  ): Promise<void> {
+    if (!payload.credential) return;
+    await this.withLoading(el, async () => {
+      const session = await this.postJson<AuthSessionCreatedDetail>(
+        '/webauthn/authenticate-verify',
+        serializeCredential(payload.credential!),
+      );
+      setProp(el, 'challengeOptions', null);
+      emitPagesEvent(el, 'auth.session-created', session);
+    });
+  }
+
+  private async handlePasskeyRevoke(
+    payload: { credentialId: string },
+    el: Element,
+  ): Promise<void> {
+    await this.withLoading(el, async () => {
+      await this.deleteJson(`/webauthn/credentials/${encodeURIComponent(payload.credentialId)}`);
+      const { credentials } = await this.fetchJson<ListCredentialsResponse>('/webauthn/credentials');
+      for (const target of this.attached) setProp(target, 'credentials', credentials);
+    });
+  }
+
+  private async completeOAuth(
+    provider: string,
+    code: string,
+    state: string,
+    el: Element,
+  ): Promise<void> {
+    try {
+      const session = await this.postJson<AuthSessionCreatedDetail>('/social-auth/callback', {
+        provider,
+        code,
+        state,
+      });
+      emitPagesEvent(el, 'auth.session-created', session);
+    } catch {
+      // platform#1096 pending — forward for host app to handle
+      emitPagesEvent(el, AuthTopics.OAUTH_COMPLETE, { provider, code, state });
+    }
+  }
+
+  private async withLoading(el: Element, fn: () => Promise<void>): Promise<void> {
+    setProp(el, 'loading', true);
+    setProp(el, 'error', null);
+    try {
+      await fn();
+    } catch (err) {
+      setProp(el, 'error', err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setProp(el, 'loading', false);
+    }
+  }
+
+  private async fetchJson<T>(path: string): Promise<T> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      headers: { Accept: 'application/json' },
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json() as Promise<T>;
+  }
+
+  private async postJson<T>(path: string, body: unknown): Promise<T> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json() as Promise<T>;
+  }
+
+  private async deleteJson(path: string): Promise<void> {
+    const res = await fetch(`${this.baseUrl}${path}`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  }
+}

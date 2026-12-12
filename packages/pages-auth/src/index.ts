@@ -7,6 +7,8 @@ export type { ProviderBrand } from './types/brand.js';
 export { ProviderBrandRegistry, defaultBrandRegistry } from './controllers/provider-brand-registry.js';
 export { OAuthFlowController } from './controllers/oauth-flow-controller.js';
 export type { OAuthFlowOptions, OAuthFlowResult } from './controllers/oauth-flow-controller.js';
+export { AuthController } from './controllers/auth-controller.js';
+export type { AuthControllerOptions, AuthSessionCreatedDetail } from './controllers/auth-controller.js';
 
 export { PagesScopeList } from './primitives/scope-list.js';
 export { PagesConnectButton } from './primitives/connect-button.js';
