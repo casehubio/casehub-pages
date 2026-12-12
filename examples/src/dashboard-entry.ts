@@ -8,6 +8,7 @@ import "@casehubio/pages-viz/dist/components/PagesMetric.js";
 import "@casehubio/pages-viz/dist/charts/PagesPieChart.js";
 import "@casehubio/pages-viz/dist/charts/PagesMeter.js";
 import "@casehubio/pages-viz/dist/charts/PagesBarChart.js";
+import "@casehubio/pages-viz/dist/charts/PagesLineChart.js";
 
 // Alerts (build failure notifications)
 import "@casehubio/pages-viz/dist/components/PagesAlert.js";
