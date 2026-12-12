@@ -152,7 +152,9 @@ export class AuthController {
     element.addEventListener('pages-event', handler);
     this.listeners.set(element, handler);
 
-    void this.refresh(element);
+    void this.refresh(element).catch((err: unknown) => {
+      setProp(element, 'error', err instanceof Error ? err.message : 'Failed to load');
+    });
     return () => this.detach(element);
   }
 
@@ -181,6 +183,13 @@ export class AuthController {
       if (providers.status === 'fulfilled') setProp(el, 'providers', providers.value.providers);
       if (connections.status === 'fulfilled') setProp(el, 'connections', connections.value.connections);
       if (credentials.status === 'fulfilled') setProp(el, 'credentials', credentials.value.credentials);
+    }
+
+    // All three failing signals backend unreachable — surface to callers so attach() can show an error.
+    // Partial failures (pending platform endpoints) are expected during rollout and are not surfaced.
+    if ([providers, connections, credentials].every(r => r.status === 'rejected')) {
+      const reason = (providers as PromiseRejectedResult).reason;
+      throw reason instanceof Error ? reason : new Error('Failed to load auth data');
     }
   }
 

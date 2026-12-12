@@ -454,16 +454,26 @@ describe('AuthController', () => {
     });
   });
 
-  describe('base64url encoding/decoding', () => {
-    it('refresh() gracefully handles 404 endpoint (endpoint not yet available)', async () => {
+  describe('initial refresh error handling', () => {
+    it('gracefully handles 404 endpoints — allSettled keeps other results', async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 404, json: () => Promise.resolve({}) });
 
       const el = makeEl({ providers: ['existing'], connections: [], credentials: [] });
       controller.attach(el);
       await flushPromises();
 
-      // Properties unchanged — no crash on 404
+      // Properties unchanged — 404s don't surface via allSettled
       expect(prop(el, 'providers')).toEqual(['existing']);
+    });
+
+    it('sets error on element when fetch throws (network failure)', async () => {
+      fetchMock.mockRejectedValue(new Error('network down'));
+
+      const el = makeEl({ providers: [], error: null });
+      controller.attach(el);
+      await flushPromises();
+
+      expect(prop(el, 'error')).toMatch(/network down/);
     });
   });
 
