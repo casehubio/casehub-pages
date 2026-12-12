@@ -186,7 +186,7 @@ describe('AuthController', () => {
         if (url.includes('/social-auth/callback') && opts?.method === 'POST') {
           return Promise.resolve({
             ok: true,
-            json: () => Promise.resolve({ sessionId: 'session-1', expiresAt: '2026-01-01T00:00:00Z' }),
+            json: () => Promise.resolve({ accessToken: 'jwt-session-1', expiresAt: '2026-01-01T00:00:00Z' }),
           });
         }
         if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(PROVIDERS) });
@@ -222,7 +222,80 @@ describe('AuthController', () => {
 
       expect(prop(el, 'loading')).toBe(false);
       expect(sessionEvent).not.toBeNull();
-      expect(sessionEvent!.detail.payload.sessionId).toBe('session-1');
+      expect((sessionEvent!.detail.payload as { accessToken: string }).accessToken).toBe('jwt-session-1');
+    });
+
+    it('completeOAuth: 5xx from callback sets error on element (not swallowed)', async () => {
+      const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
+      vi.stubGlobal('open', vi.fn().mockReturnValue(fakePopup));
+
+      fetchMock.mockImplementation((url: string, opts?: RequestInit) => {
+        if (url.includes('/social-auth/authorize/google')) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve({ authorizationUrl: 'https://example.com?state=xyz', state: 'xyz' }) });
+        }
+        if (url.includes('/social-auth/callback') && opts?.method === 'POST') {
+          return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
+        }
+        if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(PROVIDERS) });
+        if (url.includes('list-connections')) return Promise.resolve({ ok: true, json: () => Promise.resolve(CONNECTIONS) });
+        if (url.includes('/webauthn/credentials')) return Promise.resolve({ ok: true, json: () => Promise.resolve(NO_CREDENTIALS) });
+        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+      });
+
+      const el = makeEl({ loading: false, error: null });
+      controller.attach(el);
+      await flushPromises();
+
+      emitPagesEventOn(el, AuthTopics.CONNECT, { provider: 'google' });
+      await flushPromises();
+
+      window.dispatchEvent(new MessageEvent('message', {
+        data: { type: 'oauth-callback', code: 'code', state: 'xyz' },
+        origin: 'http://localhost',
+      }));
+      await flushPromises();
+
+      expect(prop(el, 'error')).toMatch(/HTTP 500/);
+      expect(prop(el, 'loading')).toBe(false);
+    });
+
+    it('completeOAuth: 404 from callback falls back to OAUTH_COMPLETE (platform pending)', async () => {
+      const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
+      vi.stubGlobal('open', vi.fn().mockReturnValue(fakePopup));
+
+      fetchMock.mockImplementation((url: string, opts?: RequestInit) => {
+        if (url.includes('/social-auth/authorize/google')) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve({ authorizationUrl: 'https://example.com?state=xyz', state: 'xyz' }) });
+        }
+        if (url.includes('/social-auth/callback') && opts?.method === 'POST') {
+          return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+        }
+        if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(PROVIDERS) });
+        if (url.includes('list-connections')) return Promise.resolve({ ok: true, json: () => Promise.resolve(CONNECTIONS) });
+        if (url.includes('/webauthn/credentials')) return Promise.resolve({ ok: true, json: () => Promise.resolve(NO_CREDENTIALS) });
+        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+      });
+
+      const el = makeEl({ loading: false, error: null });
+      let oauthCompleteEvent: CustomEvent | null = null;
+      el.addEventListener('pages-event', e => {
+        if ((e as CustomEvent).detail?.topic === 'oauth.complete') oauthCompleteEvent = e as CustomEvent;
+      });
+
+      controller.attach(el);
+      await flushPromises();
+
+      emitPagesEventOn(el, AuthTopics.CONNECT, { provider: 'google' });
+      await flushPromises();
+
+      window.dispatchEvent(new MessageEvent('message', {
+        data: { type: 'oauth-callback', code: 'code', state: 'xyz' },
+        origin: 'http://localhost',
+      }));
+      await flushPromises();
+
+      expect(oauthCompleteEvent).not.toBeNull();
+      expect(prop(el, 'error')).toBeNull();
     });
 
     it('handles CONNECT error: sets error on element', async () => {
