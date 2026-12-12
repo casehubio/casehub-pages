@@ -62,7 +62,7 @@ function base64urlToBuffer(b64url: string): ArrayBuffer {
 function bufferToBase64url(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+  for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]!);
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
@@ -72,11 +72,11 @@ function parseCreationOptions(json: CreationOptionsJSON): PublicKeyCredentialCre
     challenge: base64urlToBuffer(json.challenge),
     user: { ...json.user, id: base64urlToBuffer(json.user.id) },
     excludeCredentials: json.excludeCredentials?.map(c => ({
-      ...c,
       id: base64urlToBuffer(c.id),
       type: c.type as PublicKeyCredentialType,
+      ...(c.transports !== undefined ? { transports: c.transports as AuthenticatorTransport[] } : {}),
     })),
-  };
+  } as unknown as PublicKeyCredentialCreationOptions;
 }
 
 function parseRequestOptions(json: RequestOptionsJSON): PublicKeyCredentialRequestOptions {
@@ -84,11 +84,11 @@ function parseRequestOptions(json: RequestOptionsJSON): PublicKeyCredentialReque
     ...json,
     challenge: base64urlToBuffer(json.challenge),
     allowCredentials: json.allowCredentials?.map(c => ({
-      ...c,
       id: base64urlToBuffer(c.id),
       type: c.type as PublicKeyCredentialType,
+      ...(c.transports !== undefined ? { transports: c.transports as AuthenticatorTransport[] } : {}),
     })),
-  };
+  } as unknown as PublicKeyCredentialRequestOptions;
 }
 
 function serializeCredential(credential: Credential): Record<string, unknown> {
@@ -123,7 +123,7 @@ function serializeCredential(credential: Credential): Record<string, unknown> {
 }
 
 function setProp(el: Element, prop: string, value: unknown): void {
-  if (prop in el) (el as Record<string, unknown>)[prop] = value;
+  if (prop in el) (el as unknown as Record<string, unknown>)[prop] = value;
 }
 
 export class AuthController {

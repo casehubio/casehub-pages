@@ -26,6 +26,10 @@ async function flushPromises(rounds = 5): Promise<void> {
   }
 }
 
+function prop(el: Element, name: string): unknown {
+  return (el as unknown as Record<string, unknown>)[name];
+}
+
 type FetchMock = ReturnType<typeof vi.fn>;
 
 function mockFetchRoutes(
@@ -93,9 +97,9 @@ describe('AuthController', () => {
       controller.attach(el);
       await flushPromises();
 
-      expect((el as Record<string, unknown>)['providers']).toEqual(['google', 'github']);
-      expect((el as Record<string, unknown>)['connections']).toHaveLength(1);
-      expect((el as Record<string, unknown>)['credentials']).toEqual([]);
+      expect(prop(el, 'providers')).toEqual(['google', 'github']);
+      expect(prop(el, 'connections')).toHaveLength(1);
+      expect(prop(el, 'credentials')).toEqual([]);
     });
 
     it('attach() skips properties not present on element', async () => {
@@ -110,7 +114,7 @@ describe('AuthController', () => {
       await flushPromises();
 
       // No properties should have been added
-      expect((el as Record<string, unknown>)['providers']).toBeUndefined();
+      expect(prop(el, 'providers')).toBeUndefined();
     });
 
     it('attach() twice returns a detach fn without double-registering', async () => {
@@ -192,9 +196,9 @@ describe('AuthController', () => {
       });
 
       const el = makeEl({ loading: false, error: null, connections: [] });
-      let sessionEvent: Event | null = null;
+      let sessionEvent: CustomEvent | null = null;
       el.addEventListener('pages-event', e => {
-        if ((e as CustomEvent).detail?.topic === 'auth.session-created') sessionEvent = e;
+        if ((e as CustomEvent).detail?.topic === 'auth.session-created') sessionEvent = e as CustomEvent;
       });
 
       controller.attach(el);
@@ -216,9 +220,9 @@ describe('AuthController', () => {
       // Flush remaining: OAuthFlow resolve → completeOAuth → callback fetch → refresh
       await flushPromises();
 
-      expect((el as Record<string, unknown>)['loading']).toBe(false);
+      expect(prop(el, 'loading')).toBe(false);
       expect(sessionEvent).not.toBeNull();
-      expect((sessionEvent as CustomEvent).detail.payload.sessionId).toBe('session-1');
+      expect(sessionEvent!.detail.payload.sessionId).toBe('session-1');
     });
 
     it('handles CONNECT error: sets error on element', async () => {
@@ -237,8 +241,8 @@ describe('AuthController', () => {
       emitPagesEventOn(el, AuthTopics.CONNECT, { provider: 'google' });
       await flushPromises();
 
-      expect((el as Record<string, unknown>)['error']).toMatch(/HTTP 503/);
-      expect((el as Record<string, unknown>)['loading']).toBe(false);
+      expect(prop(el, 'error')).toMatch(/HTTP 503/);
+      expect(prop(el, 'loading')).toBe(false);
     });
 
     it('handles DISCONNECT: calls disconnect endpoint and refreshes', async () => {
@@ -263,7 +267,7 @@ describe('AuthController', () => {
       await flushPromises();
 
       expect(disconnectCalled).toBe(true);
-      expect((el as Record<string, unknown>)['connections']).toEqual([]);
+      expect(prop(el, 'connections')).toEqual([]);
     });
   });
 
@@ -294,11 +298,11 @@ describe('AuthController', () => {
       emitPagesEventOn(el, AuthTopics.PASSKEY_REGISTER_REQUEST, {});
       await flushPromises();
 
-      const opts = (el as Record<string, unknown>)['registrationOptions'] as PublicKeyCredentialCreationOptions | null;
+      const opts = prop(el, 'registrationOptions') as PublicKeyCredentialCreationOptions | null;
       expect(opts).not.toBeNull();
       expect(opts!.challenge).toBeInstanceOf(ArrayBuffer);
       expect(opts!.user.id).toBeInstanceOf(ArrayBuffer);
-      expect((el as Record<string, unknown>)['loading']).toBe(false);
+      expect(prop(el, 'loading')).toBe(false);
     });
 
     it('handles PASSKEY_REGISTERED: posts to register-complete, clears options, refreshes credentials', async () => {
@@ -338,8 +342,8 @@ describe('AuthController', () => {
       await flushPromises();
 
       expect(registerCompleteCalled).toBe(true);
-      expect((el as Record<string, unknown>)['registrationOptions']).toBeNull();
-      expect((el as Record<string, unknown>)['credentials']).toHaveLength(1);
+      expect(prop(el, 'registrationOptions')).toBeNull();
+      expect(prop(el, 'credentials')).toHaveLength(1);
     });
   });
 
@@ -369,7 +373,7 @@ describe('AuthController', () => {
       emitPagesEventOn(el, AuthTopics.PASSKEY_AUTHENTICATE_REQUEST, {});
       await flushPromises();
 
-      const opts = (el as Record<string, unknown>)['challengeOptions'] as PublicKeyCredentialRequestOptions | null;
+      const opts = prop(el, 'challengeOptions') as PublicKeyCredentialRequestOptions | null;
       expect(opts).not.toBeNull();
       expect(opts!.challenge).toBeInstanceOf(ArrayBuffer);
       expect(opts!.rpId).toBe('localhost');
@@ -406,9 +410,7 @@ describe('AuthController', () => {
       const el = makeEl({ loading: false, error: null, challengeOptions: {} });
       let sessionEvent: CustomEvent | null = null;
       el.addEventListener('pages-event', e => {
-        if ((e as CustomEvent).detail?.topic === 'auth.session-created') {
-          sessionEvent = e as CustomEvent;
-        }
+        if ((e as CustomEvent).detail?.topic === 'auth.session-created') sessionEvent = e as CustomEvent;
       });
 
       controller.attach(el);
@@ -417,9 +419,9 @@ describe('AuthController', () => {
       emitPagesEventOn(el, AuthTopics.PASSKEY_AUTHENTICATED, { credential: fakeCredential });
       await flushPromises();
 
-      expect((el as Record<string, unknown>)['challengeOptions']).toBeNull();
+      expect(prop(el, 'challengeOptions')).toBeNull();
       expect(sessionEvent).not.toBeNull();
-      expect(sessionEvent!.detail.payload.sessionId).toBe('session-pk-1');
+      expect(sessionEvent!.detail.payload.sessionId as string).toBe('session-pk-1');
     });
   });
 
@@ -448,7 +450,7 @@ describe('AuthController', () => {
       await flushPromises();
 
       expect(deleteCalled).toBe(true);
-      expect((el as Record<string, unknown>)['credentials']).toEqual([]);
+      expect(prop(el, 'credentials')).toEqual([]);
     });
   });
 
@@ -461,7 +463,7 @@ describe('AuthController', () => {
       await flushPromises();
 
       // Properties unchanged — no crash on 404
-      expect((el as Record<string, unknown>)['providers']).toEqual(['existing']);
+      expect(prop(el, 'providers')).toEqual(['existing']);
     });
   });
 
