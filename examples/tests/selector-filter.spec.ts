@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openSampleNoData, getSelectorOptions, selectFilterOption } from "./helpers";
+import { openSampleNoData, getSelectorOptions, selectFilterOption, waitForFilterUpdate } from "./helpers";
 
 test.describe("Selector dropdown preserves options after filter", () => {
   test("Patient Tracker — all ward options remain after selecting ICU", async ({ page }) => {
@@ -10,7 +10,7 @@ test.describe("Selector dropdown preserves options after filter", () => {
     expect(before.count).toBeGreaterThanOrEqual(4);
 
     await selectFilterOption(page, "ICU");
-    await page.waitForTimeout(2000);
+    await waitForFilterUpdate(page);
 
     const after = await getSelectorOptions(page);
     console.log("After ICU filter:", JSON.stringify(after));
@@ -32,13 +32,13 @@ test.describe("Selector dropdown preserves options after filter", () => {
     await openSampleNoData(page, "Patient Tracker");
 
     await selectFilterOption(page, "ICU");
-    await page.waitForTimeout(2000);
+    await waitForFilterUpdate(page);
 
     const afterICU = await getSelectorOptions(page);
     expect(afterICU.selectedText).toBe("ICU");
 
     await selectFilterOption(page, "General");
-    await page.waitForTimeout(2000);
+    await waitForFilterUpdate(page);
 
     const afterGeneral = await getSelectorOptions(page);
     expect(afterGeneral.selectedText).toBe("General");
@@ -49,10 +49,10 @@ test.describe("Selector dropdown preserves options after filter", () => {
     await openSampleNoData(page, "Patient Tracker");
 
     await selectFilterOption(page, "ICU");
-    await page.waitForTimeout(2000);
+    await waitForFilterUpdate(page);
 
     await selectFilterOption(page, "All");
-    await page.waitForTimeout(2000);
+    await waitForFilterUpdate(page);
 
     const after = await getSelectorOptions(page);
     expect(after.selectedText).toBe("All");
