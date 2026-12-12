@@ -49,26 +49,48 @@ CI syncs local guides into parent's copies automatically.
 
 ## Project Type
 
-**Type:** java
+**Type:** typescript
+**Stack:** TypeScript/Lit, Yarn Berry 4.x monorepo + Java backend (Quarkus 3.39.3)
 
 ---
 
 ## Work Tracking
 
 **Issue tracking:** enabled
-**Repository:** 
+**Repository:** casehubio/casehub-pages
 
 All commits reference an issue — `Refs #N` or `Closes #N`. Before implementation,
 check for an active issue. If none, run issue-workflow Phase 1 first.
 
 ---
 
+## Documentation Index
+
+| Topic | Document | Section |
+|-------|----------|---------|
+| Data flow, DataSet model, rendering pipeline | `docs/guides/contributor-guide.md` | §Internal Architecture |
+| Module details (core packages, graph, backend) | `docs/guides/contributor-guide.md` | §Full Module Details |
+| Push wire protocol (server internals) | `docs/guides/contributor-guide.md` | §Push Wire Protocol |
+| OKLCH token system | `docs/guides/contributor-guide.md` | §OKLCH Token System |
+| Build system (monorepo, order, testing) | `docs/guides/contributor-guide.md` | §Build System |
+| Consumer APIs (ConfigurablePanel, DataReceiver) | `docs/guides/consumer-guide.md` | §Key Consumer APIs |
+| Push wire protocol (client side) | `docs/guides/consumer-guide.md` | §Push Wire Protocol (Client Side) |
+| Theme system | `docs/guides/consumer-guide.md` | §Pluggable Theme System |
+| Quinoa integration pattern | `docs/guides/consumer-guide.md` | §Quinoa Integration Pattern |
+| Schema-driven forms | `docs/guides/consumer-guide.md` | §Schema-Driven Forms |
+
+---
+
 ## Build & Test
 
 ```bash
+yarn install && yarn build              # full TypeScript build
+yarn test                                # run all tests
+mvn --batch-mode install -f backend/pom.xml  # Java backend only
 ```
 
-**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`. Bump together across all repos.
+**Yarn Berry 4.x** — corepack manages Yarn version. Do NOT use npm.
+
 
 ---
 
@@ -76,7 +98,6 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 
 `plugins/intellij/` — Kotlin/Gradle project (not managed by Yarn). Requires JDK 21.
 
----
 
 ---
 
@@ -87,7 +108,6 @@ Three packages provide editor infrastructure:
 - `packages/pages-markdown-editor/` — Milkdown/ProseMirror Lit component (WYSIWYG/source/split)
 - `packages/pages-document-diff/` — LCS diff, word highlights, canvas minimap
 
----
 
 ---
 
@@ -96,7 +116,6 @@ Three packages provide editor infrastructure:
 `packages/pages-component/src/renderer/` — drag-and-drop, compaction, cross-grid coordination.
 Vite cache: after editing controller/coordinator source, `rm -rf packages/pages-builder/node_modules/.vite`.
 
----
 
 ---
 
@@ -105,7 +124,6 @@ Vite cache: after editing controller/coordinator source, `rm -rf packages/pages-
 `packages/pages-step-viewer/` — Lit web components for playbook step YAML as visual cards
 and control flow diagrams. Gallery at `gallery.html` (run via Vite).
 
----
 
 ---
 

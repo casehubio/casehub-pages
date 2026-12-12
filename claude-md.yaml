@@ -1,11 +1,52 @@
 name: casehub-pages
+repo_key: pages
+github: casehubio/casehub-pages
 work_tracking: true
+stack: TypeScript/Lit, Yarn Berry 4.x monorepo + Java backend (Quarkus 3.39.3)
+project_type: typescript
+documentation_index:
+- topic: Data flow, DataSet model, rendering pipeline
+  document: docs/guides/contributor-guide.md
+  section: §Internal Architecture
+- topic: Module details (core packages, graph, backend)
+  document: docs/guides/contributor-guide.md
+  section: §Full Module Details
+- topic: Push wire protocol (server internals)
+  document: docs/guides/contributor-guide.md
+  section: §Push Wire Protocol
+- topic: OKLCH token system
+  document: docs/guides/contributor-guide.md
+  section: §OKLCH Token System
+- topic: Build system (monorepo, order, testing)
+  document: docs/guides/contributor-guide.md
+  section: §Build System
+- topic: Consumer APIs (ConfigurablePanel, DataReceiver)
+  document: docs/guides/consumer-guide.md
+  section: §Key Consumer APIs
+- topic: Push wire protocol (client side)
+  document: docs/guides/consumer-guide.md
+  section: §Push Wire Protocol (Client Side)
+- topic: Theme system
+  document: docs/guides/consumer-guide.md
+  section: §Pluggable Theme System
+- topic: Quinoa integration pattern
+  document: docs/guides/consumer-guide.md
+  section: §Quinoa Integration Pattern
+- topic: Schema-driven forms
+  document: docs/guides/consumer-guide.md
+  section: §Schema-Driven Forms
+build:
+  commands:
+  - 'yarn install && yarn build              # full TypeScript build'
+  - 'yarn test                                # run all tests'
+  - 'mvn --batch-mode install -f backend/pom.xml  # Java backend only'
+  notes:
+  - '**Yarn Berry 4.x** — corepack manages Yarn version. Do NOT use npm.'
 repo_sections:
 - title: IntelliJ Plugin
   content: '`plugins/intellij/` — Kotlin/Gradle project (not managed by Yarn). Requires JDK 21.
 
-
-    ---'
+    '
 - title: Editor Packages
   content: 'Three packages provide editor infrastructure:
 
@@ -15,24 +56,16 @@ repo_sections:
 
     - `packages/pages-document-diff/` — LCS diff, word highlights, canvas minimap
 
-
-    ---'
+    '
 - title: Grid Editing
   content: '`packages/pages-component/src/renderer/` — drag-and-drop, compaction, cross-grid coordination.
 
     Vite cache: after editing controller/coordinator source, `rm -rf packages/pages-builder/node_modules/.vite`.
 
-
-    ---'
+    '
 - title: Step Viewer
   content: '`packages/pages-step-viewer/` — Lit web components for playbook step YAML as visual cards
 
     and control flow diagrams. Gallery at `gallery.html` (run via Vite).
 
-
-    ---'
-repo_key: pages
-build:
-  commands: []
-  notes: []
-project_type: java
+    '
