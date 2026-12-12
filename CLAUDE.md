@@ -1,13 +1,24 @@
+<!-- GENERATED FILE — do not edit directly.
+     Edit claude-md.yaml in this repo + platform.yaml in parent,
+     then run: python3 ../parent/docs/claude-md/generate.py
+     Source: docs/claude-md/template.md + platform.yaml + claude-md.yaml -->
+
 # CLAUDE.md
 
 **Name:** casehub-pages
 
 ## CaseHub Platform Context
 
-This repo is one of 31 in the CaseHub platform — a multi-repo Quarkus/Java
-infrastructure stack for accountable multi-agent AI systems. You are working
-in ONE repo. Other repos own adjacent capabilities. Before designing anything,
-check what already exists and where boundaries are.
+**This repo:** Web component framework, data pipelines, layouts
+
+**CaseHub** is a 31-repo Quarkus/Java platform for accountable multi-agent AI systems.
+Four tiers:
+- **Foundation:** platform, ledger, work, qhorus, eidos, neocortex, connectors, worker, ras, desiredstate, iot, pages, mosaic
+- **Orchestration:** engine
+- **Integration:** agency, claudony, workers, openclaw, ops, chat-app, casehub-langchain4j
+- **Applications:** aml, clinical, devtown, life, drafthouse, quarkmind, soc, fsitrading, scaffold
+
+This repo sits in the **foundation** tier.
 
 **Pre-release discipline:**
 - Best design is paramount — APIs can change across repos. No backward compatibility constraints.
@@ -38,29 +49,34 @@ CI syncs local guides into parent's copies automatically.
 
 ## Project Type
 
-**Type:** custom (TypeScript/Yarn)
-**Stage:** pre-release
-
-## Repository Role
-
-Web application framework for the CaseHub platform — TypeScript runtime for composing
-applications from layouts, data pipelines, visualization, forms, hosted components,
-and inter-component communication.
-
-**Tier:** Integration (UI layer consumed by application-tier repos)
+**Type:** java
 
 ---
 
 ## Work Tracking
 
 **Issue tracking:** enabled
-**GitHub repo:** casehubio/casehub-pages
+**Repository:** 
+
+All commits reference an issue — `Refs #N` or `Closes #N`. Before implementation,
+check for an active issue. If none, run issue-workflow Phase 1 first.
+
+---
+
+## Build & Test
+
+```bash
+```
+
+**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`. Bump together across all repos.
 
 ---
 
 ## IntelliJ Plugin
 
 `plugins/intellij/` — Kotlin/Gradle project (not managed by Yarn). Requires JDK 21.
+
+---
 
 ---
 
@@ -73,10 +89,14 @@ Three packages provide editor infrastructure:
 
 ---
 
+---
+
 ## Grid Editing
 
 `packages/pages-component/src/renderer/` — drag-and-drop, compaction, cross-grid coordination.
 Vite cache: after editing controller/coordinator source, `rm -rf packages/pages-builder/node_modules/.vite`.
+
+---
 
 ---
 
@@ -87,7 +107,15 @@ and control flow diagrams. Gallery at `gallery.html` (run via Vite).
 
 ---
 
+---
+
 ## IntelliJ MCP Tools
 
-Two servers available: `mcp__intellij__*` and `mcp__intellij-index__*`. Prefer
-IntelliJ over Bash for all code navigation. Check availability at session start.
+Two servers available: `mcp__intellij__*` and `mcp__intellij-index__*`. Prefer IntelliJ over Bash for all code navigation. Check availability at session start.
+
+
+---
+
+## Writing Style Guide
+
+Blog and diary entries: load `~/claude-workspace/writing-styles/blog-technical.md` before drafting.

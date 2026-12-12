@@ -1,0 +1,38 @@
+name: casehub-pages
+work_tracking: true
+repo_sections:
+- title: IntelliJ Plugin
+  content: '`plugins/intellij/` — Kotlin/Gradle project (not managed by Yarn). Requires JDK 21.
+
+
+    ---'
+- title: Editor Packages
+  content: 'Three packages provide editor infrastructure:
+
+    - `packages/pages-editor-core/` — `EditableText` interface, MCP tool adapter, edit sessions
+
+    - `packages/pages-markdown-editor/` — Milkdown/ProseMirror Lit component (WYSIWYG/source/split)
+
+    - `packages/pages-document-diff/` — LCS diff, word highlights, canvas minimap
+
+
+    ---'
+- title: Grid Editing
+  content: '`packages/pages-component/src/renderer/` — drag-and-drop, compaction, cross-grid coordination.
+
+    Vite cache: after editing controller/coordinator source, `rm -rf packages/pages-builder/node_modules/.vite`.
+
+
+    ---'
+- title: Step Viewer
+  content: '`packages/pages-step-viewer/` — Lit web components for playbook step YAML as visual cards
+
+    and control flow diagrams. Gallery at `gallery.html` (run via Vite).
+
+
+    ---'
+repo_key: pages
+build:
+  commands: []
+  notes: []
+project_type: java
