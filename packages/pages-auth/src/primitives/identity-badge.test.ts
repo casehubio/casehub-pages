@@ -92,4 +92,23 @@ describe('pages-identity-badge', () => {
     expect(el.shadowRoot!.querySelector('.badge-trigger')).toBeNull();
     expect(el.shadowRoot!.querySelector('.placeholder')).not.toBeNull();
   });
+
+  it('closes popover on outside click', async () => {
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.badge-trigger')!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.popover')).not.toBeNull();
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.popover')).toBeNull();
+  });
+
+  it('closes popover on Escape from inside popover', async () => {
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.badge-trigger')!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.popover')).not.toBeNull();
+    const logoutBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.logout-btn')!;
+    logoutBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.popover')).toBeNull();
+  });
 });

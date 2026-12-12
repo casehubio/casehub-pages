@@ -30,6 +30,11 @@ describe('pages-static-credential-row', () => {
 
   afterEach(() => { el.remove(); });
 
+  it('has role="listitem" and aria-label with credential name', () => {
+    expect(el.getAttribute('role')).toBe('listitem');
+    expect(el.getAttribute('aria-label')).toContain('CI Pipeline Token');
+  });
+
   it('renders name and prefix', () => {
     const text = el.shadowRoot!.textContent!;
     expect(text).toContain('CI Pipeline Token');

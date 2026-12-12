@@ -11,7 +11,6 @@ function initials(name: string): string {
 @customElement('pages-identity-badge')
 export class PagesIdentityBadge extends LitElement {
   @property({ attribute: false }) profile: UserProfile | null = null;
-  @property({ type: Boolean }) loading = false;
   @state() private open = false;
 
   private _outsideClickListener: ((e: MouseEvent) => void) | null = null;
@@ -46,7 +45,9 @@ export class PagesIdentityBadge extends LitElement {
       background: var(--pages-neutral-4, rgba(0,0,0,0.1));
     }
     .popover {
-      position: fixed;
+      position: absolute;
+      top: 100%;
+      right: 0;
       background: var(--pages-neutral-1, #fff);
       border: 1px solid var(--pages-neutral-4, rgba(0,0,0,0.1));
       border-radius: var(--pages-radius-2, 6px);
@@ -124,7 +125,7 @@ export class PagesIdentityBadge extends LitElement {
   private renderPopover() {
     const p = this.profile!;
     return html`
-      <div class="popover" role="dialog" aria-label="User profile">
+      <div class="popover" role="dialog" aria-label="User profile" @keydown=${this.handleKeydown}>
         <div class="popover-name">${p.displayName}</div>
         ${p.email ? html`<div class="popover-email">${p.email}</div>` : nothing}
         <div class="popover-meta">via ${p.authMethod} · ${p.userStatus}</div>

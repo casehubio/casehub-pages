@@ -51,6 +51,22 @@ export class PagesStaticCredentialRow extends LitElement {
     .error { color: var(--pages-danger-11, #c62828); font-size: 0.75rem; }
   `;
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.setAttribute('role', 'listitem');
+    this.updateAriaLabel();
+  }
+
+  override updated(): void {
+    this.updateAriaLabel();
+  }
+
+  private updateAriaLabel(): void {
+    if (this.credential) {
+      this.setAttribute('aria-label', `API key: ${this.credential.name}`);
+    }
+  }
+
   override render() {
     if (!this.credential) return nothing;
     const c = this.credential;
