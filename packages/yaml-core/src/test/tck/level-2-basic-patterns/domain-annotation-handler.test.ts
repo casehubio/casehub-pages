@@ -42,6 +42,50 @@ function pluginStep(message: string, annotations: unknown[] = []): PluginStep {
 }
 
 describe('DomainAnnotationHandler SPI', () => {
+  it.each(['parallel', 'concurrent'])('resolves annotations and decorators on %s steps', (keyword) => {
+    const yaml = `- log: first\n#@audit(PII)\n#@Timeout(1s)\n- ${keyword}:\n    - log: child\n  concurrency: 2`;
+    const steps = Walker.resolve([{ log: 'first' }, { [keyword]: [{ log: 'child' }], concurrency: 2 }], createCatalog(), yaml);
+    const parallel = steps[1]!;
+
+    expect(parallel.kind).toBe('parallel');
+    expect(parallel.annotations).toEqual([
+      { name: 'audit', args: { '0': 'PII' } },
+      { name: 'Timeout', args: { '0': '1s' } },
+    ]);
+    expect(parallel.decorators).toEqual({ timeout: '1s' });
+    if (parallel.kind !== 'parallel') throw new Error('Expected a parallel step');
+    expect(parallel.concurrency).toBe(2);
+    expect(parallel.steps).toHaveLength(1);
+    expect(parallel.steps[0]!.kind).toBe('plugin');
+
+    const received: { step: ResolvedStep; context: AnnotationContext }[] = [];
+    const context: AnnotationContext = { documentType: 'playbook', metadata: { name: 'parallel-test' } };
+    Walker.callHandlers(steps, [(step, ctx) => { received.push({ step, context: ctx }); }], context);
+
+    expect(received).toEqual([{ step: parallel, context }]);
+  });
+
+  it('keeps explicit decorators when resolving annotations on named parallel branches', () => {
+    const yaml = '- log: first\n#@audit(PII)\n#@Timeout(1s)\n- parallel:\n    first:\n      - log: child\n  timeout: 2s\n  concurrency: 1';
+    const steps = Walker.resolve([{ log: 'first' }, {
+      parallel: { first: [{ log: 'child' }] }, timeout: '2s', concurrency: 1,
+    }], createCatalog(), yaml);
+    const parallel = steps[1]!;
+
+    expect(parallel.annotations).toEqual([
+      { name: 'audit', args: { '0': 'PII' } },
+      { name: 'Timeout', args: { '0': '1s' } },
+    ]);
+    expect(parallel.decorators).toEqual({ timeout: '2s' });
+    if (parallel.kind !== 'parallel') throw new Error('Expected a parallel step');
+    expect(parallel.concurrency).toBe(1);
+    expect(parallel.branches).toEqual([{ name: 'first', steps: parallel.steps }]);
+
+    const received: ResolvedStep[] = [];
+    Walker.callHandlers(steps, [(step) => { received.push(step); }]);
+    expect(received).toEqual([parallel]);
+  });
+
   it('handler receives annotated plugin step with context', () => {
     const steps: ResolvedStep[] = [
       pluginStep('hello', [{ name: 'audit', args: { '0': 'PII' } }]),
