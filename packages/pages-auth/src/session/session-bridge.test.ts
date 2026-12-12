@@ -1,0 +1,237 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { SessionBridge } from './session-bridge.js';
+
+function emitSessionCreated(payload: {
+  accessToken: string;
+  expiresAt: string;
+  refreshToken?: string;
+}): void {
+  document.dispatchEvent(
+    new CustomEvent('pages-event', {
+      bubbles: true,
+      detail: { topic: 'auth.session-created', payload },
+    }),
+  );
+}
+
+function futureIso(secondsFromNow: number): string {
+  return new Date(Date.now() + secondsFromNow * 1000).toISOString();
+}
+
+function pastIso(secondsAgo: number): string {
+  return new Date(Date.now() - secondsAgo * 1000).toISOString();
+}
+
+describe('SessionBridge', () => {
+  let bridge: SessionBridge;
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    bridge = new SessionBridge({ storageKey: 'test-session' });
+  });
+
+  afterEach(() => {
+    bridge.destroy();
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('tokenFn returns null before any session', () => {
+    expect(bridge.tokenFn()).toBeNull();
+  });
+
+  it('tokenFn returns accessToken after auth.session-created', () => {
+    emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+    expect(bridge.tokenFn()).toBe('jwt-abc');
+  });
+
+  it('stores session as JSON in sessionStorage', () => {
+    emitSessionCreated({ accessToken: 'jwt-xyz', expiresAt: futureIso(3600) });
+    const stored = JSON.parse(sessionStorage.getItem('test-session')!) as { accessToken: string };
+    expect(stored.accessToken).toBe('jwt-xyz');
+  });
+
+  it('tokenFn returns null for expired token', () => {
+    emitSessionCreated({ accessToken: 'old-jwt', expiresAt: pastIso(1) });
+    expect(bridge.tokenFn()).toBeNull();
+  });
+
+  it('tokenFn clears storage when token is expired', () => {
+    emitSessionCreated({ accessToken: 'old-jwt', expiresAt: pastIso(1) });
+    bridge.tokenFn();
+    expect(sessionStorage.getItem('test-session')).toBeNull();
+  });
+
+  it('restores valid session from sessionStorage on construction', () => {
+    const session = JSON.stringify({ accessToken: 'restored-jwt', expiresAt: futureIso(3600) });
+    sessionStorage.setItem('test-session', session);
+
+    const newBridge = new SessionBridge({ storageKey: 'test-session' });
+    expect(newBridge.tokenFn()).toBe('restored-jwt');
+    newBridge.destroy();
+  });
+
+  it('clears expired session from storage on construction', () => {
+    const session = JSON.stringify({ accessToken: 'expired-jwt', expiresAt: pastIso(10) });
+    sessionStorage.setItem('test-session', session);
+
+    const newBridge = new SessionBridge({ storageKey: 'test-session' });
+    expect(newBridge.tokenFn()).toBeNull();
+    expect(sessionStorage.getItem('test-session')).toBeNull();
+    newBridge.destroy();
+  });
+
+  it('logout() clears token and dispatches pages-auth-expired', () => {
+    emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(3600) });
+
+    let expiredFired = false;
+    document.addEventListener('pages-auth-expired', () => { expiredFired = true; }, { once: true });
+
+    bridge.logout();
+
+    expect(bridge.tokenFn()).toBeNull();
+    expect(expiredFired).toBe(true);
+  });
+
+  it('pages-auth-expired from data layer clears session', () => {
+    emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(3600) });
+    expect(bridge.tokenFn()).toBe('jwt');
+
+    document.dispatchEvent(new CustomEvent('pages-auth-expired'));
+
+    expect(bridge.tokenFn()).toBeNull();
+  });
+
+  it('uses a custom storageKey independently from the default', () => {
+    // Both bridges hear the same event but each stores to its own key
+    const secondBridge = new SessionBridge({ storageKey: 'second-session' });
+
+    document.dispatchEvent(
+      new CustomEvent('pages-event', {
+        bubbles: true,
+        detail: { topic: 'auth.session-created', payload: { accessToken: 'second-jwt', expiresAt: futureIso(3600) } },
+      }),
+    );
+
+    expect(secondBridge.tokenFn()).toBe('second-jwt');
+    // Both bridges receive and store the event
+    expect(bridge.tokenFn()).toBe('second-jwt');
+
+    const storedSecond = JSON.parse(sessionStorage.getItem('second-session')!) as { accessToken: string };
+    expect(storedSecond.accessToken).toBe('second-jwt');
+
+    secondBridge.destroy();
+    sessionStorage.removeItem('second-session');
+  });
+
+  it('destroy() removes event listeners so subsequent events are ignored', () => {
+    bridge.destroy();
+
+    emitSessionCreated({ accessToken: 'after-destroy', expiresAt: futureIso(3600) });
+
+    expect(bridge.tokenFn()).toBeNull();
+  });
+
+  it('ignores pages-event with other topics', () => {
+    document.dispatchEvent(
+      new CustomEvent('pages-event', {
+        detail: { topic: 'other.topic', payload: { accessToken: 'jwt', expiresAt: futureIso(3600) } },
+      }),
+    );
+    expect(bridge.tokenFn()).toBeNull();
+  });
+
+  it('ignores session-created with empty accessToken', () => {
+    emitSessionCreated({ accessToken: '', expiresAt: futureIso(3600) });
+    expect(bridge.tokenFn()).toBeNull();
+  });
+
+  it('overwrites previous session on new auth.session-created', () => {
+    emitSessionCreated({ accessToken: 'first-jwt', expiresAt: futureIso(3600) });
+    emitSessionCreated({ accessToken: 'second-jwt', expiresAt: futureIso(7200) });
+    expect(bridge.tokenFn()).toBe('second-jwt');
+  });
+
+  describe('token refresh', () => {
+    it('calls refresh endpoint before token expires and updates storage', async () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({ accessToken: 'refreshed-jwt', expiresAt: futureIso(7200) }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const refreshBridge = new SessionBridge({
+        storageKey: 'refresh-test',
+        baseUrl: '/api',
+        refreshThresholdSeconds: 60,
+      });
+
+      // Token expires in 120s — refresh fires 60s before expiry, so at 60s elapsed
+      emitSessionCreated({
+        accessToken: 'orig-jwt',
+        expiresAt: futureIso(120),
+        refreshToken: 'rt-abc',
+      });
+
+      vi.advanceTimersByTime(60_000);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/sessions/refresh'),
+        expect.objectContaining({ method: 'POST' }),
+      );
+
+      refreshBridge.destroy();
+      sessionStorage.removeItem('refresh-test');
+      vi.useRealTimers();
+    });
+
+    it('does not schedule refresh when no refreshToken provided', () => {
+      vi.useFakeTimers();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+
+      emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120) });
+
+      vi.advanceTimersByTime(120_000);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      vi.useRealTimers();
+    });
+
+    it('dispatches pages-auth-expired when refresh fails', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+
+      const refreshBridge = new SessionBridge({
+        storageKey: 'refresh-fail',
+        baseUrl: '/api',
+        refreshThresholdSeconds: 60,
+      });
+
+      let expiredFired = false;
+      document.addEventListener(
+        'pages-auth-expired',
+        () => { expiredFired = true; },
+        { once: true },
+      );
+
+      emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120), refreshToken: 'rt' });
+
+      vi.advanceTimersByTime(60_000);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(expiredFired).toBe(true);
+      expect(refreshBridge.tokenFn()).toBeNull();
+
+      refreshBridge.destroy();
+      sessionStorage.removeItem('refresh-fail');
+      vi.useRealTimers();
+    });
+  });
+});

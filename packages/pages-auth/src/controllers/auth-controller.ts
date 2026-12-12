@@ -10,8 +10,9 @@ export interface AuthControllerOptions {
 }
 
 export interface AuthSessionCreatedDetail {
-  sessionId: string;
+  accessToken: string;
   expiresAt: string;
+  refreshToken?: string;
 }
 
 interface AuthorizeResponse {

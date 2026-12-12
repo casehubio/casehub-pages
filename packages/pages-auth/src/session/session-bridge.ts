@@ -1,0 +1,181 @@
+import type { PagesEventDetail } from '@casehubio/pages-data';
+import type { AuthSessionCreatedDetail } from '../controllers/auth-controller.js';
+
+export interface SessionBridgeOptions {
+  storage?: 'sessionStorage' | 'localStorage';
+  storageKey?: string;
+  refreshThresholdSeconds?: number;
+  baseUrl?: string;
+}
+
+interface StoredSession {
+  accessToken: string;
+  expiresAt: string;
+  refreshToken?: string;
+}
+
+const DEFAULT_STORAGE_KEY = 'pages-auth-session';
+const DEFAULT_REFRESH_THRESHOLD = 300;
+
+export class SessionBridge {
+  private readonly storageBackend: Storage | null;
+  private readonly storageKey: string;
+  private readonly refreshThreshold: number;
+  private readonly baseUrl: string;
+  private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly pagesEventHandler: EventListener;
+  private readonly authExpiredHandler: EventListener;
+
+  readonly tokenFn: () => string | null;
+
+  constructor(options: SessionBridgeOptions = {}) {
+    this.storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
+    this.refreshThreshold = options.refreshThresholdSeconds ?? DEFAULT_REFRESH_THRESHOLD;
+    this.baseUrl = options.baseUrl?.replace(/\/$/, '') ?? '';
+    this.storageBackend = this.resolveStorage(options.storage ?? 'sessionStorage');
+    this.tokenFn = () => this.readToken();
+
+    this.pagesEventHandler = (e: Event) => {
+      const ce = e as CustomEvent<PagesEventDetail>;
+      if (ce.detail?.topic === 'auth.session-created') {
+        this.onSessionCreated(ce.detail.payload as AuthSessionCreatedDetail);
+      }
+    };
+
+    this.authExpiredHandler = () => {
+      this.clearSession();
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('pages-event', this.pagesEventHandler);
+      document.addEventListener('pages-auth-expired', this.authExpiredHandler);
+    }
+
+    const existing = this.readStoredSession();
+    if (existing) {
+      if (!this.isExpired(existing.expiresAt)) {
+        this.scheduleRefresh(existing);
+      } else {
+        this.clearSession();
+      }
+    }
+  }
+
+  logout(): void {
+    this.clearSession();
+    if (typeof document !== 'undefined') {
+      document.dispatchEvent(new CustomEvent('pages-auth-expired'));
+    }
+  }
+
+  destroy(): void {
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('pages-event', this.pagesEventHandler);
+      document.removeEventListener('pages-auth-expired', this.authExpiredHandler);
+    }
+    this.cancelRefreshTimer();
+  }
+
+  private onSessionCreated(detail: AuthSessionCreatedDetail): void {
+    if (!detail.accessToken) return;
+    const session: StoredSession = {
+      accessToken: detail.accessToken,
+      expiresAt: detail.expiresAt,
+      ...(detail.refreshToken !== undefined ? { refreshToken: detail.refreshToken } : {}),
+    };
+    this.writeStoredSession(session);
+    this.scheduleRefresh(session);
+  }
+
+  private readToken(): string | null {
+    const session = this.readStoredSession();
+    if (!session) return null;
+    if (this.isExpired(session.expiresAt)) {
+      this.clearSession();
+      return null;
+    }
+    return session.accessToken;
+  }
+
+  private scheduleRefresh(session: StoredSession): void {
+    this.cancelRefreshTimer();
+    if (!session.refreshToken) return;
+
+    const expiresMs = new Date(session.expiresAt).getTime();
+    const delay = Math.max(0, expiresMs - Date.now() - this.refreshThreshold * 1000);
+
+    this.refreshTimer = setTimeout(() => {
+      void this.attemptRefresh(session.refreshToken!);
+    }, delay);
+  }
+
+  private async attemptRefresh(refreshToken: string): Promise<void> {
+    try {
+      const res = await fetch(`${this.baseUrl}/sessions/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const session = await res.json() as StoredSession;
+      this.writeStoredSession(session);
+      this.scheduleRefresh(session);
+    } catch {
+      this.clearSession();
+      if (typeof document !== 'undefined') {
+        document.dispatchEvent(new CustomEvent('pages-auth-expired'));
+      }
+    }
+  }
+
+  private cancelRefreshTimer(): void {
+    if (this.refreshTimer !== null) {
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = null;
+    }
+  }
+
+  private clearSession(): void {
+    this.cancelRefreshTimer();
+    try {
+      this.storageBackend?.removeItem(this.storageKey);
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  private readStoredSession(): StoredSession | null {
+    try {
+      const raw = this.storageBackend?.getItem(this.storageKey);
+      if (!raw) return null;
+      return JSON.parse(raw) as StoredSession;
+    } catch {
+      return null;
+    }
+  }
+
+  private writeStoredSession(session: StoredSession): void {
+    try {
+      this.storageBackend?.setItem(this.storageKey, JSON.stringify(session));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  private isExpired(expiresAt: string): boolean {
+    try {
+      return new Date(expiresAt).getTime() <= Date.now();
+    } catch {
+      return true;
+    }
+  }
+
+  private resolveStorage(type: 'sessionStorage' | 'localStorage'): Storage | null {
+    try {
+      return type === 'localStorage' ? localStorage : sessionStorage;
+    } catch {
+      return null;
+    }
+  }
+}

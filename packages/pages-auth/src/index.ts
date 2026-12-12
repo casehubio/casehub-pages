@@ -9,6 +9,8 @@ export { OAuthFlowController } from './controllers/oauth-flow-controller.js';
 export type { OAuthFlowOptions, OAuthFlowResult } from './controllers/oauth-flow-controller.js';
 export { AuthController } from './controllers/auth-controller.js';
 export type { AuthControllerOptions, AuthSessionCreatedDetail } from './controllers/auth-controller.js';
+export { SessionBridge } from './session/session-bridge.js';
+export type { SessionBridgeOptions } from './session/session-bridge.js';
 
 export { PagesScopeList } from './primitives/scope-list.js';
 export { PagesConnectButton } from './primitives/connect-button.js';
