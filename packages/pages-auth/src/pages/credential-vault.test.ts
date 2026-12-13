@@ -150,7 +150,7 @@ describe('pages-credential-vault', () => {
     expect(el.shadowRoot!.querySelector('.copy-secret-btn')).not.toBeNull();
   });
 
-  it('dismiss button hides secret panel without emitting an event', async () => {
+  it('dismiss button emits credential.secret-dismissed with credentialId', async () => {
     const handler = vi.fn();
     el.addEventListener('pages-event', handler);
     el.createdSecret = { credential: ACTIVE_KEY, secret: 'sk-secret' };
@@ -159,9 +159,19 @@ describe('pages-credential-vault', () => {
     el.shadowRoot!.querySelector<HTMLButtonElement>('.dismiss-secret-btn')!.click();
     await el.updateComplete;
 
-    const events = handler.mock.calls.map(c => (c[0] as CustomEvent).detail.topic);
-    expect(events.some(t => t === 'credential.create-request' || t === 'credential.secret-dismissed')).toBe(false);
-    // Panel hides immediately on the host side — no event needed, done via property
+    expect(handler).toHaveBeenCalledOnce();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.secret-dismissed');
+    expect(detail.payload.credentialId).toBe('cred-1');
+  });
+
+  it('dismiss button hides secret panel immediately (optimistic)', async () => {
+    el.createdSecret = { credential: ACTIVE_KEY, secret: 'sk-secret' };
+    await el.updateComplete;
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.dismiss-secret-btn')!.click();
+    await el.updateComplete;
+
     expect(el.shadowRoot!.querySelector('.secret-panel')).toBeNull();
   });
 });

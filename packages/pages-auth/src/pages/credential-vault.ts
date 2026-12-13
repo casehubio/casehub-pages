@@ -214,5 +214,10 @@ export class PagesCredentialVault extends LitElement {
 
   private dismissSecret(): void {
     this._secretDismissed = true;
+    if (this.createdSecret) {
+      emitPagesEvent(this, AuthTopics.CREDENTIAL_SECRET_DISMISSED, {
+        credentialId: this.createdSecret.credential.credentialId,
+      });
+    }
   }
 }
