@@ -14,6 +14,11 @@ interface StoredSession {
   refreshToken?: string;
 }
 
+interface ProviderToken {
+  accessToken: string;
+  expiresAt?: string;
+}
+
 const DEFAULT_STORAGE_KEY = 'pages-auth-session';
 const DEFAULT_REFRESH_THRESHOLD = 300;
 
@@ -23,6 +28,7 @@ export class SessionBridge {
   private readonly refreshThreshold: number;
   private readonly baseUrl: string;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly providerCache = new Map<string, ProviderToken>();
   private readonly pagesEventHandler: EventListener;
   private readonly authExpiredHandler: EventListener;
 
@@ -74,6 +80,33 @@ export class SessionBridge {
       document.removeEventListener('pages-auth-expired', this.authExpiredHandler);
     }
     this.cancelRefreshTimer();
+  }
+
+  providerTokenFn(provider: string): () => string | null {
+    return () => {
+      const cached = this.providerCache.get(provider);
+      if (cached && !this.isExpired(cached.expiresAt ?? '')) {
+        return cached.accessToken;
+      }
+      void this.fetchProviderToken(provider);
+      return null;
+    };
+  }
+
+  private async fetchProviderToken(provider: string): Promise<void> {
+    const sessionToken = this.readToken();
+    if (!sessionToken) return;
+    try {
+      const res = await fetch(
+        `${this.baseUrl}/api/connections/access-token/${provider}`,
+        { headers: { Authorization: `Bearer ${sessionToken}` } },
+      );
+      if (!res.ok) return;
+      const body = await res.json() as ProviderToken;
+      this.providerCache.set(provider, body);
+    } catch {
+      /* silent — returns null until fetch succeeds */
+    }
   }
 
   private onSessionCreated(detail: AuthSessionCreatedDetail): void {
@@ -138,6 +171,7 @@ export class SessionBridge {
 
   private clearSession(): void {
     this.cancelRefreshTimer();
+    this.providerCache.clear();
     try {
       this.storageBackend?.removeItem(this.storageKey);
     } catch {

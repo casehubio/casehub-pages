@@ -234,4 +234,100 @@ describe('SessionBridge', () => {
       vi.useRealTimers();
     });
   });
+
+  describe('providerTokenFn', () => {
+    it('returns null on first call before fetch resolves', () => {
+      vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      const tokenFn = bridge.providerTokenFn('google');
+      expect(tokenFn()).toBeNull();
+    });
+
+    it('returns cached token after fetchProviderToken resolves', async () => {
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({
+          accessToken: 'google-access-token',
+          expiresAt: futureIso(3600),
+        }),
+      }));
+
+      const tokenFn = bridge.providerTokenFn('google');
+      expect(tokenFn()).toBeNull();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(tokenFn()).toBe('google-access-token');
+    });
+
+    it('re-fetches when cached provider token is expired', async () => {
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      let callCount = 0;
+      vi.stubGlobal('fetch', vi.fn().mockImplementation(() => {
+        callCount++;
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({
+            accessToken: `token-${String(callCount)}`,
+            expiresAt: callCount === 1 ? pastIso(1) : futureIso(3600),
+          }),
+        });
+      }));
+
+      const tokenFn = bridge.providerTokenFn('google');
+      tokenFn();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(tokenFn()).toBeNull();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(tokenFn()).toBe('token-2');
+    });
+
+    it('does not fetch when no session token is present', () => {
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+
+      const tokenFn = bridge.providerTokenFn('google');
+      tokenFn();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('clears provider cache on clearSession (via logout)', async () => {
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ accessToken: 'google-token', expiresAt: futureIso(3600) }),
+      }));
+
+      const tokenFn = bridge.providerTokenFn('google');
+      tokenFn();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(tokenFn()).toBe('google-token');
+
+      bridge.logout();
+      expect(tokenFn()).toBeNull();
+    });
+
+    it('fetches token with Authorization header using session token', async () => {
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ accessToken: 'google-token', expiresAt: futureIso(3600) }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      bridge.providerTokenFn('google')();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/connections/access-token/google',
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer jwt-abc' },
+        }),
+      );
+    });
+  });
 });
