@@ -79,6 +79,9 @@ check for an active issue. If none, run issue-workflow Phase 1 first.
 | Quinoa integration pattern | `docs/guides/consumer-guide.md` | §Quinoa Integration Pattern |
 | Schema-driven forms | `docs/guides/consumer-guide.md` | §Schema-Driven Forms |
 
+Living docs — check for drift after significant changes:
+- `ARC42STORIES.MD` — primary architecture record; check §9–10 after module, SPI, or structural changes
+
 ---
 
 ## Build & Test
