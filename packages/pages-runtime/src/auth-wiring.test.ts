@@ -109,6 +109,36 @@ pages:
     site.dispose();
   });
 
+  it('allows navigation to private page when valid session exists', async () => {
+    sessionStorage.setItem('pages-auth-session', JSON.stringify({
+      accessToken: 'test-token',
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    }));
+    const root: Component = {
+      type: 'page',
+      props: { name: 'App' },
+      slots: { default: [{
+        type: 'tabs',
+        id: 'main-nav',
+        slots: {
+          login: [{ type: 'title', props: { text: 'Login' } }],
+          private: [{
+            type: 'page',
+            props: { name: 'private', auth: { required: true, loginPage: '/login' } },
+            slots: { default: [{ type: 'title', props: { text: 'Private' } }] },
+          }],
+        },
+      }] },
+    };
+    const site = await loadSite(target, root, { auth: { baseUrl: '/api' } });
+    const domEl = target.querySelector('[data-component-id="main-nav"]');
+    expect(domEl).not.toBeNull();
+    site.navigate('/private');
+    await new Promise(r => setTimeout(r, 0));
+    expect(site.state.currentPage).toBe('private');
+    site.dispose();
+  });
+
   it('loads site with loginRedirect configured without throwing', async () => {
     const yaml = `
 pages:
