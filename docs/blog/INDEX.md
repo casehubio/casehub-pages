@@ -24,3 +24,4 @@
 | [2026-12-12-mdp03-identity-components.md](2026-12-12-mdp03-identity-components.md) | 2026-12-12 | identity badge and profile page components added to pages-auth — the pure-view, shadow-DOM-safe identity UI surface |
 | [2026-12-13-mdp04-credential-vault.md](2026-12-13-mdp04-credential-vault.md) | 2026-12-13 | Credential vault — pages-credential-row with type/state badges, pages-credential-vault with inline create form and one-time secret display |
 | [2026-12-13-mdp05-credential-paste-and-declarative-auth.md](2026-12-13-mdp05-credential-paste-and-declarative-auth.md) | 2026-12-13 | pages-credential-paste component and SiteOptions.auth runtime wiring with declarative session gating |
+| [2026-12-13-mdp06-sessionbridge-retry-backoff.md](2026-12-13-mdp06-sessionbridge-retry-backoff.md) | 2026-12-13 | SessionBridge.attemptRefresh gains retry with exponential backoff before dispatching pages-auth-expired |
