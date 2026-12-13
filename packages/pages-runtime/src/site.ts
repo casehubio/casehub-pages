@@ -464,7 +464,7 @@ export async function loadSite(
           targetPage.props as Readonly<Record<string, unknown>> | undefined,
           options.auth,
         );
-        if (loginPath && !bridge.tokenFn()) {
+        if (loginPath && loginPath !== path && !bridge.tokenFn()) {
           navigateInternal(loginPath);
           return;
         }

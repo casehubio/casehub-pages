@@ -10,7 +10,7 @@ export interface PageAuthGate {
 }
 
 export function isPageAuthGate(value: unknown): value is PageAuthGate {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function resolveLoginPath(

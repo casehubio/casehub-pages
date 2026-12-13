@@ -59,7 +59,7 @@ export class PagesCredentialPaste extends LitElement {
   }
 
   override render() {
-    const canSubmit = this._secret.trim().length > 0 && !this.loading;
+    const canSubmit = this._secret.trim().length > 0 && this._providerKey.trim().length > 0 && !this.loading;
 
     return html`
       <h3>Add credential</h3>
@@ -94,6 +94,7 @@ export class PagesCredentialPaste extends LitElement {
             <input id="cp-secret" class="secret-input"
               type=${this._secretVisible ? 'text' : 'password'}
               placeholder="Paste your key here"
+              autocomplete="new-password"
               .value=${this._secret} @input=${this._onSecretInput} />
             <button class="secret-toggle" type="button" @click=${this._toggleSecret}
               aria-label=${this._secretVisible ? 'Hide secret' : 'Show secret'}>
@@ -143,9 +144,7 @@ export class PagesCredentialPaste extends LitElement {
     }
     this._providerKey = val;
     const provider = this.providers.find(p => p.key === val);
-    if (provider && !this._name) {
-      this._name = provider.label;
-    } else if (provider) {
+    if (provider) {
       this._name = provider.label;
     }
   }
@@ -175,7 +174,7 @@ export class PagesCredentialPaste extends LitElement {
   }
 
   private _handleSubmit(): void {
-    if (!this._secret.trim()) return;
+    if (!this._secret.trim() || !this._providerKey.trim()) return;
     emitPagesEvent(this, AuthTopics.CREDENTIAL_PASTE_REQUEST, {
       providerKey: this._providerKey.trim(),
       name: this._name.trim(),
@@ -183,5 +182,9 @@ export class PagesCredentialPaste extends LitElement {
       secret: this._secret,
       expiresAt: this._expiresAt || null,
     });
+    this._secret = '';
+    this._secretVisible = false;
+    this._name = '';
+    this._expiresAt = '';
   }
 }

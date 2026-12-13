@@ -90,13 +90,26 @@ describe('pages-credential-paste', () => {
     expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.submit-btn')!.disabled).toBe(true);
   });
 
-  it('submit button is enabled when secret is non-empty', async () => {
+  it('submit button is enabled when secret and providerKey are both non-empty', async () => {
+    const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.secret-input')!;
+    secretInput.value = 'sk-secret-value';
+    secretInput.dispatchEvent(new Event('input'));
+
+    const providerInput = el.shadowRoot!.querySelector<HTMLInputElement>('.provider-input')!;
+    providerInput.value = 'acme';
+    providerInput.dispatchEvent(new Event('input'));
+
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.submit-btn')!.disabled).toBe(false);
+  });
+
+  it('submit button remains disabled when secret is non-empty but providerKey is empty', async () => {
     const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.secret-input')!;
     secretInput.value = 'sk-secret-value';
     secretInput.dispatchEvent(new Event('input'));
     await el.updateComplete;
 
-    expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.submit-btn')!.disabled).toBe(false);
+    expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.submit-btn')!.disabled).toBe(true);
   });
 
   it('secret input is type="password" by default', () => {
@@ -172,6 +185,10 @@ describe('pages-credential-paste', () => {
   it('includes expiresAt in payload when expiry is set', async () => {
     const handler = vi.fn();
     el.addEventListener('pages-event', handler);
+
+    const providerInput = el.shadowRoot!.querySelector<HTMLInputElement>('.provider-input')!;
+    providerInput.value = 'acme';
+    providerInput.dispatchEvent(new Event('input'));
 
     const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.secret-input')!;
     secretInput.value = 'sk-secret';
