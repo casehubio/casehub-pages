@@ -1548,7 +1548,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@casehubio/pages-auth@workspace:packages/pages-auth":
+"@casehubio/pages-auth@workspace:^, @casehubio/pages-auth@workspace:packages/pages-auth":
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-auth@workspace:packages/pages-auth"
   dependencies:
@@ -2019,6 +2019,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@casehubio/pages-runtime@workspace:packages/pages-runtime"
   dependencies:
+    "@casehubio/pages-auth": "workspace:^"
     "@casehubio/pages-component": "workspace:*"
     "@casehubio/pages-data": "workspace:*"
     "@casehubio/pages-primitives": "workspace:*"
