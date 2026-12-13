@@ -3,17 +3,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import type { StaticCredential } from '../types/static-credential.js';
 import { AuthTopics } from '../topics.js';
-
-function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const seconds = Math.floor(diff / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
-}
+import { relativeTime } from '../utils/relative-time.js';
 
 @customElement('pages-static-credential-row')
 export class PagesStaticCredentialRow extends LitElement {
