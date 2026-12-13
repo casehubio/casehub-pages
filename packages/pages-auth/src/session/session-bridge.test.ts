@@ -153,6 +153,133 @@ describe('SessionBridge', () => {
   });
 
   describe('token refresh', () => {
+    describe('retry on transient failure', () => {
+      it('retries on network error and succeeds on second attempt', async () => {
+        vi.useFakeTimers();
+        bridge.destroy(); // prevent beforeEach bridge from intercepting emitSessionCreated
+        let callCount = 0;
+        vi.stubGlobal('fetch', vi.fn().mockImplementation(() => {
+          callCount++;
+          if (callCount === 1) return Promise.reject(new TypeError('Failed to fetch'));
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ accessToken: 'retried-jwt', expiresAt: futureIso(7200) }),
+          });
+        }));
+
+        const retryBridge = new SessionBridge({
+          storageKey: 'retry-net',
+          baseUrl: '/api',
+          refreshThresholdSeconds: 60,
+          maxRefreshRetries: 2,
+          refreshRetryDelayMs: 100,
+        });
+
+        emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120), refreshToken: 'rt' });
+
+        await vi.advanceTimersByTimeAsync(60_000); // attempt 0 fires, fails, sleep(100ms) pending
+        await vi.advanceTimersByTimeAsync(100);    // sleep fires, attempt 1 succeeds
+
+        expect(callCount).toBe(2);
+        expect(retryBridge.tokenFn()).toBe('retried-jwt');
+
+        retryBridge.destroy();
+        sessionStorage.removeItem('retry-net');
+        vi.useRealTimers();
+      });
+
+      it('dispatches pages-auth-expired after all retries exhausted', async () => {
+        vi.useFakeTimers();
+        bridge.destroy(); // prevent beforeEach bridge from intercepting emitSessionCreated
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+
+        const retryBridge = new SessionBridge({
+          storageKey: 'retry-fail',
+          baseUrl: '/api',
+          refreshThresholdSeconds: 60,
+          maxRefreshRetries: 2,
+          refreshRetryDelayMs: 100,
+        });
+
+        let expiredFired = false;
+        document.addEventListener('pages-auth-expired', () => { expiredFired = true; }, { once: true });
+
+        emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120), refreshToken: 'rt' });
+
+        await vi.advanceTimersByTimeAsync(60_000); // attempt 0 fails, sleep(100ms)
+        await vi.advanceTimersByTimeAsync(100);    // attempt 1 fails, sleep(200ms)
+        await vi.advanceTimersByTimeAsync(200);    // attempt 2 (final) fails → dispatch
+
+        expect(expiredFired).toBe(true);
+        expect(retryBridge.tokenFn()).toBeNull();
+
+        retryBridge.destroy();
+        sessionStorage.removeItem('retry-fail');
+        vi.useRealTimers();
+      });
+
+      it('does not retry on 4xx auth failure', async () => {
+        vi.useFakeTimers();
+        bridge.destroy(); // prevent beforeEach bridge from intercepting emitSessionCreated
+        const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 401 });
+        vi.stubGlobal('fetch', fetchMock);
+
+        const retryBridge = new SessionBridge({
+          storageKey: 'retry-401',
+          baseUrl: '/api',
+          refreshThresholdSeconds: 60,
+          maxRefreshRetries: 2,
+          refreshRetryDelayMs: 100,
+        });
+
+        emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120), refreshToken: 'rt' });
+
+        await vi.advanceTimersByTimeAsync(60_000);
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(retryBridge.tokenFn()).toBeNull();
+
+        retryBridge.destroy();
+        sessionStorage.removeItem('retry-401');
+        vi.useRealTimers();
+      });
+
+      it('retries on 5xx server error and succeeds on third attempt', async () => {
+        vi.useFakeTimers();
+        bridge.destroy(); // prevent beforeEach bridge from intercepting emitSessionCreated
+        let callCount = 0;
+        vi.stubGlobal('fetch', vi.fn().mockImplementation(() => {
+          callCount++;
+          if (callCount < 3) return Promise.resolve({ ok: false, status: 503 });
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ accessToken: 'recovered-jwt', expiresAt: futureIso(7200) }),
+          });
+        }));
+
+        const retryBridge = new SessionBridge({
+          storageKey: 'retry-5xx',
+          baseUrl: '/api',
+          refreshThresholdSeconds: 60,
+          maxRefreshRetries: 2,
+          refreshRetryDelayMs: 100,
+        });
+
+        emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120), refreshToken: 'rt' });
+
+        await vi.advanceTimersByTimeAsync(60_000); // attempt 0: 503, sleep(100ms)
+        await vi.advanceTimersByTimeAsync(100);    // attempt 1: 503, sleep(200ms)
+        await vi.advanceTimersByTimeAsync(200);    // attempt 2: 200 OK → success
+
+        expect(callCount).toBe(3);
+        expect(retryBridge.tokenFn()).toBe('recovered-jwt');
+
+        retryBridge.destroy();
+        sessionStorage.removeItem('retry-5xx');
+        vi.useRealTimers();
+      });
+    });
+
     it('calls refresh endpoint before token expires and updates storage', async () => {
       vi.useFakeTimers();
       const fetchMock = vi.fn().mockResolvedValue({

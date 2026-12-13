@@ -6,6 +6,8 @@ export interface SessionBridgeOptions {
   storageKey?: string;
   refreshThresholdSeconds?: number;
   baseUrl?: string;
+  maxRefreshRetries?: number;
+  refreshRetryDelayMs?: number;
 }
 
 interface StoredSession {
@@ -28,6 +30,8 @@ export class SessionBridge {
   private readonly refreshThreshold: number;
   private readonly baseUrl: string;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly maxRefreshRetries: number;
+  private readonly refreshRetryDelayMs: number;
   private readonly providerCache = new Map<string, ProviderToken>();
   private readonly providerFetchInFlight = new Set<string>();
   private readonly pagesEventHandler: EventListener;
@@ -39,6 +43,8 @@ export class SessionBridge {
     this.storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
     this.refreshThreshold = options.refreshThresholdSeconds ?? DEFAULT_REFRESH_THRESHOLD;
     this.baseUrl = options.baseUrl?.replace(/\/$/, '') ?? '';
+    this.maxRefreshRetries = options.maxRefreshRetries ?? 2;
+    this.refreshRetryDelayMs = options.refreshRetryDelayMs ?? 1000;
     this.storageBackend = this.resolveStorage(options.storage ?? 'sessionStorage');
     this.tokenFn = () => this.readToken();
 
@@ -157,23 +163,43 @@ export class SessionBridge {
   }
 
   private async attemptRefresh(refreshToken: string): Promise<void> {
-    try {
-      const res = await fetch(`${this.baseUrl}/sessions/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-        credentials: 'include',
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const session = await res.json() as StoredSession;
-      this.writeStoredSession(session);
-      this.scheduleRefresh(session);
-    } catch {
-      this.clearSession();
-      if (typeof document !== 'undefined') {
-        document.dispatchEvent(new CustomEvent('pages-auth-expired'));
+    let attempt = 0;
+    while (true) {
+      try {
+        const res = await fetch(`${this.baseUrl}/sessions/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+          credentials: 'include',
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const session = await res.json() as StoredSession;
+        this.writeStoredSession(session);
+        this.scheduleRefresh(session);
+        return;
+      } catch (err) {
+        if (attempt < this.maxRefreshRetries && this.isRefreshRetryable(err)) {
+          await this.sleep(this.refreshRetryDelayMs * Math.pow(2, attempt));
+          attempt++;
+          continue;
+        }
+        this.clearSession();
+        if (typeof document !== 'undefined') {
+          document.dispatchEvent(new CustomEvent('pages-auth-expired'));
+        }
+        return;
       }
     }
+  }
+
+  private isRefreshRetryable(err: unknown): boolean {
+    if (err instanceof TypeError) return true;
+    if (err instanceof Error && /^HTTP [5]\d\d$/.test(err.message)) return true;
+    return false;
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
   }
 
   private cancelRefreshTimer(): void {
