@@ -2,20 +2,24 @@
 
 ## Last Session
 
-Landed #797 — provider-scoped token forwarding. `DataProviderConfig.serverQuery` gains `providerTokens?: Record<string, () => string | null>`; `ServerQueryClient` injects `X-Provider-Token-{Provider}` headers; resolver threads the config through. `SessionBridge.providerTokenFn(provider)` fetches from `/api/connections/access-token/{provider}` on demand, caches in-memory, deduplicates concurrent fetches via an in-flight set, and guards against stale writes post-`clearSession()` (the guard was caught in code review — without it, a prior session's Google token could survive into a fresh session).
+Fixed #810 — `SessionBridge.attemptRefresh` retry loop could survive `destroy()`. When `destroy()` was called during a sleep between retries, the loop continued after the sleep resolved, potentially re-arming a dead bridge on success or dispatching `pages-auth-expired` on a replaced session. Fix: `private destroyed = false` flag set in `destroy()`, checked in the `while` condition and both catch-block guards. Two regression tests confirm both races.
+
+Also: swept all closed platform auth issues — every blocker for the auth/credential epic (#794) is now closed. Scheduled 8 follow-up issues (#811–#818) covering auth-controller completion, provider enrichment UI, Slack/Apple/Discord/Vault exposure, and agent credential resolution research.
 
 ## Immediate Next Step
 
-Start #804 — `SessionBridge.attemptRefresh` retry with backoff. Currently a single attempt that clears the session on any failure, including transient network errors.
+`work continue` → picks up #811 (positive-session auth gate test — valid session allows navigation to private page).
 
 ## Cross-Module
 
-- `SessionBridge` refresh (`/api/sessions/refresh`) pending platform#1096. Retry logic (#804) is low value until the endpoint exists.
-- Provider token endpoint (`/api/connections/access-token/{provider}`) pending platform#1101. `providerTokenFn` is wired but will return null until the endpoint ships.
+- platform#1099 (Discord OAuth) — blocks #817 (expose Discord in pages)
+- platform#881 (HashiCorp Vault) — blocks #818 (Vault credentials in credential UI)
+
+All other platform auth blockers (#1096, #1101, #1102, #1103, #1104, #1097) are closed.
 
 ## References
 
-- `packages/pages-auth/src/session/session-bridge.ts` — providerTokenFn, providerCache, providerFetchInFlight
-- `packages/pages-data/src/dataset/external/types.ts` — DataProviderConfig.serverQuery.providerTokens
-- `packages/pages-data/src/dataset/external/providers/server-query.ts` — X-Provider-Token header injection
-- `docs/specs/issue-797-provider-scoped-token-forwardi/2026-12-13-provider-scoped-token-forwarding-design.md`
+- `packages/pages-auth/src/session/session-bridge.ts` — `destroyed` flag fix
+- `packages/pages-auth/src/session/session-bridge.test.ts` — destroy-during-sleep tests
+- `docs/blog/2026-12-13-mdp10-the-loop-that-wouldnt-die.md` — diary
+- `.notes/.plan` — full queue (#811–#818 at tail)
