@@ -111,6 +111,7 @@ export async function resolveExternalDataSet(
       config.endpoint,
       fetchFn ?? globalThis.fetch.bind(globalThis),
       config.tokenFn,
+      config.providerTokens,
     );
     const effectiveLookup = lookup ?? { dataSetId: def.uuid, operations: [] };
     const { dataset, remainingOps } = await client.query(effectiveLookup);

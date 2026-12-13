@@ -776,5 +776,36 @@ describe("resolveExternalDataSet", () => {
 
       await expect(resolveExternalDataSet(def, ctx, undefined, mockFetch)).resolves.toBeDefined();
     });
+
+    it("passes providerTokens from config to ServerQueryClient", async () => {
+      const googleToken = vi.fn().mockReturnValue("google-access-token");
+      const providerTokens = { google: googleToken };
+
+      const mockFetchFn = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ result: { columns: [], rows: [] }, remainingOps: [] }),
+        text: () => Promise.resolve(""),
+      }) as unknown as typeof globalThis.fetch;
+
+      const ctx = makeCtx({
+        providerConfig: {
+          serverQuery: {
+            endpoint: "/api/query",
+            providerTokens,
+          },
+        },
+      });
+
+      const def: ExternalDataSetDef = {
+        uuid: dataSetId("ds-sq-provider"),
+        serverQuery: true,
+      };
+
+      await resolveExternalDataSet(def, ctx, undefined, mockFetchFn);
+
+      const calledHeaders = (mockFetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.headers as Record<string, string>;
+      expect(calledHeaders["X-Provider-Token-Google"]).toBe("google-access-token");
+    });
   });
 });
