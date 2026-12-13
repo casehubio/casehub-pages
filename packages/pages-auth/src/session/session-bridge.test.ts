@@ -513,7 +513,7 @@ describe('SessionBridge', () => {
       await new Promise(resolve => setTimeout(resolve, 0));
 
       expect(fetchMock).toHaveBeenCalledWith(
-        '/api/connections/access-token/google',
+        '/api/credentials/resolve/google',
         expect.objectContaining({
           headers: { Authorization: 'Bearer jwt-abc' },
         }),

@@ -117,7 +117,7 @@ export class SessionBridge {
     }
     try {
       const res = await fetch(
-        `${this.baseUrl}/api/connections/access-token/${encodeURIComponent(provider)}`,
+        `${this.baseUrl}/api/credentials/resolve/${encodeURIComponent(provider)}`,
         { headers: { Authorization: `Bearer ${sessionToken}` } },
       );
       if (!res.ok) return;
