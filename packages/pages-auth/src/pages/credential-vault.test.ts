@@ -165,6 +165,24 @@ describe('pages-credential-vault', () => {
     expect(detail.payload.credentialId).toBe('cred-1');
   });
 
+  it('passes loading=true to the row whose id is in loadingCredentialIds', async () => {
+    el.credentials = [ACTIVE_KEY, BOT_TOKEN];
+    el.loadingCredentialIds = new Set([ACTIVE_KEY.credentialId]);
+    await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('pages-credential-row') as NodeListOf<HTMLElement & { loading: boolean }>;
+    expect(rows[0]!.loading).toBe(true);
+    expect(rows[1]!.loading).toBe(false);
+  });
+
+  it('passes error to the row whose id is in errorsByCredentialId', async () => {
+    el.credentials = [ACTIVE_KEY, BOT_TOKEN];
+    el.errorsByCredentialId = new Map([[ACTIVE_KEY.credentialId, 'Rotate failed']]);
+    await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('pages-credential-row') as NodeListOf<HTMLElement & { error: string | null }>;
+    expect(rows[0]!.error).toBe('Rotate failed');
+    expect(rows[1]!.error).toBeNull();
+  });
+
   it('dismiss button hides secret panel immediately (optimistic)', async () => {
     el.createdSecret = { credential: ACTIVE_KEY, secret: 'sk-secret' };
     await el.updateComplete;

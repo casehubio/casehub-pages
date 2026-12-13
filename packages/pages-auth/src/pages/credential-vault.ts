@@ -9,6 +9,8 @@ import '../primitives/credential-row.js';
 export class PagesCredentialVault extends LitElement {
   @property({ attribute: false }) credentials: readonly CredentialRecord[] = [];
   @property({ attribute: false }) createdSecret: CreatedCredentialDetail | null = null;
+  @property({ attribute: false }) loadingCredentialIds: ReadonlySet<string> = new Set();
+  @property({ attribute: false }) errorsByCredentialId: ReadonlyMap<string, string> = new Map();
   @property({ type: Boolean }) loading = false;
   @property() error: string | null = null;
 
@@ -126,7 +128,11 @@ export class PagesCredentialVault extends LitElement {
       ${this.credentials.length > 0
         ? html`
           <div class="list" role="list" aria-label="Credentials">
-            ${this.credentials.map(c => html`<pages-credential-row .credential=${c}></pages-credential-row>`)}
+            ${this.credentials.map(c => html`<pages-credential-row
+              .credential=${c}
+              .loading=${this.loadingCredentialIds.has(c.credentialId)}
+              .error=${this.errorsByCredentialId.get(c.credentialId) ?? null}
+            ></pages-credential-row>`)}
           </div>`
         : !this.loading ? html`<div class="empty">No credentials yet.</div>` : nothing}
     `;
