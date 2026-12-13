@@ -3,7 +3,7 @@ import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
 import type { ProviderConfig } from '../types/provider.js';
 import type { UserProfile } from '../types/user-profile.js';
-import type { CredentialRecord } from '../types/credential-record.js';
+import type { CredentialRecord, CreateCredentialRequest, CreatedCredentialDetail, PasteCredentialRequest } from '../types/credential-record.js';
 import { AuthTopics } from '../topics.js';
 import { OAuthFlowController } from './oauth-flow-controller.js';
 
@@ -222,6 +222,14 @@ export class AuthController {
         return this.handlePasskeyAuthenticated(payload as { credential: Credential | null }, el);
       case AuthTopics.PASSKEY_REVOKE:
         return this.handlePasskeyRevoke(payload as { credentialId: string }, el);
+      case AuthTopics.CREDENTIAL_CREATE_REQUEST:
+        return this.handleCredentialCreate(payload as CreateCredentialRequest, el);
+      case AuthTopics.CREDENTIAL_ROTATE:
+        return this.handleCredentialRotate(payload as { credentialId: string }, el);
+      case AuthTopics.CREDENTIAL_REVOKE:
+        return this.handleCredentialRevoke(payload as { credentialId: string }, el);
+      case AuthTopics.CREDENTIAL_PASTE_REQUEST:
+        return this.handleCredentialPaste(payload as PasteCredentialRequest, el);
     }
   }
 
@@ -312,6 +320,43 @@ export class AuthController {
       await this.deleteJson(`/webauthn/credentials/${encodeURIComponent(payload.credentialId)}`);
       const { credentials } = await this.fetchJson<ListCredentialsResponse>('/webauthn/credentials');
       for (const target of this.attached) setProp(target, 'credentials', credentials);
+    });
+  }
+
+  private async handleCredentialCreate(payload: CreateCredentialRequest, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { credential, secret } = await this.postJson<CreatedCredentialDetail>('/credentials/create', payload);
+      setProp(el, 'newCredential', credential);
+      setProp(el, 'newCredentialSecret', secret);
+      await this.refresh();
+    });
+  }
+
+  private async handleCredentialRotate(payload: { credentialId: string }, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { credential, secret } = await this.postJson<CreatedCredentialDetail>(
+        `/credentials/rotate/${encodeURIComponent(payload.credentialId)}`,
+        {},
+      );
+      setProp(el, 'newCredential', credential);
+      setProp(el, 'newCredentialSecret', secret);
+      await this.refresh();
+    });
+  }
+
+  private async handleCredentialRevoke(payload: { credentialId: string }, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      await this.deleteJson(`/credentials/revoke/${encodeURIComponent(payload.credentialId)}`);
+      await this.refresh();
+    });
+  }
+
+  private async handleCredentialPaste(payload: PasteCredentialRequest, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { credential, secret } = await this.postJson<CreatedCredentialDetail>('/credentials/paste', payload);
+      setProp(el, 'newCredential', credential);
+      setProp(el, 'newCredentialSecret', secret);
+      await this.refresh();
     });
   }
 

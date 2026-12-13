@@ -574,6 +574,74 @@ describe('AuthController', () => {
     });
   });
 
+  describe('static credential CRUD topics', () => {
+    const CREATED_DETAIL = {
+      credential: {
+        credentialId: 'sc-new', name: 'My Key', prefix: 'mk_',
+        credentialType: 'API_KEY', credentialState: 'ACTIVE',
+        createdAt: '2026-12-13T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null,
+      },
+      secret: 'mk_supersecret1234',
+    };
+
+    beforeEach(() => {
+      fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+        if (typeof url === 'string' && url.includes('/credentials/create') && init?.method === 'POST') {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(CREATED_DETAIL) });
+        }
+        if (typeof url === 'string' && url.includes('/credentials/rotate/sc-1') && init?.method === 'POST') {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(CREATED_DETAIL) });
+        }
+        if (typeof url === 'string' && url.includes('/credentials/paste') && init?.method === 'POST') {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(CREATED_DETAIL) });
+        }
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
+      });
+    });
+
+    it('CREDENTIAL_CREATE_REQUEST posts to /credentials/create and sets newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: null, newCredentialSecret: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_CREATE_REQUEST, { name: 'My Key', credentialType: 'API_KEY', expiresAt: null });
+      await flushPromises();
+      expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
+      expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
+    });
+
+    it('CREDENTIAL_ROTATE posts to /credentials/rotate/{id} and sets newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: null, newCredentialSecret: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_ROTATE, { credentialId: 'sc-1' });
+      await flushPromises();
+      expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
+    });
+
+    it('CREDENTIAL_REVOKE sends DELETE to /credentials/revoke/{id}', async () => {
+      let deleteCalled = false;
+      fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+        if (typeof url === 'string' && url.includes('/credentials/revoke/sc-1') && init?.method === 'DELETE') deleteCalled = true;
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
+      });
+      const el = makeEl({ loading: false, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_REVOKE, { credentialId: 'sc-1' });
+      await flushPromises();
+      expect(deleteCalled).toBe(true);
+    });
+
+    it('CREDENTIAL_PASTE_REQUEST posts to /credentials/paste and sets newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: null, newCredentialSecret: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_PASTE_REQUEST, { providerKey: 'github', name: 'GitHub PAT', credentialType: 'PAT', secret: 'ghp_abc123', expiresAt: null });
+      await flushPromises();
+      expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
+    });
+  });
+
   describe('refresh() — identity and static credentials', () => {
     const PROFILE = {
       actorId: 'actor-1',
