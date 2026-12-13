@@ -15,4 +15,5 @@ export const AuthTopics = {
   CREDENTIAL_ROTATE: 'credential.rotate',
   CREDENTIAL_REVOKE: 'credential.revoke',
   CREDENTIAL_CREATE_REQUEST: 'credential.create-request',
+  CREDENTIAL_PASTE_REQUEST: 'credential.paste-request',
 } as const;

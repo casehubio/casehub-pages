@@ -2,7 +2,7 @@ export { AuthTopics } from './topics.js';
 
 export type { UserStatus, UserProfile } from './types/user-profile.js';
 export type { StaticCredential } from './types/static-credential.js';
-export type { CredentialType, CredentialState, CredentialRecord, CreateCredentialRequest, CreatedCredentialDetail } from './types/credential-record.js';
+export type { CredentialType, CredentialState, CredentialRecord, CreateCredentialRequest, CreatedCredentialDetail, PasteCredentialRequest } from './types/credential-record.js';
 
 export type { ServiceConnectionStatus, ServiceConnection, ConsentRequest } from './types/connection.js';
 export type { AuthenticatorTransport, WebAuthnCredential } from './types/credential.js';
@@ -30,3 +30,5 @@ export { PagesConnectionManagement } from './pages/connection-management.js';
 export { PagesLoginPage } from './pages/login-page.js';
 export { PagesIdentityProfile } from './pages/identity-profile.js';
 export { PagesCredentialVault } from './pages/credential-vault.js';
+export { PagesCredentialPaste } from './pages/credential-paste.js';
+export type { CredentialProvider } from './pages/credential-paste.js';
