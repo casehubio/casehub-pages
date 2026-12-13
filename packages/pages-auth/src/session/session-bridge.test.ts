@@ -329,6 +329,69 @@ describe('SessionBridge', () => {
       vi.useRealTimers();
     });
 
+    describe('destroy() during retry sleep', () => {
+      it('stops the retry loop and does not make a further fetch', async () => {
+        vi.useFakeTimers();
+        bridge.destroy();
+        let fetchCallCount = 0;
+        vi.stubGlobal('fetch', vi.fn().mockImplementation(() => {
+          fetchCallCount++;
+          return Promise.reject(new TypeError('Failed to fetch'));
+        }));
+
+        const destroyBridge = new SessionBridge({
+          storageKey: 'destroy-sleep-loop',
+          baseUrl: '/api',
+          refreshThresholdSeconds: 60,
+          maxRefreshRetries: 2,
+          refreshRetryDelayMs: 100,
+        });
+
+        emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120), refreshToken: 'rt' });
+
+        await vi.advanceTimersByTimeAsync(60_000); // attempt 0 fires and fails; sleep(100ms) starts
+        destroyBridge.destroy();                   // destroy while sleep is pending
+        await vi.advanceTimersByTimeAsync(100);    // sleep resolves — loop must exit
+
+        // Before the fix: loop iterates again, making a second fetch call.
+        // After the fix: destroyed=true stops the while condition; only 1 call.
+        expect(fetchCallCount).toBe(1);
+
+        sessionStorage.removeItem('destroy-sleep-loop');
+        vi.useRealTimers();
+      });
+
+      it('does not dispatch pages-auth-expired when destroy() is called during retry sleep', async () => {
+        vi.useFakeTimers();
+        bridge.destroy();
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+
+        const destroyBridge = new SessionBridge({
+          storageKey: 'destroy-sleep-terminal',
+          baseUrl: '/api',
+          refreshThresholdSeconds: 60,
+          maxRefreshRetries: 1,
+          refreshRetryDelayMs: 100,
+        });
+
+        let expiredFired = false;
+        document.addEventListener('pages-auth-expired', () => { expiredFired = true; }, { once: true });
+
+        emitSessionCreated({ accessToken: 'jwt', expiresAt: futureIso(120), refreshToken: 'rt' });
+
+        await vi.advanceTimersByTimeAsync(60_000); // attempt 0 fails; sleep(100ms) starts
+        destroyBridge.destroy();                   // destroy while sleep is pending
+        await vi.advanceTimersByTimeAsync(100);    // sleep resolves — loop must exit without dispatch
+
+        // Before the fix: attempt 1 fires, all retries exhausted → dispatch.
+        // After the fix: destroyed=true stops the loop; no dispatch.
+        expect(expiredFired).toBe(false);
+
+        sessionStorage.removeItem('destroy-sleep-terminal');
+        vi.useRealTimers();
+      });
+    });
+
     it('dispatches pages-auth-expired when refresh fails', async () => {
       vi.useFakeTimers();
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));

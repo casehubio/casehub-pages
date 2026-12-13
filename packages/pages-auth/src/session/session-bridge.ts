@@ -34,6 +34,7 @@ export class SessionBridge {
   private readonly refreshRetryDelayMs: number;
   private readonly providerCache = new Map<string, ProviderToken>();
   private readonly providerFetchInFlight = new Set<string>();
+  private destroyed = false;
   private readonly pagesEventHandler: EventListener;
   private readonly authExpiredHandler: EventListener;
 
@@ -82,6 +83,7 @@ export class SessionBridge {
   }
 
   destroy(): void {
+    this.destroyed = true;
     if (typeof document !== 'undefined') {
       document.removeEventListener('pages-event', this.pagesEventHandler);
       document.removeEventListener('pages-auth-expired', this.authExpiredHandler);
@@ -164,7 +166,7 @@ export class SessionBridge {
 
   private async attemptRefresh(refreshToken: string): Promise<void> {
     let attempt = 0;
-    while (true) {
+    while (!this.destroyed) {
       try {
         const res = await fetch(`${this.baseUrl}/sessions/refresh`, {
           method: 'POST',
@@ -178,14 +180,16 @@ export class SessionBridge {
         this.scheduleRefresh(session);
         return;
       } catch (err) {
-        if (attempt < this.maxRefreshRetries && this.isRefreshRetryable(err)) {
+        if (!this.destroyed && attempt < this.maxRefreshRetries && this.isRefreshRetryable(err)) {
           await this.sleep(this.refreshRetryDelayMs * Math.pow(2, attempt));
           attempt++;
           continue;
         }
-        this.clearSession();
-        if (typeof document !== 'undefined') {
-          document.dispatchEvent(new CustomEvent('pages-auth-expired'));
+        if (!this.destroyed) {
+          this.clearSession();
+          if (typeof document !== 'undefined') {
+            document.dispatchEvent(new CustomEvent('pages-auth-expired'));
+          }
         }
         return;
       }
