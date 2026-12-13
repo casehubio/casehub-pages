@@ -78,29 +78,27 @@ pages:
     site.dispose();
   });
 
-  it('blocks navigation to gated page when no session', async () => {
-    const yaml = `
-pages:
-  - name: home
-    components:
-      - html: "<p>Home</p>"
-  - name: login
-    components:
-      - html: "<p>Login</p>"
-  - name: private
-    auth:
-      required: true
-      loginPage: /login
-    components:
-      - html: "<p>Private</p>"
-`;
-    const site = await loadSite(target, yaml, {
-      auth: { baseUrl: '/api' },
-    });
+  it('blocks navigation to gated page and redirects to login when no session', async () => {
+    const root: Component = {
+      type: 'page',
+      props: { name: 'App' },
+      slots: { default: [{
+        type: 'tabs',
+        id: 'main-nav',
+        slots: {
+          login: [{ type: 'title', props: { text: 'Login' } }],
+          private: [{
+            type: 'page',
+            props: { name: 'private', auth: { required: true, loginPage: 'login' } },
+            slots: { default: [{ type: 'title', props: { text: 'Private' } }] },
+          }],
+        },
+      }] },
+    };
+    const site = await loadSite(target, root, { auth: { baseUrl: '/api' } });
     site.navigate('/private');
     await new Promise(r => setTimeout(r, 0));
-    // Gate fires — navigation to 'private' is blocked (currentPage never becomes 'private')
-    expect(site.state.currentPage).not.toBe('private');
+    expect(site.state.currentPage).toBe('login');
     site.dispose();
   });
 
