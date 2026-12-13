@@ -73,6 +73,8 @@ export class PagesCredentialRow extends LitElement {
   private updateAriaLabel(): void {
     if (this.credential) {
       this.setAttribute('aria-label', `${TYPE_LABELS[this.credential.credentialType]}: ${this.credential.name}`);
+    } else {
+      this.removeAttribute('aria-label');
     }
   }
 
@@ -97,8 +99,8 @@ export class PagesCredentialRow extends LitElement {
       ${isGrace && c.graceExpiresAt
         ? html`<span class="grace-note">Grace until ${formatDate(c.graceExpiresAt)}</span>`
         : nothing}
-      ${isActive ? html`<button class="rotate-btn" ?disabled=${this.loading} @click=${this.handleRotate}>Rotate</button>` : nothing}
-      ${(isActive || isGrace) ? html`<button class="revoke-btn" ?disabled=${this.loading} @click=${this.handleRevoke}>Revoke</button>` : nothing}
+      ${isActive ? html`<button class="rotate-btn" ?disabled=${this.loading} aria-label="Rotate ${c.name}" @click=${this.handleRotate}>Rotate</button>` : nothing}
+      ${(isActive || isGrace) ? html`<button class="revoke-btn" ?disabled=${this.loading} aria-label="Revoke ${c.name}" @click=${this.handleRevoke}>Revoke</button>` : nothing}
       ${this.error ? html`<span class="error" role="alert">${this.error}</span>` : nothing}
     `;
   }

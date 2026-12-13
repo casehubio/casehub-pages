@@ -128,7 +128,7 @@ export class PagesCredentialVault extends LitElement {
           <div class="list" role="list" aria-label="Credentials">
             ${this.credentials.map(c => html`<pages-credential-row .credential=${c}></pages-credential-row>`)}
           </div>`
-        : html`<div class="empty">No credentials yet.</div>`}
+        : !this.loading ? html`<div class="empty">No credentials yet.</div>` : nothing}
     `;
   }
 
@@ -136,21 +136,21 @@ export class PagesCredentialVault extends LitElement {
     return html`
       <div class="create-form">
         <div class="form-row">
-          <label class="form-label">Name</label>
-          <input class="name-input" type="text" placeholder="e.g. CI Pipeline Key"
+          <label class="form-label" for="cv-name-input">Name</label>
+          <input id="cv-name-input" class="name-input" type="text" placeholder="e.g. CI Pipeline Key"
             .value=${this._newName} @input=${this.onNameInput} />
         </div>
         <div class="form-row">
-          <label class="form-label">Type</label>
-          <select class="type-select" @change=${this.onTypeChange}>
+          <label class="form-label" for="cv-type-select">Type</label>
+          <select id="cv-type-select" class="type-select" @change=${this.onTypeChange}>
             <option value="API_KEY">API_KEY</option>
             <option value="BOT_TOKEN">BOT_TOKEN</option>
             <option value="PAT">PAT</option>
           </select>
         </div>
         <div class="form-row">
-          <label class="form-label">Expires</label>
-          <input class="expiry-input" type="date"
+          <label class="form-label" for="cv-expiry-input">Expires</label>
+          <input id="cv-expiry-input" class="expiry-input" type="date"
             .value=${this._newExpiry} @input=${this.onExpiryInput} />
         </div>
         <div class="form-actions">

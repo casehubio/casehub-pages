@@ -67,6 +67,12 @@ describe('pages-credential-vault', () => {
     expect(el.shadowRoot!.querySelector('[aria-busy="true"]')).not.toBeNull();
   });
 
+  it('does not show empty state while loading', async () => {
+    el.loading = true;
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).not.toContain('No credentials');
+  });
+
   it('shows error with role="alert" when error is set', async () => {
     el.error = 'Failed to load credentials';
     await el.updateComplete;
@@ -144,7 +150,7 @@ describe('pages-credential-vault', () => {
     expect(el.shadowRoot!.querySelector('.copy-secret-btn')).not.toBeNull();
   });
 
-  it('secret panel has dismiss button that clears panel via pages-event', async () => {
+  it('dismiss button hides secret panel without emitting an event', async () => {
     const handler = vi.fn();
     el.addEventListener('pages-event', handler);
     el.createdSecret = { credential: ACTIVE_KEY, secret: 'sk-secret' };

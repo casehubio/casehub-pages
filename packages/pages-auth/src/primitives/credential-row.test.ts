@@ -154,4 +154,21 @@ describe('pages-credential-row', () => {
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('.name')).toBeNull();
   });
+
+  it('removes aria-label when credential is set to null', async () => {
+    expect(el.getAttribute('aria-label')).toBeTruthy();
+    el.credential = null;
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBeNull();
+  });
+
+  it('Rotate button has contextual aria-label', () => {
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>('.rotate-btn')!;
+    expect(btn.getAttribute('aria-label')).toContain('CI Pipeline Key');
+  });
+
+  it('Revoke button has contextual aria-label', () => {
+    const btn = el.shadowRoot!.querySelector<HTMLButtonElement>('.revoke-btn')!;
+    expect(btn.getAttribute('aria-label')).toContain('CI Pipeline Key');
+  });
 });
