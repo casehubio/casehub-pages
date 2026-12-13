@@ -50,12 +50,12 @@
 
 ## D5: Deprecate `providerTokens` in DataProviderConfig.serverQuery
 
-**Choice:** Mark `providerTokens` deprecated; remove from `ServerQueryClient`; file tracking issue
+**Choice:** Add `@deprecated` annotation to `providerTokens` in the type; keep forwarding logic until platform server-query enhancement lands; file tracking issue
 **Alternatives:**
-- Keep and populate from SessionBridge — extends the wrong-layering pattern
-- Remove immediately without deprecation — breaks any consumer already using it
-**Rationale:** With D1, the backend resolves credentials itself. The `X-Provider-Token-*` forwarding mechanism becomes dead weight. Deprecate rather than remove immediately to allow consumers to adapt.
-**Trade-offs:** Requires a follow-up removal pass. Leaves a confusing field in the type until cleaned up.
+- Remove from `ServerQueryClient` immediately — breaks consumers if platform enhancement is delayed
+- Keep without deprecation — leaves the wrong-layering pattern undocumented
+**Rationale:** D1 depends on a platform enhancement pages doesn't control. Removing the forwarding logic before that lands leaves a capability gap. Deprecate annotation flags the direction without eliminating the fallback.
+**Trade-offs:** Leaves a deprecated field in the type longer than ideal. Removal blocked on platform issue close.
 **Sources:** `packages/pages-data/src/dataset/external/types.ts:142-146` — serverQuery.providerTokens; `packages/pages-data/src/dataset/external/providers/server-query.ts:36-53`
 **Exploration:** quick
 **Status:** captured

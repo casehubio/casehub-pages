@@ -42,14 +42,22 @@ provider tokens as `X-Provider-Token-{Provider}` headers. This is wrong layering
 credentials from vault → backend → frontend → backend. The backend never needed the frontend's
 help; it had the vault all along.
 
+**Assumption:** The platform data source registry links each registered data source to its
+provider (e.g., "GitHub Issues" data source → `github` provider). The server-query endpoint
+knows which registered data source a query targets and can look up the provider association.
+If this registry linkage doesn't exist, the backend cannot resolve credentials without a
+provider hint — in which case D2's `provider` YAML field would need to extend to server-query
+datasets as well.
+
 **Action:** File a platform issue for the server-query endpoint to call the resolve endpoint
 internally when routing a query to an external provider. This requires no pages changes and
 gives the best agent UX: credential stored once in vault → server queries just work, zero YAML
 annotation needed.
 
-**`providerTokens` in `DataProviderConfig.serverQuery`:** Mark deprecated. The mechanism is
-unnecessary once the backend resolves credentials itself. Remove in a follow-up pass after
-consumers adapt.
+**`providerTokens` in `DataProviderConfig.serverQuery`:** Add `@deprecated` annotation only.
+Do NOT remove the forwarding logic until the platform server-query enhancement is verified
+landed. The deprecation gates on that platform issue closing — removing prematurely would
+leave a capability gap with no fallback if the platform enhancement is delayed.
 
 ---
 
