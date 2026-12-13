@@ -64,6 +64,26 @@ describe('pages-credential-paste', () => {
     expect(el.shadowRoot!.querySelector('.provider-input')).not.toBeNull();
   });
 
+  it('back button clears name field when returning to select', async () => {
+    el.providers = PROVIDERS;
+    await el.updateComplete;
+
+    const sel = el.shadowRoot!.querySelector<HTMLSelectElement>('.provider-select')!;
+    sel.value = '__other__';
+    sel.dispatchEvent(new Event('change'));
+    await el.updateComplete;
+
+    const nameInput = el.shadowRoot!.querySelector<HTMLInputElement>('.name-input')!;
+    nameInput.value = 'Custom Name';
+    nameInput.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.back-btn')!.click();
+    await el.updateComplete;
+
+    expect(el.shadowRoot!.querySelector<HTMLInputElement>('.name-input')!.value).toBe('');
+  });
+
   it('back button returns to select after Other is chosen', async () => {
     el.providers = PROVIDERS;
     await el.updateComplete;

@@ -165,6 +165,10 @@ export class PagesCredentialPaste extends LitElement {
   private _backToSelect(): void {
     this._providerCustom = false;
     this._providerKey = '';
+    this._name = '';
+    this.updateComplete.then(() =>
+      this.shadowRoot?.querySelector<HTMLSelectElement>('.provider-select')?.focus()
+    );
   }
 
   private _onTypeChange(e: Event): void {
