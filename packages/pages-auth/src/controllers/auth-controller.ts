@@ -2,6 +2,8 @@ import { emitPagesEvent, type PagesEventDetail } from '@casehubio/pages-data';
 import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
 import type { ProviderConfig } from '../types/provider.js';
+import type { UserProfile } from '../types/user-profile.js';
+import type { CredentialRecord, CreateCredentialRequest, CreatedCredentialDetail, PasteCredentialRequest } from '../types/credential-record.js';
 import { AuthTopics } from '../topics.js';
 import { OAuthFlowController } from './oauth-flow-controller.js';
 
@@ -31,6 +33,10 @@ interface ListConnectionsResponse {
 
 interface ListCredentialsResponse {
   credentials: WebAuthnCredential[];
+}
+
+interface ListStaticCredentialsResponse {
+  credentials: CredentialRecord[];
 }
 
 interface CreationOptionsJSON {
@@ -174,20 +180,24 @@ export class AuthController {
 
   private async refresh(target?: Element): Promise<void> {
     const targets = target ? [target] : [...this.attached];
-    const [providers, connections, credentials] = await Promise.allSettled([
+    const [providers, connections, credentials, identity, staticCreds] = await Promise.allSettled([
       this.fetchJson<ListProvidersResponse>('/connections/list-providers'),
       this.fetchJson<ListConnectionsResponse>('/connections/list-connections'),
       this.fetchJson<ListCredentialsResponse>('/webauthn/credentials'),
+      this.fetchJson<UserProfile>('/identity/me'),
+      this.fetchJson<ListStaticCredentialsResponse>('/credentials/list'),
     ]);
 
     for (const el of targets) {
       if (providers.status === 'fulfilled') setProp(el, 'providers', providers.value.providers);
       if (connections.status === 'fulfilled') setProp(el, 'connections', connections.value.connections);
       if (credentials.status === 'fulfilled') setProp(el, 'credentials', credentials.value.credentials);
+      if (identity.status === 'fulfilled') setProp(el, 'profile', identity.value);
+      if (staticCreds.status === 'fulfilled') setProp(el, 'staticCredentials', staticCreds.value.credentials);
     }
 
-    // All three failing signals backend unreachable — surface to callers so attach() can show an error.
-    // Partial failures (pending platform endpoints) are expected during rollout and are not surfaced.
+    // All core three failing signals backend unreachable — surface to callers.
+    // Partial failures (identity/static creds endpoints) are silent.
     if ([providers, connections, credentials].every(r => r.status === 'rejected')) {
       const reason = (providers as PromiseRejectedResult).reason;
       throw reason instanceof Error ? reason : new Error('Failed to load auth data');
@@ -212,6 +222,18 @@ export class AuthController {
         return this.handlePasskeyAuthenticated(payload as { credential: Credential | null }, el);
       case AuthTopics.PASSKEY_REVOKE:
         return this.handlePasskeyRevoke(payload as { credentialId: string }, el);
+      case AuthTopics.CREDENTIAL_CREATE_REQUEST:
+        return this.handleCredentialCreate(payload as CreateCredentialRequest, el);
+      case AuthTopics.CREDENTIAL_ROTATE:
+        return this.handleCredentialRotate(payload as { credentialId: string }, el);
+      case AuthTopics.CREDENTIAL_REVOKE:
+        return this.handleCredentialRevoke(payload as { credentialId: string }, el);
+      case AuthTopics.CREDENTIAL_PASTE_REQUEST:
+        return this.handleCredentialPaste(payload as PasteCredentialRequest, el);
+      case AuthTopics.CREDENTIAL_SECRET_DISMISSED:
+        setProp(el, 'newCredential', null);
+        setProp(el, 'newCredentialSecret', null);
+        return;
     }
   }
 
@@ -305,27 +327,55 @@ export class AuthController {
     });
   }
 
+  private async handleCredentialCreate(payload: CreateCredentialRequest, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { credential, secret } = await this.postJson<CreatedCredentialDetail>('/credentials/create', payload);
+      setProp(el, 'newCredential', credential);
+      setProp(el, 'newCredentialSecret', secret);
+      await this.refresh();
+    });
+  }
+
+  private async handleCredentialRotate(payload: { credentialId: string }, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { credential, secret } = await this.postJson<CreatedCredentialDetail>(
+        `/credentials/rotate/${encodeURIComponent(payload.credentialId)}`,
+        {},
+      );
+      setProp(el, 'newCredential', credential);
+      setProp(el, 'newCredentialSecret', secret);
+      await this.refresh();
+    });
+  }
+
+  private async handleCredentialRevoke(payload: { credentialId: string }, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      await this.deleteJson(`/credentials/revoke/${encodeURIComponent(payload.credentialId)}`);
+      await this.refresh();
+    });
+  }
+
+  private async handleCredentialPaste(payload: PasteCredentialRequest, el: Element): Promise<void> {
+    await this.withLoading(el, async () => {
+      const { credential, secret } = await this.postJson<CreatedCredentialDetail>('/credentials/paste', payload);
+      setProp(el, 'newCredential', credential);
+      setProp(el, 'newCredentialSecret', secret);
+      await this.refresh();
+    });
+  }
+
   private async completeOAuth(
     provider: string,
     code: string,
     state: string,
     el: Element,
   ): Promise<void> {
-    try {
-      const session = await this.postJson<AuthSessionCreatedDetail>('/social-auth/callback', {
-        provider,
-        code,
-        state,
-      });
-      emitPagesEvent(el, 'auth.session-created', session);
-    } catch (err) {
-      // Only fall back when the endpoint doesn't exist yet (platform#1096 pending).
-      // 4xx means "not implemented / not found"; 5xx and network errors are real failures
-      // that should surface to the user via withLoading's error handler.
-      const is4xx = err instanceof Error && /HTTP 4\d\d/.test(err.message);
-      if (!is4xx) throw err;
-      emitPagesEvent(el, AuthTopics.OAUTH_COMPLETE, { provider, code, state });
-    }
+    const session = await this.postJson<AuthSessionCreatedDetail>('/social-auth/callback', {
+      provider,
+      code,
+      state,
+    });
+    emitPagesEvent(el, 'auth.session-created', session);
   }
 
   private async withLoading(el: Element, fn: () => Promise<void>): Promise<void> {

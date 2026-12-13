@@ -133,7 +133,7 @@ describe('AuthController', () => {
       await flushPromises();
 
       // Initial refresh called once (second attach ignored)
-      expect(fetchMock).toHaveBeenCalledTimes(3); // 3 parallel fetches
+      expect(fetchMock).toHaveBeenCalledTimes(5); // 5 parallel fetches (providers, connections, webauthn, identity, staticCreds)
     });
 
     it('detach() stops event processing', async () => {
@@ -262,7 +262,7 @@ describe('AuthController', () => {
       expect(prop(el, 'loading')).toBe(false);
     });
 
-    it('completeOAuth: 404 from callback falls back to OAUTH_COMPLETE (platform pending)', async () => {
+    it('completeOAuth: 4xx from callback surfaces as error (platform#1096 closed)', async () => {
       const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
       vi.stubGlobal('open', vi.fn().mockReturnValue(fakePopup));
 
@@ -297,8 +297,9 @@ describe('AuthController', () => {
       }));
       await flushPromises();
 
-      expect(oauthCompleteEvent).not.toBeNull();
-      expect(prop(el, 'error')).toBeNull();
+      // 4xx now surfaces as error — no silent fallback
+      expect(prop(el, 'error')).toMatch(/HTTP 404/);
+      expect(oauthCompleteEvent).toBeNull();
     });
 
     it('handles CONNECT error: sets error on element', async () => {
@@ -571,6 +572,170 @@ describe('AuthController', () => {
 
       expect(controller['attached'].size).toBe(0);
       expect(controller['listeners'].size).toBe(0);
+    });
+  });
+
+  describe('static credential CRUD topics', () => {
+    const CREATED_DETAIL = {
+      credential: {
+        credentialId: 'sc-new', name: 'My Key', prefix: 'mk_',
+        credentialType: 'API_KEY', credentialState: 'ACTIVE',
+        createdAt: '2026-12-13T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null,
+      },
+      secret: 'mk_supersecret1234',
+    };
+
+    beforeEach(() => {
+      fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+        if (typeof url === 'string' && url.includes('/credentials/create') && init?.method === 'POST') {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(CREATED_DETAIL) });
+        }
+        if (typeof url === 'string' && url.includes('/credentials/rotate/sc-1') && init?.method === 'POST') {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(CREATED_DETAIL) });
+        }
+        if (typeof url === 'string' && url.includes('/credentials/paste') && init?.method === 'POST') {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(CREATED_DETAIL) });
+        }
+        if (typeof url === 'string' && url.includes('/credentials/list')) {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ credentials: [] }) });
+        }
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
+      });
+    });
+
+    it('CREDENTIAL_CREATE_REQUEST posts to /credentials/create and sets newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: null, newCredentialSecret: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_CREATE_REQUEST, { name: 'My Key', credentialType: 'API_KEY', expiresAt: null });
+      await flushPromises();
+      expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
+      expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
+    });
+
+    it('CREDENTIAL_ROTATE posts to /credentials/rotate/{id} and sets newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: null, newCredentialSecret: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_ROTATE, { credentialId: 'sc-1' });
+      await flushPromises();
+      expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
+      expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
+    });
+
+    it('CREDENTIAL_REVOKE sends DELETE to /credentials/revoke/{id} and refreshes', async () => {
+      let deleteCalled = false;
+      let listCallCount = 0;
+      fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+        if (typeof url === 'string' && url.includes('/credentials/revoke/sc-1') && init?.method === 'DELETE') deleteCalled = true;
+        if (typeof url === 'string' && url.includes('/credentials/list')) listCallCount++;
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ credentials: [] }) });
+      });
+      const el = makeEl({ loading: false, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      const listCallsAfterAttach = listCallCount;
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_REVOKE, { credentialId: 'sc-1' });
+      await flushPromises();
+      expect(deleteCalled).toBe(true);
+      expect(listCallCount).toBeGreaterThan(listCallsAfterAttach); // refresh() fired after revoke
+    });
+
+    it('CREDENTIAL_PASTE_REQUEST posts to /credentials/paste and sets newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: null, newCredentialSecret: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_PASTE_REQUEST, { providerKey: 'github', name: 'GitHub PAT', credentialType: 'PAT', secret: 'ghp_abc123', expiresAt: null });
+      await flushPromises();
+      expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
+      expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
+    });
+
+    it('CREDENTIAL_SECRET_DISMISSED clears newCredential and newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: CREATED_DETAIL.credential, newCredentialSecret: 'mk_supersecret1234', staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_SECRET_DISMISSED, { credentialId: CREATED_DETAIL.credential.credentialId });
+      await flushPromises();
+      expect(prop(el, 'newCredential')).toBeNull();
+      expect(prop(el, 'newCredentialSecret')).toBeNull();
+    });
+  });
+
+  describe('refresh() — identity and static credentials', () => {
+    const PROFILE = {
+      actorId: 'actor-1',
+      displayName: 'Alice',
+      email: 'alice@example.com',
+      groups: [],
+      tenancyId: 'tenant-1',
+      authMethod: 'PASSWORD',
+      userStatus: 'ACTIVE',
+      connectedProviders: [],
+      passkeyCount: 0,
+      staticCredentialCount: 0,
+    };
+
+    const STATIC_CREDS = {
+      credentials: [
+        {
+          credentialId: 'sc-1',
+          name: 'My API Key',
+          prefix: 'mak_',
+          credentialType: 'API_KEY',
+          credentialState: 'ACTIVE',
+          createdAt: '2026-01-01T00:00:00Z',
+          lastUsedAt: null,
+          expiresAt: null,
+          graceExpiresAt: null,
+        },
+      ],
+    };
+
+    it('populates profile after attach', async () => {
+      mockFetchRoutes(fetchMock, {
+        'list-providers': PROVIDERS,
+        'list-connections': CONNECTIONS,
+        '/webauthn/credentials': NO_CREDENTIALS,
+        '/identity/me': PROFILE,
+        '/credentials/list': STATIC_CREDS,
+      });
+      const el = makeEl({ profile: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+
+      expect(prop(el, 'profile')).toEqual(PROFILE);
+    });
+
+    it('populates staticCredentials after attach', async () => {
+      mockFetchRoutes(fetchMock, {
+        'list-providers': PROVIDERS,
+        'list-connections': CONNECTIONS,
+        '/webauthn/credentials': NO_CREDENTIALS,
+        '/identity/me': PROFILE,
+        '/credentials/list': STATIC_CREDS,
+      });
+      const el = makeEl({ profile: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+
+      expect(prop(el, 'staticCredentials')).toEqual(STATIC_CREDS.credentials);
+    });
+
+    it('does not throw when identity or staticCredentials endpoint returns 404', async () => {
+      mockFetchRoutes(fetchMock, {
+        'list-providers': PROVIDERS,
+        'list-connections': CONNECTIONS,
+        '/webauthn/credentials': NO_CREDENTIALS,
+        // identity/me and credentials/list return 404 (not in routes)
+      });
+      const el = makeEl({ profile: null, staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+
+      // No throw — partial failure is silent; element properties unchanged from defaults
+      expect(prop(el, 'profile')).toBeNull();
+      expect(prop(el, 'staticCredentials')).toEqual([]);
     });
   });
 });
