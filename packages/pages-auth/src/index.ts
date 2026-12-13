@@ -2,6 +2,7 @@ export { AuthTopics } from './topics.js';
 
 export type { UserStatus, UserProfile } from './types/user-profile.js';
 export type { StaticCredential } from './types/static-credential.js';
+export type { CredentialType, CredentialState, CredentialRecord, CreateCredentialRequest, CreatedCredentialDetail } from './types/credential-record.js';
 
 export type { ServiceConnectionStatus, ServiceConnection, ConsentRequest } from './types/connection.js';
 export type { AuthenticatorTransport, WebAuthnCredential } from './types/credential.js';
@@ -22,8 +23,10 @@ export { PagesPasskeyRow } from './primitives/passkey-row.js';
 export { PagesPasskeyRegister } from './primitives/passkey-register-button.js';
 export { PagesPasskeyAuthenticate } from './primitives/passkey-authenticate-button.js';
 export { PagesStaticCredentialRow } from './primitives/static-credential-row.js';
+export { PagesCredentialRow } from './primitives/credential-row.js';
 export { PagesIdentityBadge } from './primitives/identity-badge.js';
 
 export { PagesConnectionManagement } from './pages/connection-management.js';
 export { PagesLoginPage } from './pages/login-page.js';
 export { PagesIdentityProfile } from './pages/identity-profile.js';
+export { PagesCredentialVault } from './pages/credential-vault.js';

@@ -1,0 +1,117 @@
+import { LitElement, html, css, nothing } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { emitPagesEvent } from '@casehubio/pages-data';
+import type { CredentialRecord, CredentialType, CredentialState } from '../types/credential-record.js';
+import { AuthTopics } from '../topics.js';
+
+const TYPE_LABELS: Record<CredentialType, string> = {
+  API_KEY: 'API_KEY',
+  BOT_TOKEN: 'BOT_TOKEN',
+  PAT: 'PAT',
+};
+
+const STATE_STYLES: Record<CredentialState, { bg: string; fg: string }> = {
+  ACTIVE: { bg: 'var(--pages-success-3, rgba(40,167,69,0.15))', fg: 'var(--pages-success-11, #155724)' },
+  GRACE_PERIOD: { bg: 'var(--pages-warning-3, rgba(255,193,7,0.15))', fg: 'var(--pages-warning-11, #856404)' },
+  REVOKED: { bg: 'var(--pages-danger-3, rgba(198,40,40,0.1))', fg: 'var(--pages-danger-11, #c62828)' },
+};
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString();
+}
+
+@customElement('pages-credential-row')
+export class PagesCredentialRow extends LitElement {
+  @property({ attribute: false }) credential: CredentialRecord | null = null;
+  @property({ type: Boolean }) loading = false;
+  @property() error: string | null = null;
+
+  static override styles = css`
+    :host {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      font-family: var(--pages-font-family, system-ui); font-size: 0.875rem;
+      border-bottom: 1px solid var(--pages-neutral-4, rgba(0,0,0,0.1));
+    }
+    .name { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prefix, .date { color: var(--pages-neutral-9, #888); font-size: 0.8rem; white-space: nowrap; }
+    .badge {
+      display: inline-block; padding: 0.125rem 0.4rem;
+      border-radius: var(--pages-radius-1, 4px); font-size: 0.72rem; font-weight: 600;
+      white-space: nowrap; letter-spacing: 0.02em;
+    }
+    .grace-note { color: var(--pages-warning-11, #856404); font-size: 0.75rem; white-space: nowrap; }
+    .rotate-btn, .revoke-btn {
+      background: none; border-radius: var(--pages-radius-1, 4px);
+      padding: 0.25rem 0.5rem; cursor: pointer; font-size: 0.8rem;
+      font-family: inherit; white-space: nowrap;
+    }
+    .rotate-btn {
+      border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
+      color: var(--pages-neutral-11, inherit);
+    }
+    .rotate-btn:hover:not(:disabled) { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
+    .revoke-btn {
+      border: 1px solid var(--pages-danger-7, #e57373);
+      color: var(--pages-danger-11, #c62828);
+    }
+    .revoke-btn:hover:not(:disabled) { background: var(--pages-danger-3, rgba(198,40,40,0.1)); }
+    .rotate-btn:disabled, .revoke-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .error { color: var(--pages-danger-11, #c62828); font-size: 0.75rem; }
+  `;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.setAttribute('role', 'listitem');
+    this.updateAriaLabel();
+  }
+
+  override updated(): void {
+    this.updateAriaLabel();
+  }
+
+  private updateAriaLabel(): void {
+    if (this.credential) {
+      this.setAttribute('aria-label', `${TYPE_LABELS[this.credential.credentialType]}: ${this.credential.name}`);
+    }
+  }
+
+  override render() {
+    if (!this.credential) return nothing;
+    const c = this.credential;
+    const stateStyle = STATE_STYLES[c.credentialState];
+    const isActive = c.credentialState === 'ACTIVE';
+    const isGrace = c.credentialState === 'GRACE_PERIOD';
+
+    return html`
+      <span class="name">${c.name}</span>
+      <span class="prefix">${c.prefix}</span>
+      <span class="badge" style="background:var(--pages-neutral-3,rgba(0,0,0,0.05));color:var(--pages-neutral-11,inherit)">
+        ${TYPE_LABELS[c.credentialType]}
+      </span>
+      <span class="badge" style="background:${stateStyle.bg};color:${stateStyle.fg}">
+        ${c.credentialState}
+      </span>
+      <span class="date">${formatDate(c.createdAt)}</span>
+      ${c.expiresAt ? html`<span class="date">Exp ${formatDate(c.expiresAt)}</span>` : nothing}
+      ${isGrace && c.graceExpiresAt
+        ? html`<span class="grace-note">Grace until ${formatDate(c.graceExpiresAt)}</span>`
+        : nothing}
+      ${isActive ? html`<button class="rotate-btn" ?disabled=${this.loading} @click=${this.handleRotate}>Rotate</button>` : nothing}
+      ${(isActive || isGrace) ? html`<button class="revoke-btn" ?disabled=${this.loading} @click=${this.handleRevoke}>Revoke</button>` : nothing}
+      ${this.error ? html`<span class="error" role="alert">${this.error}</span>` : nothing}
+    `;
+  }
+
+  private handleRotate(): void {
+    if (this.credential) {
+      emitPagesEvent(this, AuthTopics.CREDENTIAL_ROTATE, { credentialId: this.credential.credentialId });
+    }
+  }
+
+  private handleRevoke(): void {
+    if (this.credential) {
+      emitPagesEvent(this, AuthTopics.CREDENTIAL_REVOKE, { credentialId: this.credential.credentialId });
+    }
+  }
+}

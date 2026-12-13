@@ -1,0 +1,157 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { CredentialRecord } from '../types/credential-record.js';
+import './credential-row.js';
+
+type RowEl = HTMLElement & {
+  credential: CredentialRecord | null;
+  loading: boolean;
+  error: string | null;
+  updateComplete: Promise<boolean>;
+};
+
+const ACTIVE_KEY: CredentialRecord = {
+  credentialId: 'cred-1',
+  name: 'CI Pipeline Key',
+  prefix: 'ak-abc...',
+  credentialType: 'API_KEY',
+  credentialState: 'ACTIVE',
+  createdAt: '2026-01-01T00:00:00Z',
+  lastUsedAt: '2026-11-01T00:00:00Z',
+  expiresAt: null,
+  graceExpiresAt: null,
+};
+
+const GRACE_BOT: CredentialRecord = {
+  ...ACTIVE_KEY,
+  credentialId: 'cred-2',
+  name: 'Bot Token',
+  prefix: 'bt-xyz...',
+  credentialType: 'BOT_TOKEN',
+  credentialState: 'GRACE_PERIOD',
+  graceExpiresAt: '2026-12-20T00:00:00Z',
+};
+
+const REVOKED_PAT: CredentialRecord = {
+  ...ACTIVE_KEY,
+  credentialId: 'cred-3',
+  name: 'Personal Token',
+  prefix: 'pt-def...',
+  credentialType: 'PAT',
+  credentialState: 'REVOKED',
+  graceExpiresAt: null,
+};
+
+describe('pages-credential-row', () => {
+  let el: RowEl;
+
+  beforeEach(async () => {
+    el = document.createElement('pages-credential-row') as RowEl;
+    el.credential = ACTIVE_KEY;
+    document.body.appendChild(el);
+    await el.updateComplete;
+  });
+
+  afterEach(() => { el.remove(); });
+
+  it('has role="listitem" and aria-label with credential name', () => {
+    expect(el.getAttribute('role')).toBe('listitem');
+    expect(el.getAttribute('aria-label')).toContain('CI Pipeline Key');
+  });
+
+  it('renders name and prefix', () => {
+    const text = el.shadowRoot!.textContent!;
+    expect(text).toContain('CI Pipeline Key');
+    expect(text).toContain('ak-abc...');
+  });
+
+  it('renders type badge for API_KEY', () => {
+    const text = el.shadowRoot!.textContent!;
+    expect(text).toContain('API_KEY');
+  });
+
+  it('renders ACTIVE state badge', () => {
+    const text = el.shadowRoot!.textContent!;
+    expect(text).toContain('ACTIVE');
+  });
+
+  it('renders type badge for BOT_TOKEN', async () => {
+    el.credential = GRACE_BOT;
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).toContain('BOT_TOKEN');
+  });
+
+  it('renders GRACE_PERIOD state badge and grace expiry', async () => {
+    el.credential = GRACE_BOT;
+    await el.updateComplete;
+    const text = el.shadowRoot!.textContent!;
+    expect(text).toContain('GRACE_PERIOD');
+    expect(text).toContain('2026');
+  });
+
+  it('renders PAT type badge and REVOKED state badge', async () => {
+    el.credential = REVOKED_PAT;
+    await el.updateComplete;
+    const text = el.shadowRoot!.textContent!;
+    expect(text).toContain('PAT');
+    expect(text).toContain('REVOKED');
+  });
+
+  it('shows Rotate and Revoke buttons for ACTIVE credentials', () => {
+    expect(el.shadowRoot!.querySelector('.rotate-btn')).not.toBeNull();
+    expect(el.shadowRoot!.querySelector('.revoke-btn')).not.toBeNull();
+  });
+
+  it('hides Rotate button for GRACE_PERIOD credentials', async () => {
+    el.credential = GRACE_BOT;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.rotate-btn')).toBeNull();
+    expect(el.shadowRoot!.querySelector('.revoke-btn')).not.toBeNull();
+  });
+
+  it('hides both action buttons for REVOKED credentials', async () => {
+    el.credential = REVOKED_PAT;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.rotate-btn')).toBeNull();
+    expect(el.shadowRoot!.querySelector('.revoke-btn')).toBeNull();
+  });
+
+  it('emits credential.rotate on Rotate click', () => {
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.rotate-btn')!.click();
+    expect(handler).toHaveBeenCalledOnce();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.rotate');
+    expect(detail.payload.credentialId).toBe('cred-1');
+  });
+
+  it('emits credential.revoke on Revoke click', () => {
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.revoke-btn')!.click();
+    expect(handler).toHaveBeenCalledOnce();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.revoke');
+    expect(detail.payload.credentialId).toBe('cred-1');
+  });
+
+  it('disables buttons when loading', async () => {
+    el.loading = true;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.rotate-btn')!.disabled).toBe(true);
+    expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.revoke-btn')!.disabled).toBe(true);
+  });
+
+  it('shows error with role="alert" when error is set', async () => {
+    el.error = 'Rotate failed';
+    await el.updateComplete;
+    const alert = el.shadowRoot!.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Rotate failed');
+  });
+
+  it('renders nothing when credential is null', async () => {
+    el.credential = null;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.name')).toBeNull();
+  });
+});
