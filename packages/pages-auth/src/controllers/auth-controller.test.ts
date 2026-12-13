@@ -650,6 +650,16 @@ describe('AuthController', () => {
       expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
       expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
     });
+
+    it('CREDENTIAL_SECRET_DISMISSED clears newCredential and newCredentialSecret', async () => {
+      const el = makeEl({ loading: false, error: null, newCredential: CREATED_DETAIL.credential, newCredentialSecret: 'mk_supersecret1234', staticCredentials: [] });
+      controller.attach(el);
+      await flushPromises();
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_SECRET_DISMISSED, { credentialId: CREATED_DETAIL.credential.credentialId });
+      await flushPromises();
+      expect(prop(el, 'newCredential')).toBeNull();
+      expect(prop(el, 'newCredentialSecret')).toBeNull();
+    });
   });
 
   describe('refresh() — identity and static credentials', () => {

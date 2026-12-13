@@ -230,6 +230,10 @@ export class AuthController {
         return this.handleCredentialRevoke(payload as { credentialId: string }, el);
       case AuthTopics.CREDENTIAL_PASTE_REQUEST:
         return this.handleCredentialPaste(payload as PasteCredentialRequest, el);
+      case AuthTopics.CREDENTIAL_SECRET_DISMISSED:
+        setProp(el, 'newCredential', null);
+        setProp(el, 'newCredentialSecret', null);
+        return;
     }
   }
 
