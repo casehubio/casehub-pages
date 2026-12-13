@@ -1,18 +1,25 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import type { ProviderConfig } from '../types/provider.js';
 import './login-page.js';
 
 type LoginPageEl = HTMLElement & {
-  providers: readonly string[];
+  providers: readonly ProviderConfig[];
   passkeyEnabled: boolean;
   updateComplete: Promise<boolean>;
 };
+
+const OAUTH_PROVIDERS: ProviderConfig[] = [
+  { providerId: 'google', displayName: 'Google', type: 'oauth', scopes: ['openid', 'email', 'profile'] },
+  { providerId: 'github', displayName: 'GitHub', type: 'oauth', scopes: ['read:user'] },
+  { providerId: 'slack', displayName: 'Slack', type: 'oauth', scopes: ['channels:read'] },
+];
 
 describe('pages-login-page', () => {
   let el: LoginPageEl;
 
   beforeEach(async () => {
     el = document.createElement('pages-login-page') as LoginPageEl;
-    el.providers = ['google', 'github', 'slack'];
+    el.providers = OAUTH_PROVIDERS;
     document.body.appendChild(el);
     await el.updateComplete;
   });
@@ -37,6 +44,7 @@ describe('pages-login-page', () => {
       expect(btn.getAttribute('mode')).toBe('signin');
     });
     expect(buttons[0]!.getAttribute('provider')).toBe('google');
+    expect(buttons[0]!.getAttribute('display-name')).toBe('Google');
     expect(buttons[1]!.getAttribute('provider')).toBe('github');
     expect(buttons[2]!.getAttribute('provider')).toBe('slack');
   });
@@ -86,5 +94,21 @@ describe('pages-login-page', () => {
     await el.updateComplete;
     const buttons = el.shadowRoot!.querySelectorAll('pages-connect-button');
     expect(buttons.length).toBe(0);
+  });
+
+  it('filters out non-OAuth providers (e.g. webauthn type)', async () => {
+    el.providers = [
+      { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      { providerId: 'webauthn', displayName: 'Passkey', type: 'webauthn' },
+    ] as ProviderConfig[];
+    await el.updateComplete;
+    const buttons = el.shadowRoot!.querySelectorAll('pages-connect-button');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0]!.getAttribute('provider')).toBe('google');
+  });
+
+  it('passes displayName to connect-button via display-name attribute', async () => {
+    const btn = el.shadowRoot!.querySelector('pages-connect-button');
+    expect(btn!.getAttribute('display-name')).toBe('Google');
   });
 });

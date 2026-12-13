@@ -1,11 +1,12 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import type { ProviderConfig } from '../types/provider.js';
 import '../primitives/connect-button.js';
 import '../primitives/passkey-authenticate-button.js';
 
 @customElement('pages-login-page')
 export class PagesLoginPage extends LitElement {
-  @property({ attribute: false }) providers: readonly string[] = [];
+  @property({ attribute: false }) providers: readonly ProviderConfig[] = [];
   @property({ type: Boolean, attribute: 'passkey-enabled' }) passkeyEnabled = true;
 
   static override styles = css`
@@ -53,12 +54,14 @@ export class PagesLoginPage extends LitElement {
   }
 
   override render() {
+    const oauthProviders = this.providers.filter(p => p.type === 'oauth');
     return html`
       <h1>Sign in</h1>
       <div class="providers" role="group" aria-label="Sign in options">
-        ${this.providers.map(p => html`
+        ${oauthProviders.map(p => html`
           <pages-connect-button
-            provider="${p}"
+            provider="${p.providerId}"
+            display-name="${p.displayName}"
             mode="signin">
           </pages-connect-button>
         `)}
