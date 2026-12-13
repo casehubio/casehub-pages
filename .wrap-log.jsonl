@@ -1,2 +1,0 @@
-{"ts": "2026-12-13T04:56:03.316095+00:00", "mode": "wrap", "action": "error", "step": "wip_commit", "steps_executed": ["wip_commit:ERROR:2"], "error": "commit_failed"}
-{"ts": "2026-12-13T04:56:08.705744+00:00", "mode": "wrap", "action": "complete", "step": "", "steps_executed": ["wip_commit:SKIPPED_ERROR"], "error": ""}
