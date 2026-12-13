@@ -41,6 +41,12 @@ export class PagesCredentialPaste extends LitElement {
       border-radius: var(--pages-radius-1, 4px); padding: 0.3rem 0.5rem;
       cursor: pointer; font-size: 0.75rem; font-family: inherit; color: var(--pages-neutral-11, inherit);
     }
+    .back-btn {
+      flex-shrink: 0; background: none; border: none; padding: 0 0.25rem;
+      cursor: pointer; font-size: 0.8rem; font-family: inherit;
+      color: var(--pages-accent-9, #0d6efd); text-decoration: underline;
+    }
+    .back-btn:hover { color: var(--pages-accent-10, #0b5ed7); }
     .form-actions { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
     .submit-btn {
       background: var(--pages-accent-9, #0d6efd); color: #fff;
@@ -131,6 +137,9 @@ export class PagesCredentialPaste extends LitElement {
     return html`
       <input id="cp-provider" class="provider-input" type="text" placeholder="e.g. github"
         .value=${this._providerKey} @input=${this._onProviderInput} />
+      ${this.providers.length > 0
+        ? html`<button class="back-btn" type="button" @click=${this._backToSelect}>← Back</button>`
+        : nothing}
     `;
   }
 
@@ -151,6 +160,11 @@ export class PagesCredentialPaste extends LitElement {
 
   private _onProviderInput(e: Event): void {
     this._providerKey = (e.target as HTMLInputElement).value;
+  }
+
+  private _backToSelect(): void {
+    this._providerCustom = false;
+    this._providerKey = '';
   }
 
   private _onTypeChange(e: Event): void {

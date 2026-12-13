@@ -64,6 +64,24 @@ describe('pages-credential-paste', () => {
     expect(el.shadowRoot!.querySelector('.provider-input')).not.toBeNull();
   });
 
+  it('back button returns to select after Other is chosen', async () => {
+    el.providers = PROVIDERS;
+    await el.updateComplete;
+
+    const sel = el.shadowRoot!.querySelector<HTMLSelectElement>('.provider-select')!;
+    sel.value = '__other__';
+    sel.dispatchEvent(new Event('change'));
+    await el.updateComplete;
+
+    expect(el.shadowRoot!.querySelector('.provider-input')).not.toBeNull();
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.back-btn')!.click();
+    await el.updateComplete;
+
+    expect(el.shadowRoot!.querySelector('.provider-select')).not.toBeNull();
+    expect(el.shadowRoot!.querySelector('.provider-input')).toBeNull();
+  });
+
   it('selecting a known provider auto-populates the name field', async () => {
     el.providers = PROVIDERS;
     await el.updateComplete;
