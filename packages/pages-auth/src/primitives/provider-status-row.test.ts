@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ServiceConnection } from '../types/connection.js';
+import type { ProviderConfig } from '../types/provider.js';
 import './provider-status-row.js';
 
 type ProviderStatusRowEl = HTMLElement & {
   connection: ServiceConnection;
+  providerConfig: ProviderConfig | null;
   loading: boolean;
   error: string | null;
   updateComplete: Promise<boolean>;
@@ -132,6 +134,20 @@ describe('pages-provider-status-row', () => {
     el.connection = partial;
     await el.updateComplete;
     expect(el.getAttribute('aria-label')).toBe('GitHub — Partial');
+  });
+
+  it('uses providerConfig.displayName over brand registry when set', async () => {
+    el.providerConfig = { providerId: 'google', displayName: 'Google Workspace', type: 'oauth' };
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBe('Google Workspace — Connected');
+    const name = el.shadowRoot!.querySelector('.provider-name');
+    expect(name!.textContent!.trim()).toBe('Google Workspace');
+  });
+
+  it('falls back to brand registry when providerConfig is null', async () => {
+    el.providerConfig = null;
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBe('Google — Connected');
   });
 
   it('shows loading overlay when loading=true', async () => {

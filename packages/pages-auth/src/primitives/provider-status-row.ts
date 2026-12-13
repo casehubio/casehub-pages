@@ -4,6 +4,7 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import type { ServiceConnection } from '../types/connection.js';
 import type { ProviderBrand } from '../types/brand.js';
+import type { ProviderConfig } from '../types/provider.js';
 import { defaultBrandRegistry } from '../controllers/provider-brand-registry.js';
 import { AuthTopics } from '../topics.js';
 import './scope-list.js';
@@ -30,6 +31,7 @@ const ACTION_LABELS: Record<string, string> = {
 export class PagesProviderStatusRow extends LitElement {
   @property({ attribute: false }) connection!: ServiceConnection;
   @property({ attribute: false }) brand: ProviderBrand | null = null;
+  @property({ attribute: false }) providerConfig: ProviderConfig | null = null;
   @property({ type: Boolean }) loading = false;
   @property() error: string | null = null;
 
@@ -97,7 +99,7 @@ export class PagesProviderStatusRow extends LitElement {
   }
 
   override updated(changed: PropertyValues): void {
-    if (changed.has('connection')) {
+    if (changed.has('connection') || changed.has('providerConfig')) {
       this.updateAriaLabel();
     }
   }
@@ -105,7 +107,7 @@ export class PagesProviderStatusRow extends LitElement {
   private updateAriaLabel(): void {
     if (!this.connection) return;
     const brand = this.resolvedBrand;
-    const name = brand?.displayName ?? this.connection.provider;
+    const name = this.providerConfig?.displayName ?? brand?.displayName ?? this.connection.provider;
     const status = STATUS_LABELS[this.connection.status] ?? this.connection.status;
     this.setAttribute('aria-label', `${name} — ${status}`);
   }
@@ -114,7 +116,7 @@ export class PagesProviderStatusRow extends LitElement {
     if (!this.connection) return nothing;
 
     const brand = this.resolvedBrand;
-    const name = brand?.displayName ?? this.connection.provider;
+    const name = this.providerConfig?.displayName ?? brand?.displayName ?? this.connection.provider;
     const status = this.connection.status;
     const badgeStyle = STATUS_BADGE_STYLES[status];
     const hasScopes = this.connection.grantedScopes.length > 0 || this.connection.missingScopes.length > 0;
