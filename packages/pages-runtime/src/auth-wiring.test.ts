@@ -79,6 +79,11 @@ pages:
   });
 
   it('blocks navigation to gated page and redirects to login when no session', async () => {
+    // tabs structure required: flat YAML pages don't produce a DOM container for
+    // walkNavigate, so currentPage stays "" instead of reflecting the redirect.
+    // id='main-nav' is structurally required — walkNavigate skips containers with no id.
+    // login slot holds a bare title (no page wrapper) intentionally; the auth guard only
+    // applies to the page component in the private slot, not to the redirect target.
     const root: Component = {
       type: 'page',
       props: { name: 'App' },
@@ -89,13 +94,15 @@ pages:
           login: [{ type: 'title', props: { text: 'Login' } }],
           private: [{
             type: 'page',
-            props: { name: 'private', auth: { required: true, loginPage: 'login' } },
+            props: { name: 'private', auth: { required: true, loginPage: '/login' } },
             slots: { default: [{ type: 'title', props: { text: 'Private' } }] },
           }],
         },
       }] },
     };
     const site = await loadSite(target, root, { auth: { baseUrl: '/api' } });
+    const domEl = target.querySelector('[data-component-id="main-nav"]');
+    expect(domEl).not.toBeNull();
     site.navigate('/private');
     await new Promise(r => setTimeout(r, 0));
     expect(site.state.currentPage).toBe('login');
