@@ -93,6 +93,7 @@ export function parsePage(raw: unknown): Component {
         name: pageName,
         ...(dataScope && { dataScope }),
         ...(save && { save }),
+        ...(p['auth'] !== undefined && { auth: p['auth'] }),
       },
       ...(pageStyle ? { style: pageStyle } : {}),
       ...layout,

@@ -658,4 +658,34 @@ describe("parsePage", () => {
     });
 
   });
+
+  describe("page-level auth passthrough", () => {
+    it("passes auth block from YAML page definition into props.auth", () => {
+      const root = parsePage({
+        pages: [
+          { name: "login", components: [{ html: "<p>Login</p>" }] },
+          {
+            name: "private",
+            auth: { required: true, loginPage: "/login" },
+            components: [{ html: "<p>Private</p>" }],
+          },
+        ],
+      });
+      const pages = root.slots?.["default"] ?? root.slots?.["content"] ?? [];
+      const privatePage = pages.find(
+        (c) => c.props?.["name"] === "private"
+      );
+      expect(privatePage).toBeTruthy();
+      expect(privatePage?.props?.["auth"]).toEqual({ required: true, loginPage: "/login" });
+    });
+
+    it("does not add auth to props when no auth block in YAML", () => {
+      const root = parsePage({
+        pages: [{ name: "public", components: [{ html: "<p>Public</p>" }] }],
+      });
+      const pages = root.slots?.["default"] ?? root.slots?.["content"] ?? [];
+      const publicPage = pages.find((c) => c.props?.["name"] === "public");
+      expect(publicPage?.props?.["auth"]).toBeUndefined();
+    });
+  });
 });
