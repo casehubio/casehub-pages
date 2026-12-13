@@ -2,6 +2,8 @@ import { emitPagesEvent, type PagesEventDetail } from '@casehubio/pages-data';
 import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
 import type { ProviderConfig } from '../types/provider.js';
+import type { UserProfile } from '../types/user-profile.js';
+import type { CredentialRecord } from '../types/credential-record.js';
 import { AuthTopics } from '../topics.js';
 import { OAuthFlowController } from './oauth-flow-controller.js';
 
@@ -31,6 +33,10 @@ interface ListConnectionsResponse {
 
 interface ListCredentialsResponse {
   credentials: WebAuthnCredential[];
+}
+
+interface ListStaticCredentialsResponse {
+  credentials: CredentialRecord[];
 }
 
 interface CreationOptionsJSON {
@@ -174,20 +180,24 @@ export class AuthController {
 
   private async refresh(target?: Element): Promise<void> {
     const targets = target ? [target] : [...this.attached];
-    const [providers, connections, credentials] = await Promise.allSettled([
+    const [providers, connections, credentials, identity, staticCreds] = await Promise.allSettled([
       this.fetchJson<ListProvidersResponse>('/connections/list-providers'),
       this.fetchJson<ListConnectionsResponse>('/connections/list-connections'),
       this.fetchJson<ListCredentialsResponse>('/webauthn/credentials'),
+      this.fetchJson<UserProfile>('/identity/me'),
+      this.fetchJson<ListStaticCredentialsResponse>('/credentials/list'),
     ]);
 
     for (const el of targets) {
       if (providers.status === 'fulfilled') setProp(el, 'providers', providers.value.providers);
       if (connections.status === 'fulfilled') setProp(el, 'connections', connections.value.connections);
       if (credentials.status === 'fulfilled') setProp(el, 'credentials', credentials.value.credentials);
+      if (identity.status === 'fulfilled') setProp(el, 'profile', identity.value);
+      if (staticCreds.status === 'fulfilled') setProp(el, 'staticCredentials', staticCreds.value.credentials);
     }
 
-    // All three failing signals backend unreachable — surface to callers so attach() can show an error.
-    // Partial failures (pending platform endpoints) are expected during rollout and are not surfaced.
+    // All core three failing signals backend unreachable — surface to callers.
+    // Partial failures (identity/static creds endpoints) are silent.
     if ([providers, connections, credentials].every(r => r.status === 'rejected')) {
       const reason = (providers as PromiseRejectedResult).reason;
       throw reason instanceof Error ? reason : new Error('Failed to load auth data');
