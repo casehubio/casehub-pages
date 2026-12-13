@@ -1,6 +1,7 @@
 import { emitPagesEvent, type PagesEventDetail } from '@casehubio/pages-data';
 import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
+import type { ProviderConfig } from '../types/provider.js';
 import { AuthTopics } from '../topics.js';
 import { OAuthFlowController } from './oauth-flow-controller.js';
 
@@ -21,7 +22,7 @@ interface AuthorizeResponse {
 }
 
 interface ListProvidersResponse {
-  providers: string[];
+  providers: ProviderConfig[];
 }
 
 interface ListConnectionsResponse {

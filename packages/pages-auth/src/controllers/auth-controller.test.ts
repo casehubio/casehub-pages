@@ -54,7 +54,10 @@ function mockFetchRoutes(
   });
 }
 
-const PROVIDERS = { providers: ['google', 'github'] };
+const PROVIDERS = { providers: [
+  { providerId: 'google', displayName: 'Google', type: 'oauth', scopes: ['openid', 'email', 'profile'] },
+  { providerId: 'github', displayName: 'GitHub', type: 'oauth', scopes: ['read:user', 'user:email'] },
+]};
 const CONNECTIONS = { connections: [{ provider: 'google', status: 'CONNECTED', grantedScopes: [], missingScopes: [], connectedAt: null }] };
 const NO_CREDENTIALS = { credentials: [] };
 const ONE_CREDENTIAL = {
@@ -97,7 +100,7 @@ describe('AuthController', () => {
       controller.attach(el);
       await flushPromises();
 
-      expect(prop(el, 'providers')).toEqual(['google', 'github']);
+      expect(prop(el, 'providers')).toEqual(PROVIDERS.providers);
       expect(prop(el, 'connections')).toHaveLength(1);
       expect(prop(el, 'credentials')).toEqual([]);
     });
