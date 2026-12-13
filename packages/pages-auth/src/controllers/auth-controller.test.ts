@@ -596,6 +596,9 @@ describe('AuthController', () => {
         if (typeof url === 'string' && url.includes('/credentials/paste') && init?.method === 'POST') {
           return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(CREATED_DETAIL) });
         }
+        if (typeof url === 'string' && url.includes('/credentials/list')) {
+          return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ credentials: [] }) });
+        }
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
       });
     });
@@ -616,21 +619,26 @@ describe('AuthController', () => {
       await flushPromises();
       emitPagesEventOn(el, AuthTopics.CREDENTIAL_ROTATE, { credentialId: 'sc-1' });
       await flushPromises();
+      expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
       expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
     });
 
-    it('CREDENTIAL_REVOKE sends DELETE to /credentials/revoke/{id}', async () => {
+    it('CREDENTIAL_REVOKE sends DELETE to /credentials/revoke/{id} and refreshes', async () => {
       let deleteCalled = false;
+      let listCallCount = 0;
       fetchMock.mockImplementation((url: string, init?: RequestInit) => {
         if (typeof url === 'string' && url.includes('/credentials/revoke/sc-1') && init?.method === 'DELETE') deleteCalled = true;
-        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
+        if (typeof url === 'string' && url.includes('/credentials/list')) listCallCount++;
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ credentials: [] }) });
       });
       const el = makeEl({ loading: false, staticCredentials: [] });
       controller.attach(el);
       await flushPromises();
+      const listCallsAfterAttach = listCallCount;
       emitPagesEventOn(el, AuthTopics.CREDENTIAL_REVOKE, { credentialId: 'sc-1' });
       await flushPromises();
       expect(deleteCalled).toBe(true);
+      expect(listCallCount).toBeGreaterThan(listCallsAfterAttach); // refresh() fired after revoke
     });
 
     it('CREDENTIAL_PASTE_REQUEST posts to /credentials/paste and sets newCredentialSecret', async () => {
@@ -639,6 +647,7 @@ describe('AuthController', () => {
       await flushPromises();
       emitPagesEventOn(el, AuthTopics.CREDENTIAL_PASTE_REQUEST, { providerKey: 'github', name: 'GitHub PAT', credentialType: 'PAT', secret: 'ghp_abc123', expiresAt: null });
       await flushPromises();
+      expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
       expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
     });
   });
