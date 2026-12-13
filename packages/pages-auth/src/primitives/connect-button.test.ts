@@ -3,6 +3,7 @@ import './connect-button.js';
 
 type ConnectButtonEl = HTMLElement & {
   provider: string;
+  displayName: string | null;
   mode: 'connect' | 'signin';
   authorizationUrl: string | null;
   loading: boolean;
@@ -74,6 +75,20 @@ describe('pages-connect-button', () => {
     const btn = el.shadowRoot!.querySelector('button');
     expect(btn!.getAttribute('aria-label')).toContain('unknown-provider');
     expect(el.shadowRoot!.textContent).toContain('Connect with unknown-provider');
+  });
+
+  it('uses displayName prop over brand registry when set', async () => {
+    el.displayName = 'Google Workspace';
+    await el.updateComplete;
+    const btn = el.shadowRoot!.querySelector('button');
+    expect(btn!.getAttribute('aria-label')).toContain('Google Workspace');
+    expect(el.shadowRoot!.textContent).toContain('Google Workspace');
+  });
+
+  it('falls back to brand registry displayName when displayName prop is null', async () => {
+    el.displayName = null;
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).toContain('Google');
   });
 
   it('disabled prop prevents click', async () => {

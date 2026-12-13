@@ -15,6 +15,7 @@ export class PagesConnectButton extends LitElement {
   @property({ attribute: 'expected-origin' }) expectedOrigin: string | null = null;
   @property({ attribute: 'oauth-state' }) oauthState: string | null = null;
   @property({ attribute: false }) brand: ProviderBrand | null = null;
+  @property({ attribute: 'display-name' }) displayName: string | null = null;
   @property({ type: Boolean }) loading = false;
   @property() error: string | null = null;
   @property({ type: Boolean }) disabled = false;
@@ -50,7 +51,7 @@ export class PagesConnectButton extends LitElement {
   override render() {
     const brand = this.resolvedBrand;
     const label = this.mode === 'signin' ? 'Sign in with' : 'Connect with';
-    const displayName = brand?.displayName ?? this.provider;
+    const displayName = this.displayName ?? brand?.displayName ?? this.provider;
     const bgColor = brand?.brandColor ?? 'var(--pages-neutral-9, #333)';
 
     return html`
