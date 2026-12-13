@@ -2,28 +2,28 @@
 
 ## Last Session
 
-Completed #813 (research: agent credential resolution) and #814 (auth-controller integration) on branch `issue-813-research-agent-credential-reso`.
+Closed #813 and #814 on branch `issue-814-complete-auth-controller-integ`. Both are now landed on main.
 
-**Research finding:** For server-query and server-relay paths, the backend already holds the user's session JWT and vault access — having the browser pre-fetch provider tokens and forward them is wrong-layering. The `providerTokens` mechanism in `DataProviderConfig.serverQuery` is deprecated (annotation only; removal gates on a platform server-query enhancement). Browser-direct calls (CORS) are the one path that genuinely needs frontend credential injection — queued as #819.
+**#813 (research: agent credential resolution)** — concluded that browser-forwarding provider tokens for server-query and server-relay is wrong-layering. The backend holds the session JWT and vault access; it should resolve credentials internally. `providerTokens` in `DataProviderConfig.serverQuery` is deprecated (annotation only). Browser-direct CORS calls remain the one path that genuinely needs frontend credential injection (#819). Platform issue filed as platform#1157.
 
-**Auth-controller:** Wired `GET /identity/me` and `GET /credentials/list` into `refresh()` (identity/static creds failures are silent). Added four static credential topic handlers (create, rotate, revoke, paste) following the passkey handler pattern. Removed the stale `completeOAuth` 4xx fallback (platform#1096 is closed). `SessionBridge.fetchProviderToken` now calls `/api/credentials/resolve/{provider}` (OAuth + static, same API surface). 233/233 tests passing.
+**#814 (auth-controller integration)** — verified implementation was complete from the prior session. Code review caught one real issue: `CREDENTIAL_SECRET_DISMISSED` was missing from `onTopic()`, leaving `newCredential` and `newCredentialSecret` set indefinitely after the user dismissed the secret dialog. Fixed and tested (234/234). Also added a Playwright `globalSetup.ts` that fingerprint-checks port 8081 against `/samples.json` before any test runs — catches a "wrong server squatting on the port" situation that caused a 2-hour hang this session.
 
 ## Immediate Next Step
 
-`work continue` → picks up #814. Work is already on this branch; the next session should close #814 via `work end` once the branch lands.
+Queue continues with #815 (verify Slack OAuth end-to-end) → `work start` on a fresh session.
 
-**Platform issue to file:** server-query endpoint should resolve credentials internally using the user's session JWT, so queries against registered external data sources work without any frontend credential forwarding. File against platform repo before closing #814.
+**AbortSignal timeout gap:** casehubio/casehub-pages#822 — `global-setup.ts` fetch has no timeout. If the socket accepts but the server never responds, global setup hangs. `AbortSignal.timeout(5000)` fixes it. Queued after #819.
 
 ## Cross-Module
 
 - platform#1099 (Discord OAuth) — blocks #817 (expose Discord in pages)
 - platform#881 (HashiCorp Vault) — blocks #818 (Vault credentials in credential UI)
+- platform#1157 (server-query credential resolution) — prerequisite for removing `providerTokens` from the data layer
 
 ## References
 
-- `packages/pages-auth/src/controllers/auth-controller.ts` — CRUD handlers, refresh(), completeOAuth
+- `packages/pages-auth/src/controllers/auth-controller.ts` — CRUD handlers, refresh(), completeOAuth, CREDENTIAL_SECRET_DISMISSED fix
 - `packages/pages-auth/src/session/session-bridge.ts` — fetchProviderToken → resolve endpoint
-- `docs/specs/issue-813-research-agent-credential-reso/2026-12-13-agent-credential-resolution-research.md` — research spec
-- `plans/2026-12-13-auth-controller-integration.md` — implementation plan
-- `docs/blog/2026-12-13-mdp12-who-should-fetch-the-credential.md` — diary
-- `.notes/.plan` — full queue (#814–#819 remaining)
+- `examples/global-setup.ts` — Playwright port 8081 fingerprint check
+- `docs/blog/2026-12-13-mdp13-the-wrong-server.md` — diary
+- `.notes/.plan` — full queue (#815–#822 remaining)
