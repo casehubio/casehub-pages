@@ -329,5 +329,67 @@ describe('SessionBridge', () => {
         }),
       );
     });
+
+    it('does not write to cache after session is cleared during in-flight fetch', async () => {
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      let resolveToken!: (value: Response) => void;
+      vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>(resolve => {
+        resolveToken = resolve;
+      })));
+
+      const tokenFn = bridge.providerTokenFn('google');
+      tokenFn(); // triggers in-flight fetch
+
+      // Clear session before fetch resolves
+      bridge.logout();
+      expect(tokenFn()).toBeNull();
+
+      // Resolve the fetch after session was cleared
+      resolveToken({
+        ok: true,
+        json: () => Promise.resolve({ accessToken: 'stale-token', expiresAt: futureIso(3600) }),
+      } as unknown as Response);
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      // Cache must remain empty — stale token must not leak into new session
+      expect(tokenFn()).toBeNull();
+    });
+
+    it('deduplicates concurrent fetch calls for the same provider', async () => {
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ accessToken: 'google-token', expiresAt: futureIso(3600) }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const tokenFn = bridge.providerTokenFn('google');
+      // Three concurrent calls — all trigger fetchProviderToken, but fetch should fire only once
+      tokenFn();
+      tokenFn();
+      tokenFn();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(tokenFn()).toBe('google-token');
+    });
+
+    it('treats missing expiresAt in server response as non-expiring token', async () => {
+      emitSessionCreated({ accessToken: 'jwt-abc', expiresAt: futureIso(3600) });
+
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ accessToken: 'eternal-token' }), // no expiresAt
+      }));
+
+      const tokenFn = bridge.providerTokenFn('google');
+      tokenFn();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      // Token without expiresAt is treated as non-expiring
+      expect(tokenFn()).toBe('eternal-token');
+    });
   });
 });

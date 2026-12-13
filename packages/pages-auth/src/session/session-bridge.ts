@@ -29,6 +29,7 @@ export class SessionBridge {
   private readonly baseUrl: string;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly providerCache = new Map<string, ProviderToken>();
+  private readonly providerFetchInFlight = new Set<string>();
   private readonly pagesEventHandler: EventListener;
   private readonly authExpiredHandler: EventListener;
 
@@ -82,6 +83,11 @@ export class SessionBridge {
     this.cancelRefreshTimer();
   }
 
+  /**
+   * Returns a synchronous token function for the named provider.
+   * First call always returns null while the access-token fetch is in-flight.
+   * The token is cached in-memory and refreshed when expired or on clearSession().
+   */
   providerTokenFn(provider: string): () => string | null {
     return () => {
       const cached = this.providerCache.get(provider);
@@ -94,18 +100,26 @@ export class SessionBridge {
   }
 
   private async fetchProviderToken(provider: string): Promise<void> {
+    if (this.providerFetchInFlight.has(provider)) return;
+    this.providerFetchInFlight.add(provider);
     const sessionToken = this.readToken();
-    if (!sessionToken) return;
+    if (!sessionToken) {
+      this.providerFetchInFlight.delete(provider);
+      return;
+    }
     try {
       const res = await fetch(
-        `${this.baseUrl}/api/connections/access-token/${provider}`,
+        `${this.baseUrl}/api/connections/access-token/${encodeURIComponent(provider)}`,
         { headers: { Authorization: `Bearer ${sessionToken}` } },
       );
       if (!res.ok) return;
       const body = await res.json() as ProviderToken;
+      if (!this.readToken()) return; // session was cleared while fetch was in-flight
       this.providerCache.set(provider, body);
     } catch {
       /* silent — returns null until fetch succeeds */
+    } finally {
+      this.providerFetchInFlight.delete(provider);
     }
   }
 
@@ -172,6 +186,7 @@ export class SessionBridge {
   private clearSession(): void {
     this.cancelRefreshTimer();
     this.providerCache.clear();
+    this.providerFetchInFlight.clear();
     try {
       this.storageBackend?.removeItem(this.storageKey);
     } catch {
