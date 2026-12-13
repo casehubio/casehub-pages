@@ -142,6 +142,7 @@ export interface DataProviderConfig {
   readonly serverQuery?: {
     readonly endpoint: string;
     readonly tokenFn?: () => string | null;
+    readonly providerTokens?: Record<string, () => string | null>;
   };
   readonly capabilities?: {
     readonly endpoint: string;

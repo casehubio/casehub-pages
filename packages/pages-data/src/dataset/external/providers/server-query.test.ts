@@ -128,4 +128,58 @@ describe("ServerQueryClient", () => {
     expect(dataset.rows).toHaveLength(1);
     expect(remainingOps).toHaveLength(0);
   });
+
+  it("injects X-Provider-Token-Google header when google provider token is present", async () => {
+    const response = { result: { columns: [], rows: [] }, remainingOps: [] };
+    const fetchFn = mockFetch(response);
+    const tokenFn = () => "jwt-token";
+    const providerTokens = { google: () => "google-access-token" };
+    const client = new ServerQueryClient("/api/dataset/query", fetchFn, tokenFn, providerTokens);
+
+    await client.query(makeLookup("ds-1"));
+
+    const calledHeaders = (fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.headers as Record<string, string>;
+    expect(calledHeaders["X-Provider-Token-Google"]).toBe("google-access-token");
+    expect(calledHeaders["Authorization"]).toBe("Bearer jwt-token");
+  });
+
+  it("injects multiple provider token headers when multiple providers are configured", async () => {
+    const response = { result: { columns: [], rows: [] }, remainingOps: [] };
+    const fetchFn = mockFetch(response);
+    const providerTokens = {
+      google: () => "google-token",
+      github: () => "github-token",
+    };
+    const client = new ServerQueryClient("/api/dataset/query", fetchFn, undefined, providerTokens);
+
+    await client.query(makeLookup("ds-1"));
+
+    const calledHeaders = (fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.headers as Record<string, string>;
+    expect(calledHeaders["X-Provider-Token-Google"]).toBe("google-token");
+    expect(calledHeaders["X-Provider-Token-Github"]).toBe("github-token");
+  });
+
+  it("omits X-Provider-Token header when provider token function returns null", async () => {
+    const response = { result: { columns: [], rows: [] }, remainingOps: [] };
+    const fetchFn = mockFetch(response);
+    const providerTokens = { google: () => null };
+    const client = new ServerQueryClient("/api/dataset/query", fetchFn, undefined, providerTokens);
+
+    await client.query(makeLookup("ds-1"));
+
+    const calledHeaders = (fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.headers as Record<string, string>;
+    expect(calledHeaders["X-Provider-Token-Google"]).toBeUndefined();
+  });
+
+  it("does not inject any provider token headers when providerTokens is not set", async () => {
+    const response = { result: { columns: [], rows: [] }, remainingOps: [] };
+    const fetchFn = mockFetch(response);
+    const client = new ServerQueryClient("/api/dataset/query", fetchFn);
+
+    await client.query(makeLookup("ds-1"));
+
+    const calledHeaders = (fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.headers as Record<string, string>;
+    const providerKeys = Object.keys(calledHeaders).filter(k => k.startsWith("X-Provider-Token-"));
+    expect(providerKeys).toHaveLength(0);
+  });
 });

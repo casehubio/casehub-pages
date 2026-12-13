@@ -33,6 +33,7 @@ export class ServerQueryClient {
     private readonly endpoint: string,
     private readonly fetchFn: typeof globalThis.fetch,
     private readonly tokenFn?: () => string | null,
+    private readonly providerTokens?: Record<string, () => string | null>,
   ) {}
 
   async query(lookup: DataSetLookup): Promise<{ dataset: TypedDataSet; remainingOps: DataSetOp[] }> {
@@ -40,6 +41,16 @@ export class ServerQueryClient {
     const token = this.tokenFn?.();
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    if (this.providerTokens) {
+      for (const [provider, fn] of Object.entries(this.providerTokens)) {
+        const pt = fn();
+        if (pt) {
+          const capitalized = provider.charAt(0).toUpperCase() + provider.slice(1);
+          headers[`X-Provider-Token-${capitalized}`] = pt;
+        }
+      }
     }
 
     let response: Response;
