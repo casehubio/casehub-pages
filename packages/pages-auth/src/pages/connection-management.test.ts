@@ -1,13 +1,20 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
+import type { ProviderConfig } from '../types/provider.js';
 import './connection-management.js';
 
 type PageEl = HTMLElement & {
   connections: readonly ServiceConnection[];
   credentials: readonly WebAuthnCredential[];
+  providers: readonly ProviderConfig[];
   updateComplete: Promise<boolean>;
 };
+
+const PROVIDERS: ProviderConfig[] = [
+  { providerId: 'google', displayName: 'Google Workspace', type: 'oauth' },
+  { providerId: 'github', displayName: 'GitHub Enterprise', type: 'oauth' },
+];
 
 const CONNECTIONS: ServiceConnection[] = [
   { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z' },
@@ -66,5 +73,24 @@ describe('pages-connection-management', () => {
     expect(empties.length).toBeGreaterThanOrEqual(1);
     const passkeyEmpty = Array.from(empties).find(e => e.textContent!.includes('No passkeys'));
     expect(passkeyEmpty).not.toBeUndefined();
+  });
+
+  it('passes matching providerConfig to each provider-status-row', async () => {
+    el.providers = PROVIDERS;
+    await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('pages-provider-status-row');
+    expect(rows.length).toBe(2);
+    const googleRow = rows[0] as HTMLElement & { providerConfig: ProviderConfig | null };
+    const githubRow = rows[1] as HTMLElement & { providerConfig: ProviderConfig | null };
+    expect(googleRow.providerConfig?.displayName).toBe('Google Workspace');
+    expect(githubRow.providerConfig?.displayName).toBe('GitHub Enterprise');
+  });
+
+  it('passes null providerConfig when no matching provider found', async () => {
+    el.providers = [];
+    await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('pages-provider-status-row');
+    const googleRow = rows[0] as HTMLElement & { providerConfig: ProviderConfig | null };
+    expect(googleRow.providerConfig).toBeNull();
   });
 });

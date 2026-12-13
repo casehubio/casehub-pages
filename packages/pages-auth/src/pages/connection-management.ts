@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
+import type { ProviderConfig } from '../types/provider.js';
 import '../primitives/provider-status-row.js';
 import '../primitives/passkey-row.js';
 import '../primitives/passkey-register-button.js';
@@ -10,6 +11,7 @@ import '../primitives/passkey-register-button.js';
 export class PagesConnectionManagement extends LitElement {
   @property({ attribute: false }) connections: readonly ServiceConnection[] = [];
   @property({ attribute: false }) credentials: readonly WebAuthnCredential[] = [];
+  @property({ attribute: false }) providers: readonly ProviderConfig[] = [];
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -57,11 +59,13 @@ export class PagesConnectionManagement extends LitElement {
         ${this.connections.length > 0
           ? html`
             <div class="list" role="list" aria-label="Service connections">
-              ${this.connections.map(conn => html`
-                <pages-provider-status-row
+              ${this.connections.map(conn => {
+                const config = this.providers.find(p => p.providerId === conn.provider) ?? null;
+                return html`<pages-provider-status-row
                   .connection=${conn}
-                ></pages-provider-status-row>
-              `)}
+                  .providerConfig=${config}
+                ></pages-provider-status-row>`;
+              })}
             </div>`
           : html`<div class="empty">No service connections configured.</div>`
         }
