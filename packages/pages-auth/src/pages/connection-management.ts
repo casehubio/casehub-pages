@@ -1,4 +1,4 @@
-import { LitElement, html, css, nothing } from 'lit';
+import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
