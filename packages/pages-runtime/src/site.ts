@@ -68,6 +68,9 @@ import {ActionExecutor} from "./action.js";
 import type {PagesActionRequestDetail} from "@casehubio/pages-component";
 import type {DevAuthConfig} from "./dev-auth.js";
 import {createDevAuthTokenFn} from "./dev-auth.js";
+import type {AuthConfig} from "./auth.js";
+import {resolveLoginPath} from "./auth.js";
+import {SessionBridge} from "@casehubio/pages-auth";
 import {DetachController, DetachRegistry, copyStyles} from "./detach/index.js";
 import type {ContainerState} from "@casehubio/pages-component";
 import type {Container} from "./frame-sandbox/types.js";
@@ -145,6 +148,7 @@ export interface SiteOptions {
   readonly layoutKey?: string;
   readonly layoutSaveDelayMs?: number;
   readonly devAuth?: DevAuthConfig;
+  readonly auth?: AuthConfig;
   readonly themeName?: string;
   readonly zoneEngine?: ZoneLayoutEngine;
   readonly editMode?: boolean;
@@ -214,10 +218,19 @@ export async function loadSite(
   const dynamicPageNames = new Set<string>();
   let dynamicLoader: DynamicPageLoader | undefined;
 
+  const bridge = options?.auth
+    ? new SessionBridge({
+        baseUrl: options.auth.baseUrl,
+        ...(options.auth.storage !== undefined && { storage: options.auth.storage }),
+      })
+    : undefined;
+  const tokenFn: (() => string | undefined) | undefined =
+    bridge != null ? () => bridge.tokenFn() ?? undefined
+    : options?.devAuth ? () => createDevAuthTokenFn()() ?? undefined
+    : undefined;
+
   if (options?.appId) {
     const fetchFn = options.fetch ?? globalThis.fetch.bind(globalThis);
-    const devTokenFn = options.devAuth ? createDevAuthTokenFn() : undefined;
-    const tokenFn = devTokenFn ? () => devTokenFn() ?? undefined : undefined;
     const client = new PageApiClient(options.appId, fetchFn, options.baseUrl, tokenFn);
     const globalDefaults = (root.props?.["global"] ?? root.props?.["settings"]) as Record<string, unknown> | undefined;
     dynamicLoader = new DynamicPageLoader(client, globalDefaults);
@@ -293,13 +306,13 @@ export async function loadSite(
       ...(options?.providerConfig?.serverQuery ? {
         serverQuery: {
           ...options.providerConfig.serverQuery,
-          tokenFn: options.providerConfig.serverQuery.tokenFn ?? createDevAuthTokenFn(),
+          tokenFn: options.providerConfig.serverQuery.tokenFn ?? (tokenFn ? () => tokenFn() ?? null : createDevAuthTokenFn()),
         },
       } : {}),
       ...(options?.providerConfig?.serverRelay ? {
         serverRelay: {
           ...options.providerConfig.serverRelay,
-          tokenFn: options.providerConfig.serverRelay.tokenFn ?? createDevAuthTokenFn(),
+          tokenFn: options.providerConfig.serverRelay.tokenFn ?? (tokenFn ? () => tokenFn() ?? null : createDevAuthTokenFn()),
         },
       } : {}),
     },
@@ -443,6 +456,20 @@ export async function loadSite(
     _navigating = true;
     const segments = path.split("/").filter(Boolean);
     const pageName = segments.join("/");
+
+    if (bridge && options?.auth) {
+      const targetPage = pageIndex.get(pageName);
+      if (targetPage) {
+        const loginPath = resolveLoginPath(
+          targetPage.props as Readonly<Record<string, unknown>> | undefined,
+          options.auth,
+        );
+        if (loginPath && !bridge.tokenFn()) {
+          navigateInternal(loginPath);
+          return;
+        }
+      }
+    }
 
     if (dynamicLoader && dynamicPageNames.has(pageName)) {
       currentPage = pageName;
@@ -1535,6 +1562,7 @@ export async function loadSite(
     },
 
     dispose(): void {
+      bridge?.destroy();
       if (floatingWorkspaceRef.rootContainer) {
         floatingWorkspaceRef.rootContainer.dispose();
         floatingWorkspaceRef.rootContainer = undefined;
@@ -1586,6 +1614,19 @@ export async function loadSite(
     const urlParams = extractUrlParams(window.location.search, paramDefs);
     if (Object.keys(urlParams).length > 0) {
       contextManager.updateParams(urlParams);
+    }
+  }
+
+  if (bridge && options?.auth) {
+    const initialPage = pageIndex.get(currentPage);
+    if (initialPage) {
+      const loginPath = resolveLoginPath(
+        initialPage.props as Readonly<Record<string, unknown>> | undefined,
+        options.auth,
+      );
+      if (loginPath && !bridge.tokenFn()) {
+        navigateInternal(loginPath);
+      }
     }
   }
 
