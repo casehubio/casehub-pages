@@ -262,7 +262,7 @@ describe('AuthController', () => {
       expect(prop(el, 'loading')).toBe(false);
     });
 
-    it('completeOAuth: 404 from callback falls back to OAUTH_COMPLETE (platform pending)', async () => {
+    it('completeOAuth: 4xx from callback surfaces as error (platform#1096 closed)', async () => {
       const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
       vi.stubGlobal('open', vi.fn().mockReturnValue(fakePopup));
 
@@ -297,8 +297,9 @@ describe('AuthController', () => {
       }));
       await flushPromises();
 
-      expect(oauthCompleteEvent).not.toBeNull();
-      expect(prop(el, 'error')).toBeNull();
+      // 4xx now surfaces as error — no silent fallback
+      expect(prop(el, 'error')).toMatch(/HTTP 404/);
+      expect(oauthCompleteEvent).toBeNull();
     });
 
     it('handles CONNECT error: sets error on element', async () => {

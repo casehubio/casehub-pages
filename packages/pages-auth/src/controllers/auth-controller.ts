@@ -366,21 +366,12 @@ export class AuthController {
     state: string,
     el: Element,
   ): Promise<void> {
-    try {
-      const session = await this.postJson<AuthSessionCreatedDetail>('/social-auth/callback', {
-        provider,
-        code,
-        state,
-      });
-      emitPagesEvent(el, 'auth.session-created', session);
-    } catch (err) {
-      // Only fall back when the endpoint doesn't exist yet (platform#1096 pending).
-      // 4xx means "not implemented / not found"; 5xx and network errors are real failures
-      // that should surface to the user via withLoading's error handler.
-      const is4xx = err instanceof Error && /HTTP 4\d\d/.test(err.message);
-      if (!is4xx) throw err;
-      emitPagesEvent(el, AuthTopics.OAUTH_COMPLETE, { provider, code, state });
-    }
+    const session = await this.postJson<AuthSessionCreatedDetail>('/social-auth/callback', {
+      provider,
+      code,
+      state,
+    });
+    emitPagesEvent(el, 'auth.session-created', session);
   }
 
   private async withLoading(el: Element, fn: () => Promise<void>): Promise<void> {
