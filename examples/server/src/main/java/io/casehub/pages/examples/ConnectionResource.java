@@ -56,9 +56,10 @@ public class ConnectionResource {
 
     @POST
     @Path("/disconnect/{provider}")
-    public void disconnect(@PathParam("provider") String provider) {
+    public java.util.Map<String, Object> disconnect(@PathParam("provider") String provider) {
         connectionCore.disconnect(provider,
                 AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
+        return java.util.Map.of();
     }
 
     private static ProviderDto toProviderDto(AuthenticationProviderDescriptor d) {

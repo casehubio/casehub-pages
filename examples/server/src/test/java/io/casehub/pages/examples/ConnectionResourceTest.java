@@ -32,6 +32,18 @@ class ConnectionResourceTest {
     }
 
     @Test
+    void disconnectReturns200WithJsonBody() {
+        given()
+            .contentType("application/json")
+            .header("Origin", "http://localhost:8082")
+            .when().post("/connections/disconnect/slack")
+            .then()
+                .statusCode(200)
+                .contentType("application/json")
+                .header("Access-Control-Allow-Origin", "http://localhost:8082");
+    }
+
+    @Test
     void listProvidersHasLowercaseType() {
         given()
             .when().get("/connections/list-providers")

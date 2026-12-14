@@ -56,9 +56,10 @@ public class CredentialResource {
 
     @DELETE
     @Path("/revoke/{credentialId}")
-    public void revoke(@PathParam("credentialId") String credentialId) {
+    public java.util.Map<String, Object> revoke(@PathParam("credentialId") String credentialId) {
         credentialCore.revokeCredential(credentialId,
                 AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
+        return java.util.Map.of();
     }
 
     @POST
