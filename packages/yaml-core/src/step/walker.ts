@@ -563,9 +563,9 @@ export class Walker {
       } else {
         throw new Error(`${stepPath}: parallel: must be an array or object`);
       }
-      const concurrencyRaw = decorators['concurrency'] ?? step['concurrency'];
+      const concurrencyRaw = mergedDecorators['concurrency'] ?? step['concurrency'];
       const concurrency = typeof concurrencyRaw === 'number' ? concurrencyRaw : undefined;
-      delete decorators['concurrency'];
+      delete mergedDecorators['concurrency'];
       const advanceAfterRaw = step['advance-after'] as number | undefined;
       const cancelRemaining = step['cancel-remaining'] as boolean | undefined;
       const collectionTimeoutRaw = step['collection-timeout'] as string | undefined;
