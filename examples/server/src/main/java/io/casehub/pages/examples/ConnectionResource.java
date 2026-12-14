@@ -2,6 +2,7 @@ package io.casehub.pages.examples;
 
 import io.casehub.platform.api.authn.AuthenticationProviderDescriptor;
 import io.casehub.platform.api.authn.ServiceConnection;
+import io.casehub.platform.api.authn.ServiceConnectionStatus;
 import io.casehub.platform.authn.ConnectionEndpointCore;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
@@ -11,8 +12,10 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Path("/connections")
 @Produces(MediaType.APPLICATION_JSON)
@@ -32,9 +35,23 @@ public class ConnectionResource {
     @GET
     @Path("/list-connections")
     public ConnectionsResponse listConnections() {
-        var connections = connectionCore.listConnections(
+        var existing = connectionCore.listConnections(
                 AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
-        return new ConnectionsResponse(connections);
+        var connectedProviders = existing.stream()
+                .map(ServiceConnection::provider)
+                .collect(Collectors.toSet());
+
+        var all = new ArrayList<>(existing);
+        for (var provider : connectionCore.listProviders()) {
+            if (!connectedProviders.contains(provider.providerId())) {
+                all.add(new ServiceConnection(
+                        AuthnProducer.ACTOR_ID, provider.providerId(),
+                        AuthnProducer.TENANCY_ID,
+                        ServiceConnectionStatus.DISCONNECTED,
+                        Set.of(), provider.defaultScopes(), null));
+            }
+        }
+        return new ConnectionsResponse(all);
     }
 
     @POST
