@@ -1,6 +1,5 @@
 package io.casehub.pages.examples;
 
-import io.casehub.platform.authn.SessionEndpointCore;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.POST;
@@ -14,13 +13,13 @@ import java.time.Instant;
 @Produces(MediaType.APPLICATION_JSON)
 public class SessionResource {
 
-    @Inject SessionEndpointCore sessionCore;
+    @Inject AuthnService authnService;
 
     @POST
     @Path("/refresh")
     @Consumes(MediaType.APPLICATION_JSON)
     public SessionTokenResponse refresh(RefreshRequest request) {
-        var tokens = sessionCore.refresh(request.refreshToken());
+        var tokens = authnService.refreshSession(request.refreshToken());
         var expiresAt = Instant.now().plusSeconds(tokens.expiresInSeconds());
         return new SessionTokenResponse(
                 tokens.accessToken(), expiresAt.toString(), tokens.refreshToken());

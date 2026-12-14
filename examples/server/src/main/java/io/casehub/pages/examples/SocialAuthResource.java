@@ -1,7 +1,5 @@
 package io.casehub.pages.examples;
 
-import io.casehub.platform.authn.SessionEndpointCore;
-import io.casehub.platform.authn.SocialAuthEndpointCore;
 import io.casehub.platform.authn.social.OAuthChallengeResponse;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -21,8 +19,7 @@ import java.util.Map;
 @Produces(MediaType.APPLICATION_JSON)
 public class SocialAuthResource {
 
-    @Inject SocialAuthEndpointCore socialAuthCore;
-    @Inject SessionEndpointCore sessionCore;
+    @Inject AuthnService authnService;
 
     @GET
     @Path("/authorize/{provider}")
@@ -30,10 +27,9 @@ public class SocialAuthResource {
                                        @Context HttpHeaders headers) {
         var origin = headers.getHeaderString("Origin");
         if (origin == null) origin = headers.getHeaderString("Referer");
-        if (origin == null) origin = "http://localhost:8081";
+        if (origin == null) origin = "http://localhost:8082";
 
-        var challenge = socialAuthCore.authorize(
-                provider, origin, AuthnProducer.TENANCY_ID);
+        var challenge = authnService.authorize(provider, origin, AuthnProducer.TENANCY_ID);
         var url = (challenge instanceof OAuthChallengeResponse oauth)
                 ? oauth.authorizationUrl() : "";
         return new AuthorizeResponse(url, challenge.challengeId());
@@ -44,7 +40,7 @@ public class SocialAuthResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public jakarta.ws.rs.core.Response callback(CallbackRequest request) {
         try {
-            var tokens = sessionCore.create(
+            var tokens = authnService.createSession(
                     request.provider(), request.state(), Map.of("code", request.code()));
             var expiresAt = Instant.now().plusSeconds(tokens.expiresInSeconds());
             return jakarta.ws.rs.core.Response.ok(new SessionTokenResponse(

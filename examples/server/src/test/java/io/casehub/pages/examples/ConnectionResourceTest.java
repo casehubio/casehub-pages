@@ -44,4 +44,25 @@ class ConnectionResourceTest {
                 .contentType("application/json")
                 .header("Access-Control-Allow-Origin", "http://localhost:8082");
     }
+
+    @Test
+    void configureProviderMakesItActive() {
+        given()
+            .when().get("/connections/list-providers")
+            .then()
+                .body("providers.find { it.providerId == 'github' }.configured", is(false));
+
+        given()
+            .contentType("application/json")
+            .body("{\"clientId\":\"test-id\",\"clientSecret\":\"test-secret\"}")
+            .when().post("/connections/configure/github")
+            .then()
+                .statusCode(200)
+                .body("configured", is(true));
+
+        given()
+            .when().get("/connections/list-providers")
+            .then()
+                .body("providers.find { it.providerId == 'github' }.configured", is(true));
+    }
 }

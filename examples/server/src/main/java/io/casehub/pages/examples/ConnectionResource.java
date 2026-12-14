@@ -3,10 +3,8 @@ package io.casehub.pages.examples;
 import io.casehub.platform.api.authn.AuthenticationProviderDescriptor;
 import io.casehub.platform.api.authn.ServiceConnection;
 import io.casehub.platform.api.authn.ServiceConnectionStatus;
-import io.casehub.platform.authn.ConnectionEndpointCore;
-import io.casehub.platform.authn.social.OAuthProviderDefinitionLoader;
 import jakarta.inject.Inject;
-import jakarta.inject.Named;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -23,20 +21,18 @@ import java.util.stream.Collectors;
 @Produces(MediaType.APPLICATION_JSON)
 public class ConnectionResource {
 
-    @Inject ConnectionEndpointCore connectionCore;
-
-    @Inject @Named("discoveredProviders")
-    List<OAuthProviderDefinitionLoader.ProviderDescriptor> discoveredProviders;
+    @Inject AuthnService authnService;
+    @Inject ProviderConfigStore configStore;
 
     @GET
     @Path("/list-providers")
     public ProvidersResponse listProviders() {
-        var configuredIds = connectionCore.listProviders().stream()
+        var configuredIds = authnService.listProviders().stream()
                 .map(AuthenticationProviderDescriptor::providerId)
                 .collect(Collectors.toSet());
 
         var providers = new ArrayList<ProviderDto>();
-        for (var d : discoveredProviders) {
+        for (var d : authnService.discoveredProviders()) {
             var scopes = d.scopes() != null ? d.scopes() : Set.<String>of();
             providers.add(new ProviderDto(
                     d.method(),
@@ -49,14 +45,15 @@ public class ConnectionResource {
     @GET
     @Path("/list-connections")
     public ConnectionsResponse listConnections() {
-        var existing = connectionCore.listConnections(
+        var cp = authnService.connectionProvider();
+        var existing = cp.listConnections(
                 AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
         var connectedProviders = existing.stream()
                 .map(ServiceConnection::provider)
                 .collect(Collectors.toSet());
 
         var all = new ArrayList<>(existing);
-        for (var d : discoveredProviders) {
+        for (var d : authnService.discoveredProviders()) {
             if (!connectedProviders.contains(d.method())) {
                 var scopes = d.scopes() != null ? d.scopes() : Set.<String>of();
                 all.add(new ServiceConnection(
@@ -72,11 +69,25 @@ public class ConnectionResource {
     @POST
     @Path("/disconnect/{provider}")
     public java.util.Map<String, Object> disconnect(@PathParam("provider") String provider) {
-        connectionCore.disconnect(provider,
-                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
+        authnService.connectionProvider().disconnect(
+                AuthnProducer.ACTOR_ID, provider, AuthnProducer.TENANCY_ID);
         return java.util.Map.of();
     }
 
+    @POST
+    @Path("/configure/{provider}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public java.util.Map<String, Object> configure(@PathParam("provider") String provider,
+                                                     ConfigureRequest request) {
+        configStore.put(provider, new ProviderConfigStore.ProviderCredentials(
+                request.clientId(), request.clientSecret(),
+                request.redirectUri() != null ? request.redirectUri()
+                        : "http://localhost:8082/oauth-callback.html"));
+        authnService.rebuild();
+        return java.util.Map.of("configured", true);
+    }
+
+    public record ConfigureRequest(String clientId, String clientSecret, String redirectUri) {}
     public record ProviderDto(String providerId, String displayName,
                                String type, Set<String> scopes, boolean configured) {}
     public record ProvidersResponse(List<ProviderDto> providers) {}
