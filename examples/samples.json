@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "description": "CaseHub Pages Examples Gallery",
-  "totalSamples": 122,
+  "totalSamples": 127,
   "categories": [
     {
       "category": "Charts",
@@ -759,6 +759,28 @@
           "tsPath": "Custom Components/Code Editor.ts"
         },
         {
+          "name": "Connection Management",
+          "path": "Custom Components/Connection Management.page.yaml",
+          "category": "Custom Components",
+          "file": "Connection Management.page.yaml",
+          "tags": [
+            "custom",
+            "auth",
+            "connection",
+            "oauth",
+            "passkey",
+            "credentials"
+          ],
+          "tsPath": "Custom Components/Connection Management.ts"
+        },
+        {
+          "name": "Credential Paste",
+          "path": "Custom Components/Credential Paste.page.yaml",
+          "category": "Custom Components",
+          "file": "Credential Paste.page.yaml",
+          "tsPath": "Custom Components/Credential Paste.ts"
+        },
+        {
           "name": "Document Diff",
           "path": "Custom Components/Document Diff.page.yaml",
           "category": "Custom Components",
@@ -823,6 +845,21 @@
             "iframe",
             "embed"
           ]
+        },
+        {
+          "name": "Login Page",
+          "path": "Custom Components/Login Page.page.yaml",
+          "category": "Custom Components",
+          "file": "Login Page.page.yaml",
+          "tags": [
+            "custom",
+            "auth",
+            "login",
+            "oauth",
+            "passkey",
+            "social"
+          ],
+          "tsPath": "Custom Components/Login Page.ts"
         },
         {
           "name": "Markdown Editor",
@@ -1260,6 +1297,13 @@
             "try-it"
           ],
           "tsPath": "Scenarios/Step Catalog.ts"
+        },
+        {
+          "name": "Agent Sessions",
+          "path": "Scenarios/Agent Sessions.page.yaml",
+          "category": "Scenarios",
+          "file": "Agent Sessions.page.yaml",
+          "tsPath": "Scenarios/Agent Sessions.ts"
         }
       ]
     },
@@ -1407,6 +1451,13 @@
             "composition",
             "catalogue"
           ]
+        },
+        {
+          "name": "Connection Management",
+          "path": "Server/Connection Management.page.yaml",
+          "category": "Server",
+          "file": "Connection Management.page.yaml",
+          "tsPath": "Server/Connection Management.ts"
         },
         {
           "name": "Live Event Stream",
