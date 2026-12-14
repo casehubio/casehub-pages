@@ -42,8 +42,6 @@ import io.casehub.platform.authn.social.ServiceConnectionProviderCore;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
-
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.spec.ECGenParameterSpec;
@@ -58,16 +56,6 @@ public class AuthnProducer {
 
     static final String ACTOR_ID = "human:demo-user";
     static final String TENANCY_ID = "demo";
-
-    @ConfigProperty(name = "casehub.authn.social.slack.client-id")
-    Optional<String> slackClientId;
-
-    @ConfigProperty(name = "casehub.authn.social.slack.client-secret")
-    Optional<String> slackClientSecret;
-
-    @ConfigProperty(name = "casehub.authn.social.slack.redirect-uri",
-            defaultValue = "http://localhost:8081/oauth-callback.html")
-    String slackRedirectUri;
 
     // --- In-memory stores ---
 
@@ -158,6 +146,9 @@ public class AuthnProducer {
 
     // --- OAuth providers ---
 
+    @jakarta.inject.Inject
+    org.eclipse.microprofile.config.Config appConfig;
+
     @Produces @Singleton
     public List<AuthenticationProvider> authenticationProviders(
             OAuthHttpClient httpClient,
@@ -169,16 +160,30 @@ public class AuthnProducer {
         var discovered = OAuthProviderDefinitionLoader.discoverAll(
                 Thread.currentThread().getContextClassLoader());
         for (var descriptor : discovered) {
-            if ("slack".equals(descriptor.method()) && slackClientId.isPresent()) {
-                var definition = OAuthProviderDefinitionLoader.merge(
-                        descriptor, slackClientId.get(), slackClientSecret.orElse(""),
-                        slackRedirectUri);
+            var clientId = configValue("casehub.authn.social." + descriptor.method() + ".client-id");
+            if (clientId.isEmpty()) continue;
+            var clientSecret = configValue("casehub.authn.social." + descriptor.method() + ".client-secret").orElse("");
+            var redirectUri = configValue("casehub.authn.social." + descriptor.method() + ".redirect-uri")
+                    .orElse("http://localhost:8082/oauth-callback.html");
+
+            var definition = OAuthProviderDefinitionLoader.merge(
+                    descriptor, clientId.get(), clientSecret, redirectUri);
+
+            if ("slack".equals(descriptor.method())) {
+                providers.add(new SlackOAuthProvider(
+                        definition, httpClient, tokenStore, bindingStore,
+                        userResolver, eventListener));
+            } else {
                 providers.add(new ConfigurableOAuthAuthenticationProvider(
                         definition, httpClient, tokenStore, bindingStore,
                         userResolver, eventListener));
             }
         }
         return List.copyOf(providers);
+    }
+
+    private Optional<String> configValue(String key) {
+        return appConfig.getOptionalValue(key, String.class);
     }
 
     // --- Router ---
