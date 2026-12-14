@@ -3,10 +3,8 @@ package io.casehub.pages.examples;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.UriInfo;
 
 import java.util.Map;
 import java.util.UUID;
@@ -18,23 +16,22 @@ public class MockSocialAuthResource {
     @Inject
     MockAuthStore store;
 
-    @Context
-    UriInfo uriInfo;
-
     @GET
     @Path("/authorize/{provider}")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response authorize(@PathParam("provider") String provider) {
+    public Response authorize(
+            @PathParam("provider") String provider,
+            @HeaderParam("Origin") String origin,
+            @HeaderParam("Referer") String referer) {
         String state = UUID.randomUUID().toString();
         store.setPendingOAuthState(provider, state);
         String code = "mock-code-" + UUID.randomUUID().toString().substring(0, 8);
-        var callbackUri = uriInfo.getBaseUriBuilder()
-                .path("social-auth/callback/{provider}")
-                .queryParam("code", code)
-                .queryParam("state", state)
-                .build(provider);
+        String galleryOrigin = origin != null ? origin
+                : referer != null ? referer.replaceAll("/[^/]*$", "")
+                : "http://localhost:8082";
+        String callbackUrl = galleryOrigin + "/oauth-callback.html?code=" + code + "&state=" + state;
         return Response.ok(Map.of(
-                "authorizationUrl", callbackUri.toString(),
+                "authorizationUrl", callbackUrl,
                 "state", state
         )).build();
     }
