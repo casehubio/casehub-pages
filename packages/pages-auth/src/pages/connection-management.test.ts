@@ -93,4 +93,21 @@ describe('pages-connection-management', () => {
     const googleRow = rows[0] as HTMLElement & { providerConfig: ProviderConfig | null };
     expect(googleRow.providerConfig).toBeNull();
   });
+
+  it('passes Slack connection through to provider-status-row', async () => {
+    const slackConnection: ServiceConnection = {
+      provider: 'slack', status: 'DISCONNECTED', grantedScopes: [],
+      missingScopes: ['channels:read', 'chat:write'], connectedAt: null,
+    };
+    el.connections = [...CONNECTIONS, slackConnection];
+    el.providers = [
+      ...PROVIDERS,
+      { providerId: 'slack', displayName: 'Slack', type: 'oauth' },
+    ];
+    await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('pages-provider-status-row');
+    expect(rows.length).toBe(3);
+    const slackRow = rows[2] as HTMLElement & { connection: ServiceConnection };
+    expect(slackRow.connection.provider).toBe('slack');
+  });
 });
