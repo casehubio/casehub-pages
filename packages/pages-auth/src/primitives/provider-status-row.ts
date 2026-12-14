@@ -34,6 +34,7 @@ export class PagesProviderStatusRow extends LitElement {
   @property({ attribute: false }) providerConfig: ProviderConfig | null = null;
   @property({ type: Boolean }) loading = false;
   @property() error: string | null = null;
+  @property({ type: Boolean }) showSetup = false;
 
   private get resolvedBrand(): ProviderBrand | null {
     return this.brand ?? (this.connection ? defaultBrandRegistry.get(this.connection.provider) : null);
@@ -42,6 +43,7 @@ export class PagesProviderStatusRow extends LitElement {
   static override styles = css`
     :host {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.75rem;
       padding: 0.75rem 1rem;
@@ -91,6 +93,34 @@ export class PagesProviderStatusRow extends LitElement {
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .error-msg { color: var(--pages-danger-11, #721c24); font-size: 0.75rem; margin-top: 0.25rem; }
+    .setup-panel {
+      flex-basis: 100%;
+      padding: 0.75rem;
+      margin-top: 0.25rem;
+      border-top: 1px solid var(--pages-neutral-4, rgba(0,0,0,0.1));
+      font-size: 0.8125rem;
+    }
+    .setup-panel p { margin: 0 0 0.5rem; color: var(--pages-neutral-10, #666); }
+    .setup-panel a { color: var(--pages-primary, #3b82f6); }
+    .setup-panel label { display: block; margin-bottom: 0.25rem; font-weight: 500; font-size: 0.75rem; color: var(--pages-neutral-9, #888); }
+    .setup-panel input {
+      width: 100%; box-sizing: border-box;
+      padding: 0.375rem 0.5rem; margin-bottom: 0.5rem;
+      border: 1px solid var(--pages-neutral-5, rgba(0,0,0,0.12));
+      border-radius: var(--pages-radius-1, 4px);
+      font-family: inherit; font-size: 0.8125rem;
+      background: var(--pages-neutral-1, rgba(255,255,255,0.9));
+      color: inherit;
+    }
+    .setup-panel .redirect-uri {
+      padding: 0.375rem 0.5rem; margin-bottom: 0.5rem;
+      background: var(--pages-neutral-2, rgba(0,0,0,0.03));
+      border-radius: var(--pages-radius-1, 4px);
+      font-family: monospace; font-size: 0.75rem;
+      word-break: break-all; cursor: pointer;
+    }
+    .setup-panel .redirect-uri:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
+    .setup-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
   `;
 
   override connectedCallback(): void {
@@ -116,6 +146,10 @@ export class PagesProviderStatusRow extends LitElement {
     return (this.providerConfig as Record<string, unknown> | null)?.configured !== false;
   }
 
+  private get setupInfo(): { consoleUrl?: string; consoleLabel?: string; redirectUri?: string; instructions?: string } | null {
+    return (this.providerConfig as Record<string, unknown> | null)?.setupInfo as typeof this.setupInfo ?? null;
+  }
+
   override render() {
     if (!this.connection) return nothing;
 
@@ -124,14 +158,14 @@ export class PagesProviderStatusRow extends LitElement {
     const status = this.connection.status;
     const badgeStyle = STATUS_BADGE_STYLES[status];
     const hasScopes = this.connection.grantedScopes.length > 0 || this.connection.missingScopes.length > 0;
-    const disabled = this.loading || (!this.configured && status === 'DISCONNECTED');
+    const needsSetup = !this.configured && status === 'DISCONNECTED';
 
     return html`
       ${brand?.icon ? html`<span class="icon">${unsafeHTML(brand.icon)}</span>` : nothing}
       <div class="info">
         <span class="provider-name">${name}</span>
         <span class="status-badge" style="background:${badgeStyle?.bg};color:${badgeStyle?.fg}">
-          ${!this.configured && status === 'DISCONNECTED' ? 'Not configured' : STATUS_LABELS[status]}
+          ${needsSetup ? 'Not configured' : STATUS_LABELS[status]}
         </span>
         ${hasScopes ? html`
           <div class="scopes">
@@ -143,12 +177,56 @@ export class PagesProviderStatusRow extends LitElement {
         ` : nothing}
         ${this.error ? html`<div class="error-msg" role="alert">${this.error}</div>` : nothing}
       </div>
-      <button class="action-btn" ?disabled=${disabled} @click=${this.handleAction}
-              title=${!this.configured ? 'Set credentials to enable' : ''}>
-        ${ACTION_LABELS[status]}
-      </button>
+      ${needsSetup
+        ? html`<button class="action-btn" @click=${this.toggleSetup}>Configure</button>`
+        : html`<button class="action-btn" ?disabled=${this.loading} @click=${this.handleAction}>
+            ${ACTION_LABELS[status]}
+          </button>`
+      }
+      ${this.showSetup ? this.renderSetupPanel() : nothing}
       ${this.loading ? html`<div class="loading-overlay"><span class="spinner"></span></div>` : nothing}
     `;
+  }
+
+  private renderSetupPanel() {
+    const info = this.setupInfo;
+    return html`
+      <div class="setup-panel">
+        ${info?.instructions ? html`<p>${info.instructions}</p>` : nothing}
+        ${info?.consoleUrl ? html`<p><a href=${info.consoleUrl} target="_blank">${info.consoleLabel ?? 'Developer Console'} ↗</a></p>` : nothing}
+        ${info?.redirectUri ? html`
+          <label>Redirect URI (copy this)</label>
+          <div class="redirect-uri" @click=${this.copyRedirectUri} title="Click to copy">${info.redirectUri}</div>
+        ` : nothing}
+        <label>Client ID</label>
+        <input type="text" id="client-id" placeholder="Paste client ID" />
+        <label>Client Secret</label>
+        <input type="password" id="client-secret" placeholder="Paste client secret" />
+        <div class="setup-actions">
+          <button class="action-btn" @click=${this.saveConfig}>Save</button>
+          <button class="action-btn" @click=${this.toggleSetup}>Cancel</button>
+        </div>
+      </div>
+    `;
+  }
+
+  private toggleSetup(): void {
+    this.showSetup = !this.showSetup;
+  }
+
+  private copyRedirectUri(): void {
+    const uri = this.setupInfo?.redirectUri;
+    if (uri) navigator.clipboard.writeText(uri);
+  }
+
+  private saveConfig(): void {
+    const clientId = (this.shadowRoot?.getElementById('client-id') as HTMLInputElement)?.value;
+    const clientSecret = (this.shadowRoot?.getElementById('client-secret') as HTMLInputElement)?.value;
+    if (!clientId) return;
+    this.showSetup = false;
+    emitPagesEvent(this, AuthTopics.PROVIDER_CONFIGURE, {
+      provider: this.connection.provider, clientId, clientSecret,
+    });
   }
 
   private handleAction(): void {

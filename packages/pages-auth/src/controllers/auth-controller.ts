@@ -234,6 +234,9 @@ export class AuthController {
         setProp(el, 'newCredential', null);
         setProp(el, 'newCredentialSecret', null);
         return;
+      case AuthTopics.PROVIDER_CONFIGURE:
+        return this.handleProviderConfigure(
+          payload as { provider: string; clientId: string; clientSecret: string }, el);
     }
   }
 
@@ -362,6 +365,19 @@ export class AuthController {
       const { credential, secret } = await this.postJson<CreatedCredentialDetail>('/credentials/paste', payload);
       setProp(el, 'newCredential', credential);
       setProp(el, 'newCredentialSecret', secret);
+      await this.refresh();
+    });
+  }
+
+  private async handleProviderConfigure(
+    payload: { provider: string; clientId: string; clientSecret: string },
+    el: Element,
+  ): Promise<void> {
+    await this.withLoading(el, async () => {
+      await this.postJson(`/connections/configure/${encodeURIComponent(payload.provider)}`, {
+        clientId: payload.clientId,
+        clientSecret: payload.clientSecret,
+      });
       await this.refresh();
     });
   }

@@ -37,7 +37,8 @@ public class ConnectionResource {
             providers.add(new ProviderDto(
                     d.method(),
                     d.displayName() != null ? d.displayName() : d.method(),
-                    "oauth", scopes, configuredIds.contains(d.method())));
+                    "oauth", scopes, configuredIds.contains(d.method()),
+                    SETUP_INFO.get(d.method())));
         }
         return new ProvidersResponse(providers);
     }
@@ -89,7 +90,34 @@ public class ConnectionResource {
 
     public record ConfigureRequest(String clientId, String clientSecret, String redirectUri) {}
     public record ProviderDto(String providerId, String displayName,
-                               String type, Set<String> scopes, boolean configured) {}
+                               String type, Set<String> scopes, boolean configured,
+                               ProviderSetupInfo setupInfo) {}
+
+    public record ProviderSetupInfo(String consoleUrl, String consoleLabel,
+                                     String redirectUri, String instructions) {}
+
+    private static final java.util.Map<String, ProviderSetupInfo> SETUP_INFO = java.util.Map.of(
+            "google", new ProviderSetupInfo(
+                    "https://console.cloud.google.com/apis/credentials",
+                    "Google Cloud Console",
+                    "http://localhost:8082/oauth-callback.html",
+                    "Create an OAuth 2.0 Client ID. Set the redirect URI below as an Authorized redirect URI."),
+            "github", new ProviderSetupInfo(
+                    "https://github.com/settings/developers",
+                    "GitHub Developer Settings",
+                    "http://localhost:8082/oauth-callback.html",
+                    "Create a new OAuth App. Set the redirect URI below as the Authorization callback URL."),
+            "slack", new ProviderSetupInfo(
+                    "https://api.slack.com/apps",
+                    "Slack API Apps",
+                    "http://localhost:8082/oauth-callback.html",
+                    "Create a new App. Under OAuth & Permissions, add the redirect URI below and add identity.basic and identity.email as User Token Scopes."),
+            "discord", new ProviderSetupInfo(
+                    "https://discord.com/developers/applications",
+                    "Discord Developer Portal",
+                    "http://localhost:8082/oauth-callback.html",
+                    "Create a new Application. Under OAuth2, add the redirect URI below.")
+    );
     public record ProvidersResponse(List<ProviderDto> providers) {}
     public record ConnectionsResponse(List<ServiceConnection> connections) {}
 }

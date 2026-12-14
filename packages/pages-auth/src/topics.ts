@@ -17,4 +17,5 @@ export const AuthTopics = {
   CREDENTIAL_CREATE_REQUEST: 'credential.create-request',
   CREDENTIAL_PASTE_REQUEST: 'credential.paste-request',
   CREDENTIAL_SECRET_DISMISSED: 'credential.secret-dismissed',
+  PROVIDER_CONFIGURE: 'connection.configure',
 } as const;
