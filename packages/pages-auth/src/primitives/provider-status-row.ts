@@ -112,6 +112,10 @@ export class PagesProviderStatusRow extends LitElement {
     this.setAttribute('aria-label', `${name} — ${status}`);
   }
 
+  private get configured(): boolean {
+    return (this.providerConfig as Record<string, unknown> | null)?.configured !== false;
+  }
+
   override render() {
     if (!this.connection) return nothing;
 
@@ -120,13 +124,14 @@ export class PagesProviderStatusRow extends LitElement {
     const status = this.connection.status;
     const badgeStyle = STATUS_BADGE_STYLES[status];
     const hasScopes = this.connection.grantedScopes.length > 0 || this.connection.missingScopes.length > 0;
+    const disabled = this.loading || (!this.configured && status === 'DISCONNECTED');
 
     return html`
       ${brand?.icon ? html`<span class="icon">${unsafeHTML(brand.icon)}</span>` : nothing}
       <div class="info">
         <span class="provider-name">${name}</span>
         <span class="status-badge" style="background:${badgeStyle?.bg};color:${badgeStyle?.fg}">
-          ${STATUS_LABELS[status]}
+          ${!this.configured && status === 'DISCONNECTED' ? 'Not configured' : STATUS_LABELS[status]}
         </span>
         ${hasScopes ? html`
           <div class="scopes">
@@ -138,7 +143,8 @@ export class PagesProviderStatusRow extends LitElement {
         ` : nothing}
         ${this.error ? html`<div class="error-msg" role="alert">${this.error}</div>` : nothing}
       </div>
-      <button class="action-btn" ?disabled=${this.loading} @click=${this.handleAction}>
+      <button class="action-btn" ?disabled=${disabled} @click=${this.handleAction}
+              title=${!this.configured ? 'Set credentials to enable' : ''}>
         ${ACTION_LABELS[status]}
       </button>
       ${this.loading ? html`<div class="loading-overlay"><span class="spinner"></span></div>` : nothing}
