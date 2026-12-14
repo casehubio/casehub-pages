@@ -162,6 +162,13 @@ public class AuthnProducer {
     org.eclipse.microprofile.config.Config appConfig;
 
     @Produces @Singleton
+    @jakarta.inject.Named("discoveredProviders")
+    public List<OAuthProviderDefinitionLoader.ProviderDescriptor> discoveredProviders() {
+        return OAuthProviderDefinitionLoader.discoverAll(
+                Thread.currentThread().getContextClassLoader());
+    }
+
+    @Produces @Singleton
     public List<AuthenticationProvider> authenticationProviders(
             OAuthHttpClient httpClient,
             OAuthTokenStore tokenStore,
@@ -169,10 +176,9 @@ public class AuthnProducer {
             UserResolver userResolver,
             AuthenticationEventListener eventListener,
             io.casehub.platform.registration.UserProvisioner userProvisioner,
-            io.casehub.platform.api.authn.UserStatusResolver userStatusResolver) {
+            io.casehub.platform.api.authn.UserStatusResolver userStatusResolver,
+            @jakarta.inject.Named("discoveredProviders") List<OAuthProviderDefinitionLoader.ProviderDescriptor> discovered) {
         var providers = new ArrayList<AuthenticationProvider>();
-        var discovered = OAuthProviderDefinitionLoader.discoverAll(
-                Thread.currentThread().getContextClassLoader());
         for (var descriptor : discovered) {
             var clientId = configValue("casehub.authn.social." + descriptor.method() + ".client-id");
             if (clientId.isEmpty()) continue;

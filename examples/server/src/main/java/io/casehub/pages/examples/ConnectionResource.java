@@ -4,7 +4,9 @@ import io.casehub.platform.api.authn.AuthenticationProviderDescriptor;
 import io.casehub.platform.api.authn.ServiceConnection;
 import io.casehub.platform.api.authn.ServiceConnectionStatus;
 import io.casehub.platform.authn.ConnectionEndpointCore;
+import io.casehub.platform.authn.social.OAuthProviderDefinitionLoader;
 import jakarta.inject.Inject;
+import jakarta.inject.Named;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -23,12 +25,24 @@ public class ConnectionResource {
 
     @Inject ConnectionEndpointCore connectionCore;
 
+    @Inject @Named("discoveredProviders")
+    List<OAuthProviderDefinitionLoader.ProviderDescriptor> discoveredProviders;
+
     @GET
     @Path("/list-providers")
     public ProvidersResponse listProviders() {
-        var providers = connectionCore.listProviders().stream()
-                .map(ConnectionResource::toProviderDto)
-                .toList();
+        var configuredIds = connectionCore.listProviders().stream()
+                .map(AuthenticationProviderDescriptor::providerId)
+                .collect(Collectors.toSet());
+
+        var providers = new ArrayList<ProviderDto>();
+        for (var d : discoveredProviders) {
+            var scopes = d.scopes() != null ? d.scopes() : Set.<String>of();
+            providers.add(new ProviderDto(
+                    d.method(),
+                    d.displayName() != null ? d.displayName() : d.method(),
+                    "oauth", scopes, configuredIds.contains(d.method())));
+        }
         return new ProvidersResponse(providers);
     }
 
@@ -42,13 +56,14 @@ public class ConnectionResource {
                 .collect(Collectors.toSet());
 
         var all = new ArrayList<>(existing);
-        for (var provider : connectionCore.listProviders()) {
-            if (!connectedProviders.contains(provider.providerId())) {
+        for (var d : discoveredProviders) {
+            if (!connectedProviders.contains(d.method())) {
+                var scopes = d.scopes() != null ? d.scopes() : Set.<String>of();
                 all.add(new ServiceConnection(
-                        AuthnProducer.ACTOR_ID, provider.providerId(),
+                        AuthnProducer.ACTOR_ID, d.method(),
                         AuthnProducer.TENANCY_ID,
                         ServiceConnectionStatus.DISCONNECTED,
-                        Set.of(), provider.defaultScopes(), null));
+                        Set.of(), scopes, null));
             }
         }
         return new ConnectionsResponse(all);
@@ -62,16 +77,8 @@ public class ConnectionResource {
         return java.util.Map.of();
     }
 
-    private static ProviderDto toProviderDto(AuthenticationProviderDescriptor d) {
-        return new ProviderDto(
-                d.providerId(),
-                d.displayName(),
-                d.type() != null ? d.type().name().toLowerCase() : "oauth",
-                d.defaultScopes());
-    }
-
     public record ProviderDto(String providerId, String displayName,
-                               String type, Set<String> scopes) {}
+                               String type, Set<String> scopes, boolean configured) {}
     public record ProvidersResponse(List<ProviderDto> providers) {}
     public record ConnectionsResponse(List<ServiceConnection> connections) {}
 }

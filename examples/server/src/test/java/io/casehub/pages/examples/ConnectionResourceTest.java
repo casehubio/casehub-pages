@@ -10,24 +10,26 @@ import static org.hamcrest.Matchers.*;
 class ConnectionResourceTest {
 
     @Test
-    void listProvidersReturnsSlack() {
+    void listProvidersReturnsAllDiscovered() {
         given()
             .when().get("/connections/list-providers")
             .then()
                 .statusCode(200)
-                .body("providers", hasSize(greaterThanOrEqualTo(1)))
-                .body("providers[0].providerId", is("slack"))
-                .body("providers[0].type", is("oauth"))
-                .body("providers[0].scopes", notNullValue());
+                .body("providers", hasSize(4))
+                .body("providers.providerId", hasItems("slack", "google", "github", "discord"))
+                .body("providers.find { it.providerId == 'slack' }.type", is("oauth"))
+                .body("providers.find { it.providerId == 'slack' }.configured", is(true))
+                .body("providers.find { it.providerId == 'google' }.configured", is(false));
     }
 
     @Test
-    void listConnectionsIncludesDisconnectedProviders() {
+    void listConnectionsIncludesAllProviders() {
         given()
             .when().get("/connections/list-connections")
             .then()
                 .statusCode(200)
-                .body("connections", hasSize(greaterThanOrEqualTo(1)))
+                .body("connections", hasSize(4))
+                .body("connections.provider", hasItems("slack", "google", "github", "discord"))
                 .body("connections.find { it.provider == 'slack' }.status", is("DISCONNECTED"));
     }
 
@@ -41,14 +43,5 @@ class ConnectionResourceTest {
                 .statusCode(200)
                 .contentType("application/json")
                 .header("Access-Control-Allow-Origin", "http://localhost:8082");
-    }
-
-    @Test
-    void listProvidersHasLowercaseType() {
-        given()
-            .when().get("/connections/list-providers")
-            .then()
-                .statusCode(200)
-                .body("providers[0].type", is("oauth"));
     }
 }
