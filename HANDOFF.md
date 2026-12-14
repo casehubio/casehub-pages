@@ -2,28 +2,42 @@
 
 ## Last Session
 
-Closed #813 and #814 on branch `issue-814-complete-auth-controller-integ`. Both are now landed on main.
+Branch `issue-815-feat-verify-slack-oauth-end-to` covering #815 (Slack OAuth end-to-end) and #826 (mock auth backend).
 
-**#813 (research: agent credential resolution)** — concluded that browser-forwarding provider tokens for server-query and server-relay is wrong-layering. The backend holds the session JWT and vault access; it should resolve credentials internally. `providerTokens` in `DataProviderConfig.serverQuery` is deprecated (annotation only). Browser-direct CORS calls remain the one path that genuinely needs frontend credential injection (#819). Platform issue filed as platform#1157.
+**#815 code changes — complete:**
+- Fixed Login Page gallery fixture (`string[]` → `ProviderConfig[]`) — buttons were invisible
+- Fixed Connection Management gallery fixture (missing `providers` wiring)
+- Created Credential Paste gallery fixture with Slack/GitHub/OpenAI providers
+- Added Slack DISCONNECTED unit test for connection-management (237 tests pass)
+- OAuthFlowController: popup closed in cleanup, 2-min timeout added
+- AuthController: `redirectFallback: false` in handleConnect/handleConsent
 
-**#814 (auth-controller integration)** — verified implementation was complete from the prior session. Code review caught one real issue: `CREDENTIAL_SECRET_DISMISSED` was missing from `onTopic()`, leaving `newCredential` and `newCredentialSecret` set indefinitely after the user dismissed the secret dialog. Fixed and tested (234/234). Also added a Playwright `globalSetup.ts` that fingerprint-checks port 8081 against `/samples.json` before any test runs — catches a "wrong server squatting on the port" situation that caused a 2-hour hang this session.
+**#826 mock auth backend — in progress:**
+- Created mock auth endpoints in examples server, tested end-to-end (authorize → popup → connect)
+- Safari cross-origin fix: callback page served from gallery origin so `window.opener` preserved
+- Mock endpoints removed — replaced with platform `authn-core`, `authn-inmem`, `authn-social-core` dependencies
+- **Next step:** write JAX-RS adapters that delegate to the real platform core classes
+
+**Design review tooling fix (soredium):** `design-review/review.py` defaulted `--model opus` → Opus 5.5 (no Vertex quota). Fixed to read `~/.claude/settings.json` and derive `claude-sonnet-4-6`. Committed and synced.
+
+**Slack App configured:** "Demo App" in `casehub` test workspace. Client ID `12885550104307.12886515871253`. Redirect URL `http://localhost:8081/social-auth/callback/slack`. Scope `channels:read`.
 
 ## Immediate Next Step
 
-Queue continues with #815 (verify Slack OAuth end-to-end) → `work start` on a fresh session.
-
-**AbortSignal timeout gap:** casehubio/casehub-pages#822 — `global-setup.ts` fetch has no timeout. If the socket accepts but the server never responds, global setup hangs. `AbortSignal.timeout(5000)` fixes it. Queued after #819.
+Write JAX-RS adapters in `examples/server/` for platform auth core classes. Dependencies already in `pom.xml`. Wrap: `SocialAuthEndpointCore`, `ConnectionEndpointCore`, `IdentityEndpointCore`, `StaticCredentialEndpointCore`. Use `authn-inmem` for storage. Then test real Slack OAuth through the gallery.
 
 ## Cross-Module
 
-- platform#1099 (Discord OAuth) — blocks #817 (expose Discord in pages)
-- platform#881 (HashiCorp Vault) — blocks #818 (Vault credentials in credential UI)
-- platform#1157 (server-query credential resolution) — prerequisite for removing `providerTokens` from the data layer
+- platform#1098 (Slack OAuth provider) — closed, definition at `META-INF/casehub/oauth-providers/slack.json`
+- platform#1099 (Discord OAuth) — blocks #817
+- platform#881 (HashiCorp Vault) — blocks #818
+- platform#1157 (server-query credential resolution) — prerequisite for removing `providerTokens`
 
 ## References
 
-- `packages/pages-auth/src/controllers/auth-controller.ts` — CRUD handlers, refresh(), completeOAuth, CREDENTIAL_SECRET_DISMISSED fix
-- `packages/pages-auth/src/session/session-bridge.ts` — fetchProviderToken → resolve endpoint
-- `examples/global-setup.ts` — Playwright port 8081 fingerprint check
-- `docs/blog/2026-12-13-mdp13-the-wrong-server.md` — diary
-- `.notes/.plan` — full queue (#815–#822 remaining)
+- `docs/specs/issue-815-feat-verify-slack-oauth-end-to/2026-12-14-slack-oauth-verification-design.md` — spec
+- `examples/server/pom.xml` — platform authn deps added
+- `examples/samples/Server/Connection Management.page.yaml` — live Server tab fixture
+- `examples/samples/oauth-callback.html` — same-origin OAuth callback page
+- `examples/src/casehub-entry.ts` — AuthController exported for gallery fixtures
+- `.notes/.plan` — queue (#815 active, #816–#822 remaining)
