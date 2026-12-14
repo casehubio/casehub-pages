@@ -2,19 +2,28 @@
 
 var loginFull = document.getElementById('login-full');
 if (loginFull) {
-  loginFull.providers = ['google', 'github', 'slack'];
+  loginFull.providers = [
+    { providerId: 'google', displayName: 'Google', type: 'oauth', scopes: ['openid', 'email', 'profile'] },
+    { providerId: 'github', displayName: 'GitHub', type: 'oauth', scopes: ['read:user', 'user:email'] },
+    { providerId: 'slack', displayName: 'Slack', type: 'oauth', scopes: ['channels:read', 'chat:write'] },
+  ];
   loginFull.passkeyEnabled = true;
 }
 
 var loginSocial = document.getElementById('login-social');
 if (loginSocial) {
-  loginSocial.providers = ['google', 'github'];
+  loginSocial.providers = [
+    { providerId: 'google', displayName: 'Google', type: 'oauth', scopes: ['openid', 'email'] },
+    { providerId: 'github', displayName: 'GitHub', type: 'oauth', scopes: ['read:user'] },
+  ];
   loginSocial.passkeyEnabled = false;
 }
 
 var loginSingle = document.getElementById('login-single');
 if (loginSingle) {
-  loginSingle.providers = ['google'];
+  loginSingle.providers = [
+    { providerId: 'google', displayName: 'Google', type: 'oauth', scopes: ['openid'] },
+  ];
   loginSingle.passkeyEnabled = true;
 }
 
