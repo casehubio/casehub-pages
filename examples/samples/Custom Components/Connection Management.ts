@@ -1,21 +1,7 @@
 // pages-auth registered via casehub-entry.ts
-// Try live backend first; fall back to static mock data
 
 var mgmt = document.getElementById('conn-mgmt');
-var connLog = document.getElementById('conn-log');
-
-function logEvent(e) {
-  if (connLog && e.detail && e.detail.topic) {
-    var entry = document.createElement('div');
-    entry.textContent = e.detail.topic + ': ' + JSON.stringify(e.detail.payload || {});
-    connLog.appendChild(entry);
-    connLog.scrollTop = connLog.scrollHeight;
-  }
-}
-document.addEventListener('pages-event', logEvent);
-
-function loadStaticData() {
-  if (!mgmt) return;
+if (mgmt) {
   mgmt.connections = [
     { provider: 'google', status: 'CONNECTED', grantedScopes: ['email', 'profile', 'calendar.readonly'], missingScopes: [], connectedAt: '2026-11-15T10:30:00Z' },
     { provider: 'github', status: 'PARTIAL', grantedScopes: ['user:email'], missingScopes: ['repo', 'read:org'], connectedAt: '2026-10-20T14:00:00Z' },
@@ -32,9 +18,12 @@ function loadStaticData() {
   ];
 }
 
-if (mgmt && window.casehubPages && window.casehubPages.AuthController) {
-  var controller = new window.casehubPages.AuthController({ baseUrl: 'http://localhost:8090' });
-  controller.attach(mgmt);
-} else {
-  loadStaticData();
-}
+var connLog = document.getElementById('conn-log');
+document.addEventListener('pages-event', function(e) {
+  if (connLog && e.detail && e.detail.topic) {
+    var entry = document.createElement('div');
+    entry.textContent = e.detail.topic + ': ' + JSON.stringify(e.detail.payload || {});
+    connLog.appendChild(entry);
+    connLog.scrollTop = connLog.scrollHeight;
+  }
+});
