@@ -19,7 +19,7 @@ import java.util.Map;
 
 @Path("/social-auth")
 @Produces(MediaType.APPLICATION_JSON)
-public class DemoSocialAuthResource {
+public class SocialAuthResource {
 
     @Inject SocialAuthEndpointCore socialAuthCore;
     @Inject SessionEndpointCore sessionCore;
@@ -33,7 +33,7 @@ public class DemoSocialAuthResource {
         if (origin == null) origin = "http://localhost:8081";
 
         var challenge = socialAuthCore.authorize(
-                provider, origin, DemoAuthnProducer.DEMO_TENANCY_ID);
+                provider, origin, AuthnProducer.TENANCY_ID);
         var url = (challenge instanceof OAuthChallengeResponse oauth)
                 ? oauth.authorizationUrl() : "";
         return new AuthorizeResponse(url, challenge.challengeId());

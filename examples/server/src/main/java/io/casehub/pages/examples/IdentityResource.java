@@ -10,7 +10,7 @@ import jakarta.ws.rs.core.MediaType;
 
 @Path("/identity")
 @Produces(MediaType.APPLICATION_JSON)
-public class DemoIdentityResource {
+public class IdentityResource {
 
     @Inject IdentityEndpointCore identityCore;
 

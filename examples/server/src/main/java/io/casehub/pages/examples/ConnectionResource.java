@@ -16,7 +16,7 @@ import java.util.Set;
 
 @Path("/connections")
 @Produces(MediaType.APPLICATION_JSON)
-public class DemoConnectionResource {
+public class ConnectionResource {
 
     @Inject ConnectionEndpointCore connectionCore;
 
@@ -24,7 +24,7 @@ public class DemoConnectionResource {
     @Path("/list-providers")
     public ProvidersResponse listProviders() {
         var providers = connectionCore.listProviders().stream()
-                .map(DemoConnectionResource::toProviderDto)
+                .map(ConnectionResource::toProviderDto)
                 .toList();
         return new ProvidersResponse(providers);
     }
@@ -33,7 +33,7 @@ public class DemoConnectionResource {
     @Path("/list-connections")
     public ConnectionsResponse listConnections() {
         var connections = connectionCore.listConnections(
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
+                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
         return new ConnectionsResponse(connections);
     }
 
@@ -41,7 +41,7 @@ public class DemoConnectionResource {
     @Path("/disconnect/{provider}")
     public void disconnect(@PathParam("provider") String provider) {
         connectionCore.disconnect(provider,
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
+                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
     }
 
     private static ProviderDto toProviderDto(AuthenticationProviderDescriptor d) {

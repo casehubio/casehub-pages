@@ -21,7 +21,7 @@ import java.util.List;
 
 @Path("/credentials")
 @Produces(MediaType.APPLICATION_JSON)
-public class DemoCredentialResource {
+public class CredentialResource {
 
     @Inject StaticCredentialEndpointCore credentialCore;
     @Inject StaticCredentialStore credentialStore;
@@ -30,7 +30,7 @@ public class DemoCredentialResource {
     @Path("/list")
     public CredentialsResponse list() {
         var creds = credentialCore.listCredentials(
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
+                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
         return new CredentialsResponse(creds.stream().map(this::toRecord).toList());
     }
 
@@ -41,7 +41,7 @@ public class DemoCredentialResource {
         var platformRequest = new CreateCredentialRequest(
                 request.name(), resolveType(request.credentialType()), parseExpiry(request.expiresAt()));
         var result = credentialCore.createCredential(platformRequest,
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
+                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
         return new CreateResponse(toRecord(result), result.credential());
     }
 
@@ -50,7 +50,7 @@ public class DemoCredentialResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public CreateResponse rotate(@PathParam("credentialId") String credentialId) {
         var result = credentialCore.rotateCredential(credentialId,
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
+                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
         return new CreateResponse(toRecord(result), result.credential());
     }
 
@@ -58,7 +58,7 @@ public class DemoCredentialResource {
     @Path("/revoke/{credentialId}")
     public void revoke(@PathParam("credentialId") String credentialId) {
         credentialCore.revokeCredential(credentialId,
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
+                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID);
     }
 
     @POST
@@ -67,7 +67,7 @@ public class DemoCredentialResource {
     public CreateResponse paste(PasteRequest request) {
         var now = Instant.now();
         var record = new StaticCredentialRecord(
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID,
+                AuthnProducer.ACTOR_ID, AuthnProducer.TENANCY_ID,
                 request.providerKey(),
                 request.secret(), resolveType(request.credentialType()),
                 now, now, null, parseExpiry(request.expiresAt()));
@@ -84,9 +84,9 @@ public class DemoCredentialResource {
                 toTsCredentialType(r.type()),
                 r.state() != null ? r.state().name() : null,
                 r.createdAt() != null ? r.createdAt().toString() : null,
-                null, // lastUsedAt
+                null,
                 r.expiresAt() != null ? r.expiresAt().toString() : null,
-                null); // graceExpiresAt
+                null);
     }
 
     private static String toTsCredentialType(CredentialType type) {

@@ -12,7 +12,7 @@ import java.time.Instant;
 
 @Path("/sessions")
 @Produces(MediaType.APPLICATION_JSON)
-public class DemoSessionResource {
+public class SessionResource {
 
     @Inject SessionEndpointCore sessionCore;
 

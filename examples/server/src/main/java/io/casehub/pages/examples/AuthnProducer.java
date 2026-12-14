@@ -8,7 +8,6 @@ import io.casehub.platform.api.authn.JwtSigningKeyResolver;
 import io.casehub.platform.api.authn.OAuthTokenStore;
 import io.casehub.platform.api.authn.PublicKeyDescriptor;
 import io.casehub.platform.api.authn.RefreshTokenStore;
-import io.casehub.platform.api.authn.ServiceConnectionProvider;
 import io.casehub.platform.api.authn.SessionStore;
 import io.casehub.platform.api.authn.StaticCredentialStore;
 import io.casehub.platform.api.authn.UserResolver;
@@ -55,10 +54,10 @@ import java.util.Optional;
 import java.util.Set;
 
 @ApplicationScoped
-public class DemoAuthnProducer {
+public class AuthnProducer {
 
-    static final String DEMO_ACTOR_ID = "human:demo-user";
-    static final String DEMO_TENANCY_ID = "demo";
+    static final String ACTOR_ID = "human:demo-user";
+    static final String TENANCY_ID = "demo";
 
     @ConfigProperty(name = "casehub.authn.social.slack.client-id")
     Optional<String> slackClientId;
@@ -120,13 +119,13 @@ public class DemoAuthnProducer {
                 public KeyPair signingKeyPair(String tenancyId) { return keyPair; }
 
                 @Override
-                public String keyId(String tenancyId) { return "demo-key-1"; }
+                public String keyId(String tenancyId) { return "examples-key-1"; }
 
                 @Override
                 public List<PublicKeyDescriptor> publicKeys() { return List.of(); }
             };
         } catch (Exception e) {
-            throw new IllegalStateException("Failed to generate demo signing key", e);
+            throw new IllegalStateException("Failed to generate signing key", e);
         }
     }
 
@@ -205,7 +204,7 @@ public class DemoAuthnProducer {
             AuthenticationEventListener eventListener) {
         OAuthTokenManagerCore.TokenRefreshClient noOpRefresh =
                 (provider, refreshToken) -> {
-                    throw new UnsupportedOperationException("Token refresh not configured in demo");
+                    throw new UnsupportedOperationException("Token refresh not configured");
                 };
         return new OAuthTokenManagerCore(tokenStore, noOpRefresh, eventListener);
     }
@@ -263,13 +262,13 @@ public class DemoAuthnProducer {
     public CurrentPrincipal currentPrincipal() {
         return new CurrentPrincipal() {
             @Override
-            public String actorId() { return DEMO_ACTOR_ID; }
+            public String actorId() { return ACTOR_ID; }
 
             @Override
             public Set<String> groups() { return Set.of(); }
 
             @Override
-            public String tenancyId() { return DEMO_TENANCY_ID; }
+            public String tenancyId() { return TENANCY_ID; }
 
             @Override
             public boolean isCrossTenantAdmin() { return false; }
