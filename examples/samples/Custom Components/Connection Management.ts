@@ -11,6 +11,11 @@ if (mgmt) {
     { credentialId: 'cred-1', displayName: 'MacBook Touch ID', transports: ['internal'], discoverable: true, createdAt: '2026-09-01T08:00:00Z', lastUsedAt: '2026-12-08T16:30:00Z' },
     { credentialId: 'cred-2', displayName: 'YubiKey 5', transports: ['usb', 'nfc'], discoverable: false, createdAt: '2026-06-15T12:00:00Z', lastUsedAt: null },
   ];
+  mgmt.providers = [
+    { providerId: 'google', displayName: 'Google', type: 'oauth', scopes: ['email', 'profile', 'calendar.readonly'] },
+    { providerId: 'github', displayName: 'GitHub', type: 'oauth', scopes: ['user:email', 'repo', 'read:org'] },
+    { providerId: 'slack', displayName: 'Slack', type: 'oauth', scopes: ['channels:read', 'chat:write'] },
+  ];
 }
 
 var connLog = document.getElementById('conn-log');
