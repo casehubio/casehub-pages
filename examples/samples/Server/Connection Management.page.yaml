@@ -7,7 +7,7 @@ pages:
           content: |
             ## pages-connection-management (live)
 
-            Live connection management wired to the mock auth backend on port 8090.
+            Live connection management wired to the examples server auth backend on port 8090.
             Click **Connect** on any provider to test the OAuth popup flow.
             Start the backend: `./start-server.sh` in `examples/`.
       - at: { x: 0, y: 1, w: 12, h: 6 }
