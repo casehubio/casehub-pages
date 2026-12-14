@@ -54,7 +54,8 @@ import java.util.Set;
 @ApplicationScoped
 public class AuthnProducer {
 
-    static final String ACTOR_ID = "human:demo-user";
+    static final String ACTOR_ID = "demo-user";
+    static final String ACTOR_PRINCIPAL = "human:" + ACTOR_ID;
     static final String TENANCY_ID = "demo";
 
     // --- In-memory stores ---
@@ -147,8 +148,7 @@ public class AuthnProducer {
     @Produces @Singleton
     public io.casehub.platform.registration.UserProvisioner userProvisioner() {
         return (email, tenancyId, provider, emailVerified) ->
-                Optional.of(io.casehub.platform.api.identity.PrincipalId.human(
-                        java.util.UUID.randomUUID().toString()));
+                Optional.of(io.casehub.platform.api.identity.PrincipalId.parse(ACTOR_PRINCIPAL));
     }
 
     @Produces @Singleton
@@ -281,7 +281,7 @@ public class AuthnProducer {
     public CurrentPrincipal currentPrincipal() {
         return new CurrentPrincipal() {
             @Override
-            public String actorId() { return ACTOR_ID; }
+            public String actorId() { return ACTOR_PRINCIPAL; }
 
             @Override
             public Set<String> groups() { return Set.of(); }
