@@ -27,7 +27,24 @@ public class MockAuthStore {
     }
 
     public List<Map<String, Object>> getConnections() {
-        return new ArrayList<>(connections.values());
+        var result = new ArrayList<Map<String, Object>>();
+        for (var provider : PROVIDERS) {
+            String pid = (String) provider.get("providerId");
+            if (connections.containsKey(pid)) {
+                result.add(connections.get(pid));
+            } else {
+                @SuppressWarnings("unchecked")
+                List<String> scopes = (List<String>) provider.get("scopes");
+                result.add(Map.of(
+                        "provider", pid,
+                        "status", "DISCONNECTED",
+                        "grantedScopes", List.of(),
+                        "missingScopes", scopes != null ? scopes : List.of(),
+                        "connectedAt", ""
+                ));
+            }
+        }
+        return result;
     }
 
     @SuppressWarnings("unchecked")

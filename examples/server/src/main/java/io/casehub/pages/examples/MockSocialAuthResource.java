@@ -58,7 +58,7 @@ public class MockSocialAuthResource {
                         { type: 'oauth-callback', code: '%s', state: '%s' },
                         '*'
                     );
-                    window.close();
+                    setTimeout(function() { window.close(); }, 500);
                 } else {
                     document.body.textContent = 'OAuth complete. You can close this window.';
                 }
