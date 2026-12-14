@@ -126,6 +126,43 @@ describe('OAuthFlowController', () => {
     expect(result.state).toBe('second');
   });
 
+  it('closes first popup when start() called twice', async () => {
+    const fakePopup1 = { closed: false, close: vi.fn() } as unknown as Window;
+    const fakePopup2 = { closed: false, close: vi.fn() } as unknown as Window;
+    openSpy.mockReturnValueOnce(fakePopup1).mockReturnValueOnce(fakePopup2);
+
+    controller.start({
+      authorizationUrl: 'https://example.com?state=first',
+      state: 'first',
+      expectedOrigin: 'http://localhost:8080',
+    });
+
+    controller.start({
+      authorizationUrl: 'https://example.com?state=second',
+      state: 'second',
+      expectedOrigin: 'http://localhost:8080',
+    });
+
+    expect(fakePopup1.close).toHaveBeenCalled();
+  });
+
+  it('rejects with timeout after 2 minutes if no callback received', async () => {
+    vi.useFakeTimers();
+    const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
+    openSpy.mockReturnValue(fakePopup);
+
+    const promise = controller.start({
+      authorizationUrl: 'https://example.com?state=abc',
+      state: 'abc',
+      expectedOrigin: 'http://localhost:8080',
+    });
+
+    vi.advanceTimersByTime(2 * 60 * 1000);
+
+    await expect(promise).rejects.toThrow('OAuth popup timed out');
+    vi.useRealTimers();
+  });
+
   it('rejects when popup is closed by user', async () => {
     vi.useFakeTimers();
     const fakePopup = { closed: false, close: vi.fn() } as unknown as Window & { closed: boolean };

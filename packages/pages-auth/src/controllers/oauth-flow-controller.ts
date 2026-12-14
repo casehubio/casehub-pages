@@ -50,7 +50,6 @@ export class OAuthFlowController {
         if (data.state !== state) return;
 
         this.doCleanup();
-        popup.close();
         resolve({ code: data.code, state: data.state });
       };
 
@@ -61,9 +60,16 @@ export class OAuthFlowController {
         }
       }, 500);
 
+      const timeoutId = window.setTimeout(() => {
+        this.doCleanup();
+        reject(new Error('OAuth popup timed out — please try again'));
+      }, 2 * 60 * 1000);
+
       this.cleanup = () => {
         window.removeEventListener('message', onMessage);
         window.clearInterval(pollTimer);
+        window.clearTimeout(timeoutId);
+        popup.close();
         this.cleanup = null;
       };
 
