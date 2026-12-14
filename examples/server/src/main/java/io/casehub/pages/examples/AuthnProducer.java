@@ -144,6 +144,18 @@ public class AuthnProducer {
         return (email, tenancyId) -> Optional.empty();
     }
 
+    @Produces @Singleton
+    public io.casehub.platform.registration.UserProvisioner userProvisioner() {
+        return (email, tenancyId, provider, emailVerified) ->
+                Optional.of(io.casehub.platform.api.identity.PrincipalId.human(
+                        java.util.UUID.randomUUID().toString()));
+    }
+
+    @Produces @Singleton
+    public io.casehub.platform.api.authn.UserStatusResolver userStatusResolver() {
+        return (actorId, tenancyId) -> Optional.of("ACTIVE");
+    }
+
     // --- OAuth providers ---
 
     @jakarta.inject.Inject
@@ -155,7 +167,9 @@ public class AuthnProducer {
             OAuthTokenStore tokenStore,
             IdentityBindingStore bindingStore,
             UserResolver userResolver,
-            AuthenticationEventListener eventListener) {
+            AuthenticationEventListener eventListener,
+            io.casehub.platform.registration.UserProvisioner userProvisioner,
+            io.casehub.platform.api.authn.UserStatusResolver userStatusResolver) {
         var providers = new ArrayList<AuthenticationProvider>();
         var discovered = OAuthProviderDefinitionLoader.discoverAll(
                 Thread.currentThread().getContextClassLoader());
@@ -171,12 +185,12 @@ public class AuthnProducer {
 
             if ("slack".equals(descriptor.method())) {
                 providers.add(new SlackOAuthProvider(
-                        definition, httpClient, tokenStore, bindingStore,
-                        userResolver, eventListener));
+                        definition, new SlackOAuthHttpClient(httpClient), tokenStore, bindingStore,
+                        userResolver, eventListener, userProvisioner, userStatusResolver));
             } else {
                 providers.add(new ConfigurableOAuthAuthenticationProvider(
                         definition, httpClient, tokenStore, bindingStore,
-                        userResolver, eventListener));
+                        userResolver, eventListener, userProvisioner, userStatusResolver));
             }
         }
         return List.copyOf(providers);

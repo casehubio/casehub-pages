@@ -32,36 +32,34 @@ class SocialAuthResourceTest {
     }
 
     @Test
-    void callbackWithInvalidStateReturns400() {
+    void callbackWithInvalidStateReturnsError() {
         given()
             .contentType("application/json")
             .header("Origin", "http://localhost:8082")
             .body("{\"provider\":\"slack\",\"code\":\"fake\",\"state\":\"nonexistent\"}")
             .when().post("/social-auth/callback")
             .then()
-                .statusCode(400)
+                .statusCode(502)
                 .header("Access-Control-Allow-Origin", "http://localhost:8082")
                 .body("error", containsString("Challenge not found"));
     }
 
     @Test
     void callbackWithValidStateCallsSlackTokenEndpoint() {
-        // Step 1: authorize — creates a challenge in the in-memory store
         var state = given()
             .when().get("/social-auth/authorize/slack")
             .then()
                 .statusCode(200)
             .extract().path("state").toString();
 
-        // Step 2: callback with the real state but a fake code
-        // Slack will reject the code, but the challenge lookup should succeed.
-        // The error should be from Slack's token exchange, not "Challenge not found".
+        // Callback with real state but fake code — Slack rejects the code,
+        // but the challenge lookup succeeds (error is from token exchange).
         given()
             .contentType("application/json")
             .body("{\"provider\":\"slack\",\"code\":\"fake-code\",\"state\":\"" + state + "\"}")
             .when().post("/social-auth/callback")
             .then()
-                .statusCode(anyOf(is(400), is(500)))
+                .statusCode(502)
                 .body("error", not(containsString("Challenge not found")));
     }
 

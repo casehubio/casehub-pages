@@ -5,17 +5,13 @@ import io.casehub.platform.api.authn.AuthenticationEventListener;
 import io.casehub.platform.api.authn.IdentityBindingStore;
 import io.casehub.platform.api.authn.OAuthTokenStore;
 import io.casehub.platform.api.authn.UserResolver;
+import io.casehub.platform.api.authn.UserStatusResolver;
 import io.casehub.platform.authn.social.ConfigurableOAuthAuthenticationProvider;
 import io.casehub.platform.authn.social.OAuthHttpClient;
+import io.casehub.platform.registration.UserProvisioner;
 
 import java.util.Map;
 
-/**
- * Slack v2 OAuth sends identity scopes as {@code user_scope}, not {@code scope}.
- * The base provider puts everything in {@code scope} which Slack rejects.
- * This subclass moves the configured scopes to {@code user_scope} and leaves
- * {@code scope} empty so the authorization URL is v2-compatible.
- */
 public class SlackOAuthProvider extends ConfigurableOAuthAuthenticationProvider {
 
     private final ProviderDefinition definition;
@@ -25,9 +21,11 @@ public class SlackOAuthProvider extends ConfigurableOAuthAuthenticationProvider 
                                OAuthTokenStore tokenStore,
                                IdentityBindingStore bindingStore,
                                UserResolver userResolver,
-                               AuthenticationEventListener eventListener) {
+                               AuthenticationEventListener eventListener,
+                               UserProvisioner userProvisioner,
+                               UserStatusResolver userStatusResolver) {
         super(withEmptyScopes(definition), httpClient, tokenStore, bindingStore,
-                userResolver, eventListener);
+                userResolver, eventListener, userProvisioner, userStatusResolver);
         this.definition = definition;
     }
 

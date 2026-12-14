@@ -6,9 +6,27 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
+import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 
 public class CorsFilter {
+
+    @ServerRequestFilter
+    public Response handlePreflight(ContainerRequestContext request) {
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            String origin = request.getHeaderString("Origin");
+            if (origin != null) {
+                return Response.ok()
+                        .header("Access-Control-Allow-Origin", origin)
+                        .header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+                        .header("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization")
+                        .header("Access-Control-Allow-Credentials", "true")
+                        .header("Access-Control-Max-Age", "86400")
+                        .build();
+            }
+        }
+        return null;
+    }
 
     @ServerResponseFilter
     public void addCorsHeaders(ContainerRequestContext request, ContainerResponseContext response) {

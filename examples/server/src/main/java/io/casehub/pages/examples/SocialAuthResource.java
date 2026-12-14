@@ -42,12 +42,21 @@ public class SocialAuthResource {
     @POST
     @Path("/callback")
     @Consumes(MediaType.APPLICATION_JSON)
-    public SessionTokenResponse callback(CallbackRequest request) {
-        var tokens = sessionCore.create(
-                request.provider(), request.state(), Map.of("code", request.code()));
-        var expiresAt = Instant.now().plusSeconds(tokens.expiresInSeconds());
-        return new SessionTokenResponse(
-                tokens.accessToken(), expiresAt.toString(), tokens.refreshToken());
+    public jakarta.ws.rs.core.Response callback(CallbackRequest request) {
+        try {
+            var tokens = sessionCore.create(
+                    request.provider(), request.state(), Map.of("code", request.code()));
+            var expiresAt = Instant.now().plusSeconds(tokens.expiresInSeconds());
+            return jakarta.ws.rs.core.Response.ok(new SessionTokenResponse(
+                    tokens.accessToken(), expiresAt.toString(), tokens.refreshToken())).build();
+        } catch (Exception e) {
+            var msg = e.getMessage() != null
+                    ? e.getMessage().replace("\\", "\\\\").replace("\"", "\\\"") : "OAuth callback failed";
+            return jakarta.ws.rs.core.Response.status(502)
+                    .type(MediaType.APPLICATION_JSON)
+                    .entity("{\"error\":\"" + msg + "\"}")
+                    .build();
+        }
     }
 
     public record AuthorizeResponse(String authorizationUrl, String state) {}
