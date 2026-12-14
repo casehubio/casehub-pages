@@ -12,6 +12,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
 import java.util.List;
+import java.util.Set;
 
 @Path("/connections")
 @Produces(MediaType.APPLICATION_JSON)
@@ -22,14 +23,18 @@ public class DemoConnectionResource {
     @GET
     @Path("/list-providers")
     public ProvidersResponse listProviders() {
-        return new ProvidersResponse(connectionCore.listProviders());
+        var providers = connectionCore.listProviders().stream()
+                .map(DemoConnectionResource::toProviderDto)
+                .toList();
+        return new ProvidersResponse(providers);
     }
 
     @GET
     @Path("/list-connections")
     public ConnectionsResponse listConnections() {
-        return new ConnectionsResponse(connectionCore.listConnections(
-                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID));
+        var connections = connectionCore.listConnections(
+                DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
+        return new ConnectionsResponse(connections);
     }
 
     @POST
@@ -39,6 +44,16 @@ public class DemoConnectionResource {
                 DemoAuthnProducer.DEMO_ACTOR_ID, DemoAuthnProducer.DEMO_TENANCY_ID);
     }
 
-    public record ProvidersResponse(List<AuthenticationProviderDescriptor> providers) {}
+    private static ProviderDto toProviderDto(AuthenticationProviderDescriptor d) {
+        return new ProviderDto(
+                d.providerId(),
+                d.displayName(),
+                d.type() != null ? d.type().name().toLowerCase() : "oauth",
+                d.defaultScopes());
+    }
+
+    public record ProviderDto(String providerId, String displayName,
+                               String type, Set<String> scopes) {}
+    public record ProvidersResponse(List<ProviderDto> providers) {}
     public record ConnectionsResponse(List<ServiceConnection> connections) {}
 }

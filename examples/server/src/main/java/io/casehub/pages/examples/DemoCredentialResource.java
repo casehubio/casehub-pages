@@ -81,7 +81,7 @@ public class DemoCredentialResource {
                 ? r.credential().substring(0, 4) : null;
         return new CredentialRecord(
                 r.provider(), r.provider(), prefix,
-                r.type() != null ? r.type().name() : null,
+                toTsCredentialType(r.type()),
                 r.state() != null ? r.state().name() : null,
                 r.createdAt() != null ? r.createdAt().toString() : null,
                 null, // lastUsedAt
@@ -89,8 +89,15 @@ public class DemoCredentialResource {
                 null); // graceExpiresAt
     }
 
+    private static String toTsCredentialType(CredentialType type) {
+        if (type == null) return null;
+        if (type == CredentialType.PERSONAL_ACCESS_TOKEN) return "PAT";
+        return type.name();
+    }
+
     private static CredentialType resolveType(String credentialType) {
         if (credentialType == null) return CredentialType.API_KEY;
+        if ("PAT".equals(credentialType)) return CredentialType.PERSONAL_ACCESS_TOKEN;
         return CredentialType.valueOf(credentialType);
     }
 
