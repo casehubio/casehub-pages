@@ -22,21 +22,37 @@ public class CorsFilter {
     }
 
     @Provider
-    public static class AuthExceptionMapper implements ExceptionMapper<Exception> {
+    public static class InvalidChallengeMapper
+            implements ExceptionMapper<io.casehub.platform.api.authn.InvalidChallengeException> {
         @Override
-        public Response toResponse(Exception e) {
-            int status = 500;
-            if (e instanceof io.casehub.platform.api.authn.InvalidChallengeException) status = 400;
-            if (e instanceof io.casehub.platform.api.authn.UnknownMethodException) status = 404;
-            return Response.status(status)
-                    .type(MediaType.APPLICATION_JSON)
-                    .entity("{\"error\":\"" + escapeJson(e.getMessage()) + "\"}")
-                    .build();
+        public Response toResponse(io.casehub.platform.api.authn.InvalidChallengeException e) {
+            return errorResponse(400, e.getMessage());
         }
+    }
 
-        private static String escapeJson(String s) {
-            if (s == null) return "Internal error";
-            return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    @Provider
+    public static class UnknownMethodMapper
+            implements ExceptionMapper<io.casehub.platform.api.authn.UnknownMethodException> {
+        @Override
+        public Response toResponse(io.casehub.platform.api.authn.UnknownMethodException e) {
+            return errorResponse(404, e.getMessage());
         }
+    }
+
+    @Provider
+    public static class OAuthExceptionMapper
+            implements ExceptionMapper<io.casehub.platform.authn.social.OAuthException> {
+        @Override
+        public Response toResponse(io.casehub.platform.authn.social.OAuthException e) {
+            return errorResponse(502, e.getMessage());
+        }
+    }
+
+    private static Response errorResponse(int status, String message) {
+        var msg = message != null ? message.replace("\\", "\\\\").replace("\"", "\\\"") : "Error";
+        return Response.status(status)
+                .type(MediaType.APPLICATION_JSON)
+                .entity("{\"error\":\"" + msg + "\"}")
+                .build();
     }
 }
