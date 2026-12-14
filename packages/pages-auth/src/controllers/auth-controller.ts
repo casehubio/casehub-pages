@@ -246,6 +246,7 @@ export class AuthController {
         authorizationUrl,
         state,
         expectedOrigin: this.expectedOrigin,
+        redirectFallback: false,
       });
       await this.completeOAuth(payload.provider, result.code, result.state, el);
       await this.refresh();
@@ -268,6 +269,7 @@ export class AuthController {
         authorizationUrl,
         state,
         expectedOrigin: this.expectedOrigin,
+        redirectFallback: false,
       });
       await this.completeOAuth(payload.provider, result.code, result.state, el);
       await this.refresh();
