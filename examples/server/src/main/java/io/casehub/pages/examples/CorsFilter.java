@@ -12,7 +12,8 @@ public class CorsFilter {
         if (origin != null) {
             response.getHeaders().putSingle("Access-Control-Allow-Origin", origin);
             response.getHeaders().putSingle("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-            response.getHeaders().putSingle("Access-Control-Allow-Headers", "Content-Type");
+            response.getHeaders().putSingle("Access-Control-Allow-Headers", "Content-Type, Accept");
+            response.getHeaders().putSingle("Access-Control-Allow-Credentials", "true");
         }
     }
 }

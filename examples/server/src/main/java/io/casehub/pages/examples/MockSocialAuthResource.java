@@ -56,7 +56,7 @@ public class MockSocialAuthResource {
                 if (window.opener) {
                     window.opener.postMessage(
                         { type: 'oauth-callback', code: '%s', state: '%s' },
-                        window.opener.location.origin
+                        '*'
                     );
                     window.close();
                 } else {
