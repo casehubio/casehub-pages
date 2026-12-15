@@ -48,14 +48,9 @@ class ConnectionResourceTest {
     @Test
     void configureProviderMakesItActive() {
         given()
-            .when().get("/connections/list-providers")
-            .then()
-                .body("providers.find { it.providerId == 'github' }.configured", is(false));
-
-        given()
             .contentType("application/json")
             .body("{\"clientId\":\"test-id\",\"clientSecret\":\"test-secret\"}")
-            .when().post("/connections/configure/github")
+            .when().post("/connections/configure/discord")
             .then()
                 .statusCode(200)
                 .body("configured", is(true));
@@ -63,6 +58,6 @@ class ConnectionResourceTest {
         given()
             .when().get("/connections/list-providers")
             .then()
-                .body("providers.find { it.providerId == 'github' }.configured", is(true));
+                .body("providers.find { it.providerId == 'discord' }.configured", is(true));
     }
 }

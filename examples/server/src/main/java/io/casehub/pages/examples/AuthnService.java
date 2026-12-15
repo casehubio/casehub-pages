@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @ApplicationScoped
 public class AuthnService {
 
-    @Inject ProviderConfigStore configStore;
+    @Inject io.casehub.platform.api.authn.ProviderConfigStore configStore;
     @Inject OAuthHttpClient httpClient;
     @Inject OAuthTokenStore tokenStore;
     @Inject IdentityBindingStore bindingStore;
@@ -54,8 +54,24 @@ public class AuthnService {
     void init() {
         discovered = OAuthProviderDefinitionLoader.discoverAll(
                 Thread.currentThread().getContextClassLoader());
-        configStore.loadFromConfig();
+        seedFromEnv();
         rebuild();
+    }
+
+    private void seedFromEnv() {
+        org.eclipse.microprofile.config.ConfigProvider.getConfig()
+                .getOptionalValue("casehub.authn.social.slack.client-id", String.class)
+                .ifPresent(clientId -> {
+                    if (!configStore.isConfigured("slack")) {
+                        configStore.store("slack", new io.casehub.platform.api.authn.ProviderCredentials(
+                                clientId,
+                                org.eclipse.microprofile.config.ConfigProvider.getConfig()
+                                        .getOptionalValue("casehub.authn.social.slack.client-secret", String.class).orElse(""),
+                                org.eclipse.microprofile.config.ConfigProvider.getConfig()
+                                        .getOptionalValue("casehub.authn.social.slack.redirect-uri", String.class)
+                                        .orElse("http://localhost:8082/oauth-callback.html")));
+                    }
+                });
     }
 
     public void rebuild() {
@@ -77,22 +93,31 @@ public class AuthnService {
 
     private List<AuthenticationProvider> buildProviders() {
         var providers = new ArrayList<AuthenticationProvider>();
+        var storeCredentials = configStore.all();
         for (var descriptor : discovered) {
-            var creds = configStore.get(descriptor.method());
-            if (creds.isEmpty()) continue;
-            var c = creds.get();
-            var definition = OAuthProviderDefinitionLoader.merge(
-                    descriptor, c.clientId(), c.clientSecret(), c.redirectUri());
-
-            if ("slack".equals(descriptor.method())) {
-                providers.add(new SlackOAuthProvider(
-                        definition, new SlackOAuthHttpClient(httpClient), tokenStore, bindingStore,
-                        userResolver, eventListener, userProvisioner, userStatusResolver));
-            } else {
-                providers.add(new ConfigurableOAuthAuthenticationProvider(
-                        definition, httpClient, tokenStore, bindingStore,
-                        userResolver, eventListener, userProvisioner, userStatusResolver));
+            if (Boolean.TRUE.equals(descriptor.mock())) {
+                var mi = descriptor.mockIdentity();
+                if (mi != null) {
+                    var redirectUri = storeCredentials.containsKey(descriptor.method())
+                            ? storeCredentials.get(descriptor.method()).redirectUri()
+                            : "http://localhost:8082/oauth-callback.html";
+                    providers.add(new io.casehub.platform.authn.inmem.MockOAuthAuthenticationProvider(
+                            descriptor.method(), descriptor.displayName() != null ? descriptor.displayName() : descriptor.method(),
+                            redirectUri,
+                            new io.casehub.platform.authn.inmem.MockOAuthAuthenticationProvider.MockIdentity(
+                                    mi.externalId(), mi.email(), mi.name(),
+                                    mi.emailVerified() != null && mi.emailVerified()),
+                            descriptor.scopes() != null ? descriptor.scopes() : java.util.Set.of()));
+                }
+                continue;
             }
+            var creds = storeCredentials.get(descriptor.method());
+            if (creds == null) continue;
+            var definition = OAuthProviderDefinitionLoader.merge(
+                    descriptor, creds.clientId(), creds.clientSecret(), creds.redirectUri());
+            providers.add(new ConfigurableOAuthAuthenticationProvider(
+                    definition, httpClient, tokenStore, bindingStore,
+                    userResolver, eventListener, userProvisioner, userStatusResolver));
         }
         return providers;
     }

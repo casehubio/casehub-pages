@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 public class ConnectionResource {
 
     @Inject AuthnService authnService;
-    @Inject ProviderConfigStore configStore;
+    @Inject io.casehub.platform.api.authn.ProviderConfigStore configStore;
 
     @GET
     @Path("/list-providers")
@@ -80,7 +80,7 @@ public class ConnectionResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public java.util.Map<String, Object> configure(@PathParam("provider") String provider,
                                                      ConfigureRequest request) {
-        configStore.put(provider, new ProviderConfigStore.ProviderCredentials(
+        configStore.store(provider, new io.casehub.platform.api.authn.ProviderCredentials(
                 request.clientId(), request.clientSecret(),
                 request.redirectUri() != null ? request.redirectUri()
                         : "http://localhost:8082/oauth-callback.html"));

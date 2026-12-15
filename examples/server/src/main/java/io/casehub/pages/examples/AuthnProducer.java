@@ -151,6 +151,14 @@ public class AuthnProducer {
         return new StaticCredentialEndpointCore(credentialStore);
     }
 
+    // --- Provider config store (file-based, persists to ~/.casehub/) ---
+
+    @Produces @ApplicationScoped
+    public io.casehub.platform.api.authn.ProviderConfigStore providerConfigStore() {
+        return new io.casehub.platform.authn.inmem.FileProviderConfigStore(
+                java.nio.file.Path.of(System.getProperty("user.home"), ".casehub", "oauth-providers.json"));
+    }
+
     // --- Connection infra (stable — not rebuilt) ---
 
     @Produces @ApplicationScoped
