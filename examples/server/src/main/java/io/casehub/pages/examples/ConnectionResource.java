@@ -24,6 +24,11 @@ public class ConnectionResource {
     @Inject AuthnService authnService;
     @Inject io.casehub.platform.api.authn.ProviderConfigStore configStore;
 
+    @org.eclipse.microprofile.config.inject.ConfigProperty(
+            name = "casehub.authn.default-redirect-uri",
+            defaultValue = "http://localhost:8082/samples/oauth-callback.html")
+    String defaultRedirectUri;
+
     @GET
     @Path("/list-providers")
     public ProvidersResponse listProviders() {
@@ -38,7 +43,7 @@ public class ConnectionResource {
                     d.method(),
                     d.displayName() != null ? d.displayName() : d.method(),
                     "oauth", scopes, configuredIds.contains(d.method()),
-                    SETUP_INFO.get(d.method())));
+                    setupInfo(d.method())));
         }
         return new ProvidersResponse(providers);
     }
@@ -82,8 +87,7 @@ public class ConnectionResource {
                                                      ConfigureRequest request) {
         configStore.store(provider, new io.casehub.platform.api.authn.ProviderCredentials(
                 request.clientId(), request.clientSecret(),
-                request.redirectUri() != null ? request.redirectUri()
-                        : "http://localhost:8082/samples/oauth-callback.html"));
+                request.redirectUri() != null ? request.redirectUri() : defaultRedirectUri));
         authnService.rebuild();
         return java.util.Map.of("configured", true);
     }
@@ -96,28 +100,22 @@ public class ConnectionResource {
     public record ProviderSetupInfo(String consoleUrl, String consoleLabel,
                                      String redirectUri, String instructions) {}
 
-    private static final java.util.Map<String, ProviderSetupInfo> SETUP_INFO = java.util.Map.of(
-            "google", new ProviderSetupInfo(
-                    "https://console.cloud.google.com/apis/credentials",
-                    "Google Cloud Console",
-                    "http://localhost:8082/samples/oauth-callback.html",
-                    "Create an OAuth 2.0 Client ID. Set the redirect URI below as an Authorized redirect URI."),
-            "github", new ProviderSetupInfo(
-                    "https://github.com/settings/developers",
-                    "GitHub Developer Settings",
-                    "http://localhost:8082/samples/oauth-callback.html",
-                    "Create a new OAuth App. Set the redirect URI below as the Authorization callback URL."),
-            "slack", new ProviderSetupInfo(
-                    "https://api.slack.com/apps",
-                    "Slack API Apps",
-                    "http://localhost:8082/samples/oauth-callback.html",
-                    "Create a new App. Under OAuth & Permissions, add the redirect URI below and add identity.basic and identity.email as User Token Scopes."),
-            "discord", new ProviderSetupInfo(
-                    "https://discord.com/developers/applications",
-                    "Discord Developer Portal",
-                    "http://localhost:8082/samples/oauth-callback.html",
-                    "Create a new Application. Under OAuth2, add the redirect URI below.")
+    private static final java.util.Map<String, String[]> SETUP_TEMPLATES = java.util.Map.of(
+            "google", new String[]{"https://console.cloud.google.com/apis/credentials", "Google Cloud Console",
+                    "Create an OAuth 2.0 Client ID. Set the redirect URI below as an Authorized redirect URI."},
+            "github", new String[]{"https://github.com/settings/developers", "GitHub Developer Settings",
+                    "Create a new OAuth App. Set the redirect URI below as the Authorization callback URL."},
+            "slack", new String[]{"https://api.slack.com/apps", "Slack API Apps",
+                    "Create a new App. Under OAuth & Permissions, add the redirect URI below and add identity.basic and identity.email as User Token Scopes."},
+            "discord", new String[]{"https://discord.com/developers/applications", "Discord Developer Portal",
+                    "Create a new Application. Under OAuth2, add the redirect URI below."}
     );
+
+    private ProviderSetupInfo setupInfo(String provider) {
+        var t = SETUP_TEMPLATES.get(provider);
+        if (t == null) return new ProviderSetupInfo(null, null, defaultRedirectUri, null);
+        return new ProviderSetupInfo(t[0], t[1], defaultRedirectUri, t[2]);
+    }
     public record ProvidersResponse(List<ProviderDto> providers) {}
     public record ConnectionsResponse(List<ServiceConnection> connections) {}
 }

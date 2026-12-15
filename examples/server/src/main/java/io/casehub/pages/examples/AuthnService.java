@@ -34,6 +34,11 @@ public class AuthnService {
 
     @Inject io.casehub.platform.api.authn.ProviderConfigStore configStore;
     @Inject OAuthHttpClient httpClient;
+
+    @org.eclipse.microprofile.config.inject.ConfigProperty(
+            name = "casehub.authn.default-redirect-uri",
+            defaultValue = "http://localhost:8082/samples/oauth-callback.html")
+    String defaultRedirectUri;
     @Inject OAuthTokenStore tokenStore;
     @Inject IdentityBindingStore bindingStore;
     @Inject UserResolver userResolver;
@@ -69,7 +74,7 @@ public class AuthnService {
                                         .getOptionalValue("casehub.authn.social.slack.client-secret", String.class).orElse(""),
                                 org.eclipse.microprofile.config.ConfigProvider.getConfig()
                                         .getOptionalValue("casehub.authn.social.slack.redirect-uri", String.class)
-                                        .orElse("http://localhost:8082/samples/oauth-callback.html")));
+                                        .orElse(defaultRedirectUri)));
                     }
                 });
     }
@@ -100,7 +105,7 @@ public class AuthnService {
                 if (mi != null) {
                     var redirectUri = storeCredentials.containsKey(descriptor.method())
                             ? storeCredentials.get(descriptor.method()).redirectUri()
-                            : "http://localhost:8082/samples/oauth-callback.html";
+                            : defaultRedirectUri;
                     providers.add(new io.casehub.platform.authn.inmem.MockOAuthAuthenticationProvider(
                             descriptor.method(), descriptor.displayName() != null ? descriptor.displayName() : descriptor.method(),
                             redirectUri,
