@@ -83,7 +83,7 @@ public class ConnectionResource {
         configStore.store(provider, new io.casehub.platform.api.authn.ProviderCredentials(
                 request.clientId(), request.clientSecret(),
                 request.redirectUri() != null ? request.redirectUri()
-                        : "http://localhost:8082/oauth-callback.html"));
+                        : "http://localhost:8082/samples/oauth-callback.html"));
         authnService.rebuild();
         return java.util.Map.of("configured", true);
     }
@@ -100,22 +100,22 @@ public class ConnectionResource {
             "google", new ProviderSetupInfo(
                     "https://console.cloud.google.com/apis/credentials",
                     "Google Cloud Console",
-                    "http://localhost:8082/oauth-callback.html",
+                    "http://localhost:8082/samples/oauth-callback.html",
                     "Create an OAuth 2.0 Client ID. Set the redirect URI below as an Authorized redirect URI."),
             "github", new ProviderSetupInfo(
                     "https://github.com/settings/developers",
                     "GitHub Developer Settings",
-                    "http://localhost:8082/oauth-callback.html",
+                    "http://localhost:8082/samples/oauth-callback.html",
                     "Create a new OAuth App. Set the redirect URI below as the Authorization callback URL."),
             "slack", new ProviderSetupInfo(
                     "https://api.slack.com/apps",
                     "Slack API Apps",
-                    "http://localhost:8082/oauth-callback.html",
+                    "http://localhost:8082/samples/oauth-callback.html",
                     "Create a new App. Under OAuth & Permissions, add the redirect URI below and add identity.basic and identity.email as User Token Scopes."),
             "discord", new ProviderSetupInfo(
                     "https://discord.com/developers/applications",
                     "Discord Developer Portal",
-                    "http://localhost:8082/oauth-callback.html",
+                    "http://localhost:8082/samples/oauth-callback.html",
                     "Create a new Application. Under OAuth2, add the redirect URI below.")
     );
     public record ProvidersResponse(List<ProviderDto> providers) {}
