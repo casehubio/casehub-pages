@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "description": "CaseHub Pages Examples Gallery",
-  "totalSamples": 127,
+  "totalSamples": 128,
   "categories": [
     {
       "category": "Charts",
@@ -1458,6 +1458,13 @@
           "category": "Server",
           "file": "Connection Management.page.yaml",
           "tsPath": "Server/Connection Management.ts"
+        },
+        {
+          "name": "Credential Management",
+          "path": "Server/Credential Management.page.yaml",
+          "category": "Server",
+          "file": "Credential Management.page.yaml",
+          "tsPath": "Server/Credential Management.ts"
         },
         {
           "name": "Live Event Stream",
