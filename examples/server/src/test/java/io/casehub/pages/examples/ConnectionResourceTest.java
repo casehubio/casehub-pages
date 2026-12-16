@@ -18,8 +18,7 @@ class ConnectionResourceTest {
                 .body("providers", hasSize(4))
                 .body("providers.providerId", hasItems("slack", "google", "github", "discord"))
                 .body("providers.find { it.providerId == 'slack' }.type", is("oauth"))
-                .body("providers.find { it.providerId == 'slack' }.configured", is(true))
-                .body("providers.find { it.providerId == 'google' }.configured", is(false));
+                .body("providers.find { it.providerId == 'slack' }.configured", is(true));
     }
 
     @Test

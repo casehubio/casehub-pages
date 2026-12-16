@@ -74,14 +74,18 @@ public class CredentialResource {
                 now, now, null, parseExpiry(request.expiresAt()));
         credentialStore.store(record);
         var response = CredentialResponse.fromRecord(record);
-        return new CreateResponse(toRecord(response), request.secret());
+        return new CreateResponse(toRecord(response, request.name()), request.secret());
     }
 
     private CredentialRecord toRecord(CredentialResponse r) {
+        return toRecord(r, r.provider());
+    }
+
+    private CredentialRecord toRecord(CredentialResponse r, String name) {
         var prefix = r.credential() != null && r.credential().length() >= 4
                 ? r.credential().substring(0, 4) : null;
         return new CredentialRecord(
-                r.provider(), r.provider(), prefix,
+                r.provider(), name, prefix,
                 toTsCredentialType(r.type()),
                 r.state() != null ? r.state().name() : null,
                 r.createdAt() != null ? r.createdAt().toString() : null,

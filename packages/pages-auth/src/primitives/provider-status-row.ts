@@ -1,5 +1,5 @@
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import type { ServiceConnection } from '../types/connection.js';
@@ -203,7 +203,7 @@ export class PagesProviderStatusRow extends LitElement {
     `;
   }
 
-  @property({ type: Boolean }) showSecret = false;
+  @state() private showSecret = false;
 
   private renderSetupPanel() {
     const info = this.setupInfo;

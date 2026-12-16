@@ -66,11 +66,13 @@ public class CorsFilter {
         }
     }
 
+
+    public record ErrorResponse(String error) {}
+
     private static Response errorResponse(int status, String message) {
-        var msg = message != null ? message.replace("\\", "\\\\").replace("\"", "\\\"") : "Error";
         return Response.status(status)
                 .type(MediaType.APPLICATION_JSON)
-                .entity("{\"error\":\"" + msg + "\"}")
+                .entity(new ErrorResponse(message != null ? message : "Error"))
                 .build();
     }
 }
