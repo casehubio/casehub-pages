@@ -150,6 +150,10 @@ export class PagesProviderStatusRow extends LitElement {
     return (this.providerConfig as Record<string, unknown> | null)?.setupInfo as typeof this.setupInfo ?? null;
   }
 
+  private get credentialHint(): { clientId?: string; hasSecret?: boolean; redirectUri?: string } | null {
+    return (this.providerConfig as Record<string, unknown> | null)?.credentials as typeof this.credentialHint ?? null;
+  }
+
   override render() {
     if (!this.connection) return nothing;
 
@@ -179,17 +183,23 @@ export class PagesProviderStatusRow extends LitElement {
       </div>
       ${needsSetup
         ? html`<button class="action-btn" @click=${this.toggleSetup}>Configure</button>`
-        : html`<button class="action-btn" ?disabled=${this.loading} @click=${this.handleAction}>
+        : html`
+          <button class="action-btn" ?disabled=${this.loading} @click=${this.handleAction}>
             ${ACTION_LABELS[status]}
-          </button>`
+          </button>
+          <button class="action-btn" @click=${this.toggleSetup} title="Settings"
+                  style="padding:0.375rem 0.5rem;font-size:0.75rem">⚙</button>`
       }
       ${this.showSetup ? this.renderSetupPanel() : nothing}
       ${this.loading ? html`<div class="loading-overlay"><span class="spinner"></span></div>` : nothing}
     `;
   }
 
+  @property({ type: Boolean }) showSecret = false;
+
   private renderSetupPanel() {
     const info = this.setupInfo;
+    const creds = this.credentialHint;
     return html`
       <div class="setup-panel">
         ${info?.instructions ? html`<p>${info.instructions}</p>` : nothing}
@@ -199,9 +209,15 @@ export class PagesProviderStatusRow extends LitElement {
           <div class="redirect-uri" @click=${this.copyRedirectUri} title="Click to copy">${info.redirectUri}</div>
         ` : nothing}
         <label>Client ID</label>
-        <input type="text" id="client-id" placeholder="Paste client ID" />
-        <label>Client Secret</label>
-        <input type="password" id="client-secret" placeholder="Paste client secret" />
+        <input type="text" id="client-id" placeholder="Paste client ID"
+               .value=${creds?.clientId ?? ''} />
+        <label>Client Secret
+          ${creds?.hasSecret ? html`<button class="action-btn" @click=${() => { this.showSecret = !this.showSecret; }}
+            style="padding:0.125rem 0.375rem;font-size:0.6875rem;margin-left:0.5rem">
+            ${this.showSecret ? 'Hide' : 'Show'}</button>` : nothing}
+        </label>
+        <input type=${this.showSecret ? 'text' : 'password'} id="client-secret"
+               placeholder=${creds?.hasSecret ? '••••••••  (unchanged if empty)' : 'Paste client secret'} />
         <div class="setup-actions">
           <button class="action-btn" @click=${this.saveConfig}>Save</button>
           <button class="action-btn" @click=${this.toggleSetup}>Cancel</button>

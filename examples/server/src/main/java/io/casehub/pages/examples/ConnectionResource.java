@@ -39,11 +39,16 @@ public class ConnectionResource {
         var providers = new ArrayList<ProviderDto>();
         for (var d : authnService.discoveredProviders()) {
             var scopes = d.scopes() != null ? d.scopes() : Set.<String>of();
+            var creds = configStore.get(d.method());
+            var credentialHint = creds.map(c -> new CredentialHint(
+                    c.clientId(),
+                    c.clientSecret() != null && !c.clientSecret().isEmpty(),
+                    c.redirectUri())).orElse(null);
             providers.add(new ProviderDto(
                     d.method(),
                     d.displayName() != null ? d.displayName() : d.method(),
                     "oauth", scopes, configuredIds.contains(d.method()),
-                    setupInfo(d.method())));
+                    setupInfo(d.method()), credentialHint));
         }
         return new ProvidersResponse(providers);
     }
@@ -95,7 +100,9 @@ public class ConnectionResource {
     public record ConfigureRequest(String clientId, String clientSecret, String redirectUri) {}
     public record ProviderDto(String providerId, String displayName,
                                String type, Set<String> scopes, boolean configured,
-                               ProviderSetupInfo setupInfo) {}
+                               ProviderSetupInfo setupInfo, CredentialHint credentials) {}
+
+    public record CredentialHint(String clientId, boolean hasSecret, String redirectUri) {}
 
     public record ProviderSetupInfo(String consoleUrl, String consoleLabel,
                                      String redirectUri, String instructions) {}
