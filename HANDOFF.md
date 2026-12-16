@@ -2,42 +2,56 @@
 
 ## Last Session
 
-Branch `issue-815-feat-verify-slack-oauth-end-to` covering #815 (Slack OAuth end-to-end) and #826 (mock auth backend).
+Branch `issue-815-feat-verify-slack-oauth-end-to` — #815 (Slack OAuth end-to-end) **DONE**, #829 (unified credential dashboard) **filed and queued next**.
 
-**#815 code changes — complete:**
-- Fixed Login Page gallery fixture (`string[]` → `ProviderConfig[]`) — buttons were invisible
-- Fixed Connection Management gallery fixture (missing `providers` wiring)
-- Created Credential Paste gallery fixture with Slack/GitHub/OpenAI providers
-- Added Slack DISCONNECTED unit test for connection-management (237 tests pass)
-- OAuthFlowController: popup closed in cleanup, 2-min timeout added
-- AuthController: `redirectFallback: false` in handleConnect/handleConsent
+**#815 — complete:**
+- JAX-RS auth adapters: `AuthnProducer`, `AuthnService`, `SocialAuthResource`, `ConnectionResource`, `CredentialResource`, `IdentityResource`, `SessionResource`, `WebAuthnResource`
+- CorsFilter: ServerRequestFilter for OPTIONS preflight + ServerResponseFilter + ExceptionMappers
+- All 4 OAuth providers verified end-to-end: Slack, GitHub, Discord, Google
+- Connect/Disconnect cycle works in browser (Playwright verified)
+- Dynamic provider configuration via `POST /connections/configure/{provider}`
+- Credentials persist to `~/.casehub/oauth-providers.json` (platform `FileProviderConfigStore`)
+- Inline setup UI with per-provider instructions, credential entry, show/hide, copy buttons
+- Auto-discovery of all providers from classpath JSON definitions
+- 35 Java tests, 237 TS tests pass
+- Platform workarounds (SlackOAuthProvider, SlackOAuthHttpClient) replaced with platform SPI
 
-**#826 mock auth backend — in progress:**
-- Created mock auth endpoints in examples server, tested end-to-end (authorize → popup → connect)
-- Safari cross-origin fix: callback page served from gallery origin so `window.opener` preserved
-- Mock endpoints removed — replaced with platform `authn-core`, `authn-inmem`, `authn-social-core` dependencies
-- **Next step:** write JAX-RS adapters that delegate to the real platform core classes
+**Platform issues filed and landed:**
+- platform#1159 — ProviderConfigStore SPI (closed)
+- platform#1160 — Mock OAuth provider (closed)
+- platform#1161 — Slack v2 fix: scopeParameterName + tokenMapping (closed)
+- platform#1162 — Epic: OAuth provider management (closed)
+- platform#1172 — GitHub email resolution fix (closed)
 
-**Design review tooling fix (soredium):** `design-review/review.py` defaulted `--model opus` → Opus 5.5 (no Vertex quota). Fixed to read `~/.claude/settings.json` and derive `claude-sonnet-4-6`. Committed and synced.
+**Key design insight (from this session):**
+- Admin (client ID/secret setup) and User (Connect/Disconnect) are distinct roles
+- Current UI conflates them — the Configure panel with client IDs is admin tooling in a user-facing component
+- #829 addresses this: unified credential dashboard with separated admin/user views
 
-**Slack App configured:** "Demo App" in `casehub` test workspace. Client ID `12885550104307.12886515871253`. Redirect URL `http://localhost:8081/social-auth/callback/slack`. Scope `channels:read`.
+## Immediate Next
 
-## Immediate Next Step
+**#829 — unified credential dashboard (L/Med)** — merge Connection Management and Credential Management into one view:
+- User view: Connect / Disconnect / Paste. No client IDs or secrets.
+- Admin view: provider registration, credentials, redirect URIs (separate panel)
+- One "Add" flow with method selector: OAuth or Paste
+- Critical for connectors — when a connector says "connect to Google Docs," the user just authorizes
 
-Write JAX-RS adapters in `examples/server/` for platform auth core classes. Dependencies already in `pom.xml`. Wrap: `SocialAuthEndpointCore`, `ConnectionEndpointCore`, `IdentityEndpointCore`, `StaticCredentialEndpointCore`. Use `authn-inmem` for storage. Then test real Slack OAuth through the gallery.
+## Queue
 
-## Cross-Module
-
-- platform#1098 (Slack OAuth provider) — closed, definition at `META-INF/casehub/oauth-providers/slack.json`
-- platform#1099 (Discord OAuth) — blocks #817
-- platform#881 (HashiCorp Vault) — blocks #818
-- platform#1157 (server-query credential resolution) — prerequisite for removing `providerTokens`
+- #829 — unified credential dashboard (L/Med) ← next
+- #816 — Apple OAuth token refresh
+- #817 — Discord OAuth (blocked on platform#1099)
+- #818 — HashiCorp Vault (blocked on platform#881)
+- #819 — browser-direct credential injection
+- #822 — Playwright port probe fix
+- #828 — server-query credential resolution
 
 ## References
 
-- `docs/specs/issue-815-feat-verify-slack-oauth-end-to/2026-12-14-slack-oauth-verification-design.md` — spec
-- `examples/server/pom.xml` — platform authn deps added
-- `examples/samples/Server/Connection Management.page.yaml` — live Server tab fixture
-- `examples/samples/oauth-callback.html` — same-origin OAuth callback page
-- `examples/src/casehub-entry.ts` — AuthController exported for gallery fixtures
-- `.notes/.plan` — queue (#815 active, #816–#822 remaining)
+- `examples/server/src/main/java/io/casehub/pages/examples/` — all auth adapters
+- `packages/pages-auth/src/primitives/provider-status-row.ts` — Configure/Connect UI
+- `packages/pages-auth/src/pages/credential-vault.ts` — staticCredentials bridge
+- `examples/samples/Server/Connection Management.page.yaml` — live OAuth fixture
+- `examples/samples/Server/Credential Management.page.yaml` — live credential fixture
+- `~/.casehub/oauth-providers.json` — persisted provider credentials
+- platform#1162 — OAuth provider management epic
