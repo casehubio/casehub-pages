@@ -91,8 +91,8 @@ export interface ProviderConfig {
 1. Fetch all five endpoints in parallel (unchanged: list-providers, list-connections, webauthn/credentials, identity/me, credentials/list)
 2. Build a `Map<string, ProviderCredential[]>` keyed by `providerId`:
    - For each `ServiceConnection` → `{ kind: 'oauth', providerId: conn.provider, connection: conn }`
-   - For each static credential with a `providerKey` → `{ kind: 'paste', providerId: cred.providerKey, credential: cred }`
-   - For each static credential without a `providerKey` → `{ kind: 'generated', credential: cred }`
+   - For pasted credentials: `CredentialRecord` from `/credentials/list` does not carry a `providerKey` field — the association exists only in `PasteCredentialRequest` at paste time. Two options: (a) the backend adds `providerKey` to the list response, or (b) `AuthController` maintains a local `Map<credentialId, providerKey>` populated when paste succeeds, persisted across refreshes. Option (b) is fragile (lost on page reload); option (a) is preferred and requires a backend change to include `providerKey` in `CredentialRecord` when present. Until that change lands, pasted credentials appear in the platform credentials section.
+   - For each credential without a provider association → `{ kind: 'generated', credential: cred }`
 3. Build the provider row list from `ProviderConfig[]`:
    - Filter out entries where `type === 'webauthn'`
    - For each remaining provider, attach matching credentials from the map
