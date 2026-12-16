@@ -41,9 +41,7 @@ public class ConnectionResource {
             var scopes = d.scopes() != null ? d.scopes() : Set.<String>of();
             var creds = configStore.get(d.method());
             var credentialHint = creds.map(c -> new CredentialHint(
-                    c.clientId(),
-                    c.clientSecret() != null && !c.clientSecret().isEmpty(),
-                    c.redirectUri())).orElse(null);
+                    c.clientId(), c.clientSecret(), c.redirectUri())).orElse(null);
             providers.add(new ProviderDto(
                     d.method(),
                     d.displayName() != null ? d.displayName() : d.method(),
@@ -102,7 +100,7 @@ public class ConnectionResource {
                                String type, Set<String> scopes, boolean configured,
                                ProviderSetupInfo setupInfo, CredentialHint credentials) {}
 
-    public record CredentialHint(String clientId, boolean hasSecret, String redirectUri) {}
+    public record CredentialHint(String clientId, String clientSecret, String redirectUri) {}
 
     public record ProviderSetupInfo(String consoleUrl, String consoleLabel,
                                      String redirectUri, String instructions) {}

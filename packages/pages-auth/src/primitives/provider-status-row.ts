@@ -120,6 +120,14 @@ export class PagesProviderStatusRow extends LitElement {
       word-break: break-all; cursor: pointer;
     }
     .setup-panel .redirect-uri:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
+    .field-row { display: flex; gap: 0.25rem; margin-bottom: 0.5rem; }
+    .field-row input { flex: 1; margin-bottom: 0; }
+    .copy-btn {
+      padding: 0.375rem 0.5rem; border: 1px solid var(--pages-neutral-5, rgba(0,0,0,0.12));
+      border-radius: var(--pages-radius-1, 4px); background: var(--pages-neutral-1, rgba(255,255,255,0.9));
+      color: inherit; cursor: pointer; font-size: 0.75rem; flex-shrink: 0;
+    }
+    .copy-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
     .setup-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
   `;
 
@@ -150,7 +158,7 @@ export class PagesProviderStatusRow extends LitElement {
     return (this.providerConfig as Record<string, unknown> | null)?.setupInfo as typeof this.setupInfo ?? null;
   }
 
-  private get credentialHint(): { clientId?: string; hasSecret?: boolean; redirectUri?: string } | null {
+  private get credentialHint(): { clientId?: string; clientSecret?: string; redirectUri?: string } | null {
     return (this.providerConfig as Record<string, unknown> | null)?.credentials as typeof this.credentialHint ?? null;
   }
 
@@ -209,15 +217,22 @@ export class PagesProviderStatusRow extends LitElement {
           <div class="redirect-uri" @click=${this.copyRedirectUri} title="Click to copy">${info.redirectUri}</div>
         ` : nothing}
         <label>Client ID</label>
-        <input type="text" id="client-id" placeholder="Paste client ID"
-               .value=${creds?.clientId ?? ''} />
+        <div class="field-row">
+          <input type="text" id="client-id" placeholder="Paste client ID"
+                 .value=${creds?.clientId ?? ''} />
+          ${creds?.clientId ? html`<button class="copy-btn" @click=${() => this.copyField('client-id')} title="Copy">⧉</button>` : nothing}
+        </div>
         <label>Client Secret
-          ${creds?.hasSecret ? html`<button class="action-btn" @click=${() => { this.showSecret = !this.showSecret; }}
+          ${creds?.clientSecret ? html`<button class="action-btn" @click=${() => { this.showSecret = !this.showSecret; }}
             style="padding:0.125rem 0.375rem;font-size:0.6875rem;margin-left:0.5rem">
             ${this.showSecret ? 'Hide' : 'Show'}</button>` : nothing}
         </label>
-        <input type=${this.showSecret ? 'text' : 'password'} id="client-secret"
-               placeholder=${creds?.hasSecret ? '••••••••  (unchanged if empty)' : 'Paste client secret'} />
+        <div class="field-row">
+          <input type=${this.showSecret ? 'text' : 'password'} id="client-secret"
+                 placeholder=${creds?.clientSecret ? '••••••••  (unchanged if empty)' : 'Paste client secret'}
+                 .value=${this.showSecret && creds?.clientSecret ? creds.clientSecret : ''} />
+          ${creds?.clientSecret ? html`<button class="copy-btn" @click=${() => this.copyField('client-secret')} title="Copy">⧉</button>` : nothing}
+        </div>
         <div class="setup-actions">
           <button class="action-btn" @click=${this.saveConfig}>Save</button>
           <button class="action-btn" @click=${this.toggleSetup}>Cancel</button>
@@ -233,6 +248,15 @@ export class PagesProviderStatusRow extends LitElement {
   private copyRedirectUri(): void {
     const uri = this.setupInfo?.redirectUri;
     if (uri) navigator.clipboard.writeText(uri);
+  }
+
+  private copyField(id: string): void {
+    const input = this.shadowRoot?.getElementById(id) as HTMLInputElement | null;
+    const creds = this.credentialHint;
+    const value = id === 'client-secret' && creds?.clientSecret
+      ? creds.clientSecret
+      : input?.value;
+    if (value) navigator.clipboard.writeText(value);
   }
 
   private saveConfig(): void {
