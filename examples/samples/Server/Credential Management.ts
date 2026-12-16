@@ -3,11 +3,14 @@
 var vault = document.getElementById('cred-vault-live');
 var paste = document.getElementById('cred-paste-live');
 
-if ((vault || paste) && window.casehubPages && window.casehubPages.AuthController) {
+if (window.casehubPages && window.casehubPages.AuthController) {
   var controller = new window.casehubPages.AuthController({ baseUrl: 'http://localhost:8090' });
+
+  // Vault gets staticCredentials from refresh, handles create/rotate/revoke events
   if (vault) controller.attach(vault);
+
+  // Paste needs its own providers (different shape) and events forwarded to vault's controller
   if (paste) {
-    controller.attach(paste);
     paste.providers = [
       { key: 'slack', label: 'Slack' },
       { key: 'github', label: 'GitHub' },
@@ -15,6 +18,10 @@ if ((vault || paste) && window.casehubPages && window.casehubPages.AuthControlle
       { key: 'discord', label: 'Discord' },
       { key: 'openai', label: 'OpenAI' },
     ];
+    // Forward paste events to the vault so the controller handles them
+    paste.addEventListener('pages-event', function(e) {
+      if (vault) vault.dispatchEvent(new CustomEvent('pages-event', { detail: e.detail, bubbles: true }));
+    });
   }
 }
 
