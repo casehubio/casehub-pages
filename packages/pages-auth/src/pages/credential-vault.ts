@@ -8,7 +8,26 @@ import '../primitives/credential-row.js';
 @customElement('pages-credential-vault')
 export class PagesCredentialVault extends LitElement {
   @property({ attribute: false }) credentials: readonly CredentialRecord[] = [];
+
+  set staticCredentials(value: readonly CredentialRecord[]) {
+    this.credentials = value;
+  }
   @property({ attribute: false }) createdSecret: CreatedCredentialDetail | null = null;
+
+  private _pendingNewCred: CredentialRecord | null = null;
+
+  set newCredential(value: CredentialRecord | null) {
+    this._pendingNewCred = value;
+  }
+
+  set newCredentialSecret(value: string | null) {
+    if (value != null && this._pendingNewCred != null) {
+      this.createdSecret = { credential: this._pendingNewCred, secret: value };
+    } else if (value == null) {
+      this.createdSecret = null;
+    }
+    this._pendingNewCred = null;
+  }
   @property({ attribute: false }) loadingCredentialIds: ReadonlySet<string> = new Set();
   @property({ attribute: false }) errorsByCredentialId: ReadonlyMap<string, string> = new Map();
   @property({ type: Boolean }) loading = false;
