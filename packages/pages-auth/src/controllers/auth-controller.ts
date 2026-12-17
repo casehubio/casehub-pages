@@ -250,6 +250,8 @@ export class AuthController {
         return this.handleCredentialRevoke(payload as { credentialId: string }, el);
       case AuthTopics.CREDENTIAL_PASTE_REQUEST:
         return this.handleCredentialPaste(payload as PasteCredentialRequest, el);
+      case AuthTopics.CREDENTIAL_DELETE:
+        return this.handleCredentialDelete(payload as { provider?: string; credentialId?: string; kind?: string }, el);
       case AuthTopics.CREDENTIAL_SECRET_DISMISSED:
         setProp(el, 'newCredential', null);
         setProp(el, 'newCredentialSecret', null);
@@ -375,6 +377,20 @@ export class AuthController {
   private async handleCredentialRevoke(payload: { credentialId: string }, el: Element): Promise<void> {
     await this.withLoading(el, async () => {
       await this.deleteJson(`/credentials/revoke/${encodeURIComponent(payload.credentialId)}`);
+      await this.refresh();
+    });
+  }
+
+  private async handleCredentialDelete(
+    payload: { provider?: string; credentialId?: string; kind?: string },
+    el: Element,
+  ): Promise<void> {
+    await this.withLoading(el, async () => {
+      if (payload.kind === 'oauth' && payload.provider) {
+        await this.postJson(`/connections/disconnect/${encodeURIComponent(payload.provider)}`, {});
+      } else if (payload.credentialId) {
+        await this.deleteJson(`/credentials/revoke/${encodeURIComponent(payload.credentialId)}`);
+      }
       await this.refresh();
     });
   }
