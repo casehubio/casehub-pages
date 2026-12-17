@@ -166,7 +166,7 @@ export class PagesCredentialPaste extends LitElement {
     this._providerCustom = false;
     this._providerKey = '';
     this._name = '';
-    this.updateComplete.then(() =>
+    void this.updateComplete.then(() =>
       this.shadowRoot?.querySelector<HTMLSelectElement>('.provider-select')?.focus()
     );
   }
