@@ -5,7 +5,9 @@ const PAGES_FINGERPRINT = "CaseHub Pages Examples Gallery";
 export default async function globalSetup(_config: FullConfig): Promise<void> {
   let res: Response;
   try {
-    res = await fetch("http://localhost:8081/samples.json");
+    res = await fetch("http://localhost:8081/samples.json", {
+      signal: AbortSignal.timeout(5000),
+    });
   } catch {
     // Server not up yet — playwright will start it via webServer config.
     return;
