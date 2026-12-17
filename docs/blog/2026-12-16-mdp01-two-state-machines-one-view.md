@@ -5,7 +5,7 @@ date: 2026-12-16
 entry_type: note
 subtype: diary
 projects: [casehubio/casehub-pages]
-tags: [design, typescript, lit, credential-management, architecture]
+tags: [design, typescript, lit, credential-management, architecture, implementation]
 series: issue-829-unified-credential-dashboard
 ---
 
@@ -53,8 +53,20 @@ The `AuthController` already fetches both OAuth connections and static credentia
 
 One detail worth noting: `ProviderConfig.configured` uses `!== false` semantics, not `=== true`. The existing code already works this way (via unsafe cast), and changing the default would silently break every provider that doesn't explicitly set the field — they'd all lose their Connect button.
 
-## What's next
+## Where the bugs hid
 
-The implementation plan has nine tasks across five batches — foundation types, AuthController merge logic, provider-status-row refactor with inline add panels, the two new page-level components, then cleanup (delete old components, trim identity-profile, update exports and gallery). The plan is written and ready for a fresh session to pick up.
+The implementation was straightforward — the design had already resolved the hard questions. But a fresh-eyes code review after implementation caught two bugs that would have been invisible until a user hit them.
 
-The `paste` variant stays deferred until the backend adds `providerKey` to the credential list response. Until then, pasted credentials appear in the platform credentials section as `kind: 'generated'` — functional but not ideal. That backend change is the prerequisite that unlocks the full three-variant union and proper provider-scoped paste credential display.
+**The secret panel that never appeared.** `AuthController` pushes one-time credential secrets as two separate properties: `newCredential` and `newCredentialSecret`. The old `credential-vault` component expected that shape. The new `pages-credential-management` expects a single combined `createdSecret` property — which `setProp` silently skips because the property name doesn't exist on the element. The secret is created successfully on the backend, the user never sees it, and there's no error. A silent data loss bug in a security-critical flow.
+
+**Dead buttons in the unified view.** `credential-row` gained an `entry` property for the tagged union, with a `renderGenerated()` method that correctly renders Rotate and Revoke buttons. But the click handlers still checked `this.credential` — the old property, which is `null` when the component is driven by `entry`. Every generated credential in the unified view had buttons that did nothing on click. The fix was a `resolveGenerated()` method that checks both sources.
+
+Both bugs passed all existing tests because the tests verified rendering (buttons appear) and legacy-path events (old property works), but no test exercised the new `entry` path for event emission. The review caught them statically; we added tests for both paths before fixing.
+
+## The data flow
+
+![Data flow from AuthController through to rendered components](images/829-data-flow.svg)
+
+`AuthController.refresh()` hits five endpoints in parallel, then `buildProviderRows()` merges the results. OAuth connections are grouped by provider. Static credentials go to a separate platform section. WebAuthn providers are filtered out — they belong to `identity-profile`, not credential management. The merged `ProviderRow[]` is pushed to the component, which renders a `provider-status-row` per provider, each containing `credential-row` elements driven by the tagged union.
+
+The `paste` variant of the tagged union stays deferred until the backend includes `providerKey` in the credential list response. Until then, pasted credentials appear in the platform section as `kind: 'generated'`. That backend change is what unlocks proper provider-scoped paste credential display — a three-variant union instead of two.
