@@ -292,13 +292,25 @@ export class PagesProviderStatusRow extends LitElement {
 
   private renderUnified(row: ProviderRow) {
     const brand = defaultBrandRegistry.get(row.providerId);
+    const hasCredentials = row.credentials.length > 0;
+    const oauthConfigured = row.config?.configured !== false;
     return html`
       ${brand?.icon ? html`<span class="icon">${unsafeHTML(brand.icon)}</span>` : nothing}
       <div class="info">
         <span class="provider-name">${row.displayName}</span>
       </div>
-      <button class="add-btn" @click=${() => { this._showAddPanel = !this._showAddPanel; }}>+ Add</button>
-      ${row.credentials.length > 0 ? html`
+      ${hasCredentials
+        ? html`<button class="add-btn" @click=${() => { this._showAddPanel = !this._showAddPanel; }}>+ Add</button>`
+        : oauthConfigured
+          ? html`<button class="action-btn" @click=${() => {
+              emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
+            }}>Connect</button>`
+          : html`<button class="add-btn" @click=${() => {
+              if (!this._showAddPanel) this._addMethod = 'paste';
+              this._showAddPanel = !this._showAddPanel;
+            }}>Paste token</button>`
+      }
+      ${hasCredentials ? html`
         <div class="credential-list">
           ${repeat(row.credentials, (c, i) => `${row.providerId}-${i}`, c => html`
             <pages-credential-row .entry=${c}></pages-credential-row>

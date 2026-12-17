@@ -205,7 +205,38 @@ describe('provider-status-row — unified mode', () => {
     expect(rows.length).toBe(1);
   });
 
-  it('shows "+ Add" button', async () => {
+  it('shows Connect button when no credentials and OAuth configured', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [],
+    };
+    await el.updateComplete;
+    const connectBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.action-btn');
+    expect(connectBtn).not.toBeNull();
+    expect(connectBtn!.textContent!.trim()).toBe('Connect');
+    expect(el.shadowRoot!.querySelector('.add-btn')).toBeNull();
+  });
+
+  it('emits connection.connect directly on Connect click with no credentials', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [],
+    };
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.action-btn')!.click();
+    expect(handler).toHaveBeenCalledOnce();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('connection.connect');
+    expect(detail.payload.provider).toBe('google');
+  });
+
+  it('shows Paste token button when no credentials and not configured', async () => {
     el.providerRow = {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
@@ -213,7 +244,38 @@ describe('provider-status-row — unified mode', () => {
       credentials: [],
     };
     await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('.add-btn')).not.toBeNull();
+    const pasteBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn');
+    expect(pasteBtn).not.toBeNull();
+    expect(pasteBtn!.textContent!.trim()).toBe('Paste token');
+  });
+
+  it('opens paste form directly on Paste token click with no credentials', async () => {
+    el.providerRow = {
+      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+      providerId: 'slack',
+      displayName: 'Slack',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.paste-form')).not.toBeNull();
+    expect(el.shadowRoot!.querySelector('.method-choice')).toBeNull();
+  });
+
+  it('shows + Add button when provider has existing credentials', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [
+        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z' } },
+      ],
+    };
+    await el.updateComplete;
+    const addBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn');
+    expect(addBtn).not.toBeNull();
+    expect(addBtn!.textContent!.trim()).toBe('+ Add');
   });
 
   it('expands inline add panel on "+ Add" click', async () => {
@@ -221,7 +283,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth' },
       providerId: 'slack',
       displayName: 'Slack',
-      credentials: [],
+      credentials: [
+        { kind: 'generated', credential: { credentialId: 'c1', name: 'Bot', prefix: 'xoxb', credentialType: 'BOT_TOKEN', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null } },
+      ],
     };
     await el.updateComplete;
     el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
@@ -234,7 +298,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
       providerId: 'google',
       displayName: 'Google',
-      credentials: [],
+      credentials: [
+        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z' } },
+      ],
     };
     await el.updateComplete;
     el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
@@ -247,7 +313,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
       displayName: 'Slack',
-      credentials: [],
+      credentials: [
+        { kind: 'generated', credential: { credentialId: 'c1', name: 'Bot', prefix: 'xoxb', credentialType: 'BOT_TOKEN', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null } },
+      ],
     };
     await el.updateComplete;
     el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
@@ -260,7 +328,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
       displayName: 'Slack',
-      credentials: [],
+      credentials: [
+        { kind: 'generated', credential: { credentialId: 'c1', name: 'Bot', prefix: 'xoxb', credentialType: 'BOT_TOKEN', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null } },
+      ],
     };
     await el.updateComplete;
     el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
@@ -284,7 +354,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
       providerId: 'google',
       displayName: 'Google',
-      credentials: [],
+      credentials: [
+        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z' } },
+      ],
     };
     await el.updateComplete;
     el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
@@ -305,7 +377,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
       displayName: 'Slack',
-      credentials: [],
+      credentials: [
+        { kind: 'generated', credential: { credentialId: 'c1', name: 'Bot', prefix: 'xoxb', credentialType: 'BOT_TOKEN', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null } },
+      ],
     };
     await el.updateComplete;
     el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
@@ -323,7 +397,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
       displayName: 'Slack',
-      credentials: [],
+      credentials: [
+        { kind: 'generated', credential: { credentialId: 'c1', name: 'Bot', prefix: 'xoxb', credentialType: 'BOT_TOKEN', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null } },
+      ],
     };
     await el.updateComplete;
     el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
@@ -359,7 +435,9 @@ describe('provider-status-row — unified mode', () => {
       config: { providerId: 'discord', displayName: 'Discord', type: 'oauth' },
       providerId: 'discord',
       displayName: 'Discord',
-      credentials: [],
+      credentials: [
+        { kind: 'generated', credential: { credentialId: 'c1', name: 'Bot', prefix: 'MTA', credentialType: 'BOT_TOKEN', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null } },
+      ],
     };
     await el.updateComplete;
 
