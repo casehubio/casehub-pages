@@ -1,6 +1,6 @@
-// Live connection management — requires examples server on port 8090
+// Live end-user credential management — requires examples server on port 8090
 
-var mgmt = document.getElementById('conn-mgmt-live');
+var mgmt = document.getElementById('cred-mgmt-live');
 if (mgmt && window.casehubPages && window.casehubPages.AuthController) {
   var controller = new window.casehubPages.AuthController({ baseUrl: 'http://localhost:8090' });
   controller.attach(mgmt);
