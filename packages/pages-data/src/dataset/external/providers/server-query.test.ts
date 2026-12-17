@@ -182,4 +182,27 @@ describe("ServerQueryClient", () => {
     const providerKeys = Object.keys(calledHeaders).filter(k => k.startsWith("X-Provider-Token-"));
     expect(providerKeys).toHaveLength(0);
   });
+
+  it("includes provider in request body when specified", async () => {
+    const response = { result: { columns: [], rows: [] }, remainingOps: [] };
+    const fetchFn = mockFetch(response);
+    const client = new ServerQueryClient("/api/dataset/query", fetchFn);
+
+    await client.query(makeLookup("ds-1"), "github");
+
+    const calledBody = JSON.parse((fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.body as string);
+    expect(calledBody.provider).toBe("github");
+    expect(calledBody.dataSetId).toBe("ds-1");
+  });
+
+  it("omits provider from request body when not specified", async () => {
+    const response = { result: { columns: [], rows: [] }, remainingOps: [] };
+    const fetchFn = mockFetch(response);
+    const client = new ServerQueryClient("/api/dataset/query", fetchFn);
+
+    await client.query(makeLookup("ds-1"));
+
+    const calledBody = JSON.parse((fetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.body as string);
+    expect(calledBody.provider).toBeUndefined();
+  });
 });

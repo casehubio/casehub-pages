@@ -807,5 +807,63 @@ describe("resolveExternalDataSet", () => {
       const calledHeaders = (mockFetchFn as ReturnType<typeof vi.fn>).mock.calls[0]![1]!.headers as Record<string, string>;
       expect(calledHeaders["X-Provider-Token-Google"]).toBe("google-access-token");
     });
+
+    it("includes def.provider in server-query request body for backend credential resolution", async () => {
+      const capturedBodies: string[] = [];
+      const mockFetchFn = vi.fn().mockImplementation((_url: string, init: RequestInit) => {
+        capturedBodies.push(init.body as string);
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ result: { columns: [], rows: [] }, remainingOps: [] }),
+        });
+      }) as unknown as typeof globalThis.fetch;
+
+      const ctx = makeCtx({
+        providerConfig: {
+          serverQuery: { endpoint: "/api/dataset/query" },
+        },
+      });
+
+      const def: ExternalDataSetDef = {
+        uuid: dataSetId("sq-github"),
+        serverQuery: true,
+        provider: "github",
+      };
+
+      await resolveExternalDataSet(def, ctx, undefined, mockFetchFn);
+
+      const parsed = JSON.parse(capturedBodies[0]!);
+      expect(parsed.provider).toBe("github");
+      expect(parsed.dataSetId).toBe("sq-github");
+    });
+
+    it("omits provider from server-query body when def.provider is not set", async () => {
+      const capturedBodies: string[] = [];
+      const mockFetchFn = vi.fn().mockImplementation((_url: string, init: RequestInit) => {
+        capturedBodies.push(init.body as string);
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ result: { columns: [], rows: [] }, remainingOps: [] }),
+        });
+      }) as unknown as typeof globalThis.fetch;
+
+      const ctx = makeCtx({
+        providerConfig: {
+          serverQuery: { endpoint: "/api/dataset/query" },
+        },
+      });
+
+      const def: ExternalDataSetDef = {
+        uuid: dataSetId("sq-noprovider"),
+        serverQuery: true,
+      };
+
+      await resolveExternalDataSet(def, ctx, undefined, mockFetchFn);
+
+      const parsed = JSON.parse(capturedBodies[0]!);
+      expect(parsed.provider).toBeUndefined();
+    });
   });
 });

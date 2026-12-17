@@ -144,6 +144,7 @@ export interface DataProviderConfig {
   readonly serverQuery?: {
     readonly endpoint: string;
     readonly tokenFn?: () => string | null;
+    /** @deprecated Use ExternalDataSetDef.provider instead — the backend resolves credentials via the session JWT. */
     readonly providerTokens?: Record<string, () => string | null>;
   };
   readonly providerTokens?: Readonly<Record<string, () => string | null>>;

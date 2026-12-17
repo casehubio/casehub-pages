@@ -33,10 +33,11 @@ export class ServerQueryClient {
     private readonly endpoint: string,
     private readonly fetchFn: typeof globalThis.fetch,
     private readonly tokenFn?: () => string | null,
+    /** @deprecated Use def.provider instead — the backend resolves credentials via the session JWT. */
     private readonly providerTokens?: Record<string, () => string | null>,
   ) {}
 
-  async query(lookup: DataSetLookup): Promise<{ dataset: TypedDataSet; remainingOps: DataSetOp[] }> {
+  async query(lookup: DataSetLookup, provider?: string): Promise<{ dataset: TypedDataSet; remainingOps: DataSetOp[] }> {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     const token = this.tokenFn?.();
     if (token) {
@@ -53,12 +54,14 @@ export class ServerQueryClient {
       }
     }
 
+    const payload = provider ? { ...lookup, provider } : lookup;
+
     let response: Response;
     try {
       response = await this.fetchFn(this.endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify(lookup),
+        body: JSON.stringify(payload),
       });
     } catch (e) {
       throw new DataSetError(
