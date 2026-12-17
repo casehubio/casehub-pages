@@ -53,9 +53,14 @@
     </div>
   </div>
 
-  <h2>Connection Management (Composed)</h2>
+  <h2>Credential Management (Unified)</h2>
   <div class="section">
-    <pages-connection-management id="conn-mgmt"></pages-connection-management>
+    <pages-credential-management id="cred-mgmt"></pages-credential-management>
+  </div>
+
+  <h2>Provider Admin</h2>
+  <div class="section">
+    <pages-provider-admin id="provider-admin"></pages-provider-admin>
   </div>
 
   <h2>Login Page (Composed)</h2>
@@ -118,10 +123,40 @@
       passkeyContainer.appendChild(row);
     });
 
-    // Connection management
-    const mgmt = document.getElementById('conn-mgmt');
-    mgmt.connections = connections;
-    mgmt.credentials = credentials;
+    // Credential management (unified)
+    const credMgmt = document.getElementById('cred-mgmt');
+    credMgmt.providerRows = [
+      {
+        config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+        providerId: 'google', displayName: 'Google',
+        credentials: [
+          { kind: 'oauth', providerId: 'google', connection: connections[0] },
+        ],
+      },
+      {
+        config: { providerId: 'github', displayName: 'GitHub', type: 'oauth' },
+        providerId: 'github', displayName: 'GitHub',
+        credentials: [
+          { kind: 'oauth', providerId: 'github', connection: connections[1] },
+        ],
+      },
+      {
+        config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+        providerId: 'slack', displayName: 'Slack',
+        credentials: [],
+      },
+    ];
+    credMgmt.platformCredentials = [
+      { kind: 'generated', credential: { credentialId: 'gen-1', name: 'CI Pipeline Key', prefix: 'ck_abc...', credentialType: 'API_KEY', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: '2026-12-01T00:00:00Z', expiresAt: null, graceExpiresAt: null } },
+      { kind: 'generated', credential: { credentialId: 'gen-2', name: 'Bot Token', prefix: 'bt_xyz...', credentialType: 'BOT_TOKEN', credentialState: 'ACTIVE', createdAt: '2026-06-15T00:00:00Z', lastUsedAt: null, expiresAt: '2027-06-15T00:00:00Z', graceExpiresAt: null } },
+    ];
+
+    // Provider admin
+    const admin = document.getElementById('provider-admin');
+    admin.providers = [
+      { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+    ];
 
     // Login page
     const login = document.getElementById('login-page');
