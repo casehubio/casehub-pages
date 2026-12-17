@@ -128,7 +128,7 @@ describe('pages-credential-paste', () => {
     expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.submit-btn')!.disabled).toBe(true);
   });
 
-  it('submit button is enabled when secret and providerKey are both non-empty', async () => {
+  it('submit button is enabled when secret and providerId are both non-empty', async () => {
     const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.secret-input')!;
     secretInput.value = 'sk-secret-value';
     secretInput.dispatchEvent(new Event('input'));
@@ -141,7 +141,7 @@ describe('pages-credential-paste', () => {
     expect(el.shadowRoot!.querySelector<HTMLButtonElement>('.submit-btn')!.disabled).toBe(false);
   });
 
-  it('submit button remains disabled when secret is non-empty but providerKey is empty', async () => {
+  it('submit button remains disabled when secret is non-empty but providerId is empty', async () => {
     const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.secret-input')!;
     secretInput.value = 'sk-secret-value';
     secretInput.dispatchEvent(new Event('input'));
@@ -190,14 +190,14 @@ describe('pages-credential-paste', () => {
     const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
     expect(detail.topic).toBe('credential.paste-request');
     const payload = detail.payload as PasteCredentialRequest;
-    expect(payload.providerKey).toBe('acme-corp');
+    expect(payload.providerId).toBe('acme-corp');
     expect(payload.name).toBe('My Key');
     expect(payload.secret).toBe('sk-my-api-key');
     expect(payload.expiresAt).toBeNull();
     expect(['API_KEY', 'BOT_TOKEN', 'PAT']).toContain(payload.credentialType);
   });
 
-  it('emits providerKey from select when known provider chosen', async () => {
+  it('emits providerId from select when known provider chosen', async () => {
     const handler = vi.fn();
     el.addEventListener('pages-event', handler);
     el.providers = PROVIDERS;
@@ -217,7 +217,7 @@ describe('pages-credential-paste', () => {
     await el.updateComplete;
 
     const payload = (handler.mock.calls[0]![0] as CustomEvent).detail.payload as PasteCredentialRequest;
-    expect(payload.providerKey).toBe('github');
+    expect(payload.providerId).toBe('github');
   });
 
   it('includes expiresAt in payload when expiry is set', async () => {

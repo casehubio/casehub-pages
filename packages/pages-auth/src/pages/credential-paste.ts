@@ -15,7 +15,7 @@ export class PagesCredentialPaste extends LitElement {
   @property({ type: Boolean }) loading = false;
   @property() error: string | null = null;
 
-  @state() private _providerKey = '';
+  @state() private _providerId = '';
   @state() private _providerCustom = false;
   @state() private _credentialType: CredentialType = 'API_KEY';
   @state() private _name = '';
@@ -65,7 +65,7 @@ export class PagesCredentialPaste extends LitElement {
   }
 
   override render() {
-    const canSubmit = this._secret.trim().length > 0 && this._providerKey.trim().length > 0 && !this.loading;
+    const canSubmit = this._secret.trim().length > 0 && this._providerId.trim().length > 0 && !this.loading;
 
     return html`
       <h3>Add credential</h3>
@@ -136,7 +136,7 @@ export class PagesCredentialPaste extends LitElement {
     }
     return html`
       <input id="cp-provider" class="provider-input" type="text" placeholder="e.g. github"
-        .value=${this._providerKey} @input=${this._onProviderInput} />
+        .value=${this._providerId} @input=${this._onProviderInput} />
       ${this.providers.length > 0
         ? html`<button class="back-btn" type="button" @click=${this._backToSelect}>← Back</button>`
         : nothing}
@@ -147,11 +147,11 @@ export class PagesCredentialPaste extends LitElement {
     const val = (e.target as HTMLSelectElement).value;
     if (val === '__other__') {
       this._providerCustom = true;
-      this._providerKey = '';
+      this._providerId = '';
       this._name = '';
       return;
     }
-    this._providerKey = val;
+    this._providerId = val;
     const provider = this.providers.find(p => p.key === val);
     if (provider) {
       this._name = provider.label;
@@ -159,12 +159,12 @@ export class PagesCredentialPaste extends LitElement {
   }
 
   private _onProviderInput(e: Event): void {
-    this._providerKey = (e.target as HTMLInputElement).value;
+    this._providerId = (e.target as HTMLInputElement).value;
   }
 
   private _backToSelect(): void {
     this._providerCustom = false;
-    this._providerKey = '';
+    this._providerId = '';
     this._name = '';
     this.updateComplete.then(() =>
       this.shadowRoot?.querySelector<HTMLSelectElement>('.provider-select')?.focus()
@@ -192,9 +192,9 @@ export class PagesCredentialPaste extends LitElement {
   }
 
   private _handleSubmit(): void {
-    if (!this._secret.trim() || !this._providerKey.trim()) return;
+    if (!this._secret.trim() || !this._providerId.trim()) return;
     emitPagesEvent(this, AuthTopics.CREDENTIAL_PASTE_REQUEST, {
-      providerKey: this._providerKey.trim(),
+      providerId: this._providerId.trim(),
       name: this._name.trim(),
       credentialType: this._credentialType,
       secret: this._secret,

@@ -25,7 +25,7 @@ export interface CreatedCredentialDetail {
 }
 
 export interface PasteCredentialRequest {
-  readonly providerKey: string;
+  readonly providerId: string;
   readonly name: string;
   readonly credentialType: CredentialType;
   readonly secret: string;

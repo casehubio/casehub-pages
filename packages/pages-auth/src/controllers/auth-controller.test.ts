@@ -645,7 +645,7 @@ describe('AuthController', () => {
       const el = makeEl({ loading: false, error: null, newCredential: null, newCredentialSecret: null, staticCredentials: [] });
       controller.attach(el);
       await flushPromises();
-      emitPagesEventOn(el, AuthTopics.CREDENTIAL_PASTE_REQUEST, { providerKey: 'github', name: 'GitHub PAT', credentialType: 'PAT', secret: 'ghp_abc123', expiresAt: null });
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_PASTE_REQUEST, { providerId: 'github', name: 'GitHub PAT', credentialType: 'PAT', secret: 'ghp_abc123', expiresAt: null });
       await flushPromises();
       expect(prop(el, 'newCredential')).toEqual(CREATED_DETAIL.credential);
       expect(prop(el, 'newCredentialSecret')).toBe('mk_supersecret1234');
