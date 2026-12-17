@@ -169,15 +169,18 @@ export class PagesCredentialRow extends LitElement {
     }
   }
 
+  private resolveGenerated(): CredentialRecord | null {
+    if (this.entry?.kind === 'generated') return this.entry.credential;
+    return this.credential;
+  }
+
   private handleRotate(): void {
-    if (this.credential) {
-      emitPagesEvent(this, AuthTopics.CREDENTIAL_ROTATE, { credentialId: this.credential.credentialId });
-    }
+    const c = this.resolveGenerated();
+    if (c) emitPagesEvent(this, AuthTopics.CREDENTIAL_ROTATE, { credentialId: c.credentialId });
   }
 
   private handleRevoke(): void {
-    if (this.credential) {
-      emitPagesEvent(this, AuthTopics.CREDENTIAL_REVOKE, { credentialId: this.credential.credentialId });
-    }
+    const c = this.resolveGenerated();
+    if (c) emitPagesEvent(this, AuthTopics.CREDENTIAL_REVOKE, { credentialId: c.credentialId });
   }
 }

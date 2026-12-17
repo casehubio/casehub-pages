@@ -253,6 +253,7 @@ export class AuthController {
       case AuthTopics.CREDENTIAL_SECRET_DISMISSED:
         setProp(el, 'newCredential', null);
         setProp(el, 'newCredentialSecret', null);
+        setProp(el, 'createdSecret', null);
         return;
       case AuthTopics.PROVIDER_CONFIGURE:
         return this.handleProviderConfigure(
@@ -354,21 +355,19 @@ export class AuthController {
 
   private async handleCredentialCreate(payload: CreateCredentialRequest, el: Element): Promise<void> {
     await this.withLoading(el, async () => {
-      const { credential, secret } = await this.postJson<CreatedCredentialDetail>('/credentials/create', payload);
-      setProp(el, 'newCredential', credential);
-      setProp(el, 'newCredentialSecret', secret);
+      const result = await this.postJson<CreatedCredentialDetail>('/credentials/create', payload);
+      this.pushCreatedSecret(el, result);
       await this.refresh();
     });
   }
 
   private async handleCredentialRotate(payload: { credentialId: string }, el: Element): Promise<void> {
     await this.withLoading(el, async () => {
-      const { credential, secret } = await this.postJson<CreatedCredentialDetail>(
+      const result = await this.postJson<CreatedCredentialDetail>(
         `/credentials/rotate/${encodeURIComponent(payload.credentialId)}`,
         {},
       );
-      setProp(el, 'newCredential', credential);
-      setProp(el, 'newCredentialSecret', secret);
+      this.pushCreatedSecret(el, result);
       await this.refresh();
     });
   }
@@ -382,11 +381,16 @@ export class AuthController {
 
   private async handleCredentialPaste(payload: PasteCredentialRequest, el: Element): Promise<void> {
     await this.withLoading(el, async () => {
-      const { credential, secret } = await this.postJson<CreatedCredentialDetail>('/credentials/paste', payload);
-      setProp(el, 'newCredential', credential);
-      setProp(el, 'newCredentialSecret', secret);
+      const result = await this.postJson<CreatedCredentialDetail>('/credentials/paste', payload);
+      this.pushCreatedSecret(el, result);
       await this.refresh();
     });
+  }
+
+  private pushCreatedSecret(el: Element, detail: CreatedCredentialDetail): void {
+    setProp(el, 'newCredential', detail.credential);
+    setProp(el, 'newCredentialSecret', detail.secret);
+    setProp(el, 'createdSecret', detail);
   }
 
   private async handleProviderConfigure(

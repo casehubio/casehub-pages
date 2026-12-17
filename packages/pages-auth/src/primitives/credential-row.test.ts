@@ -268,4 +268,26 @@ describe('credential-row with ProviderCredential entry', () => {
     expect(detail.topic).toBe('connection.connect');
     expect(detail.payload.provider).toBe('slack');
   });
+
+  it('emits credential.rotate via entry prop for generated credential', async () => {
+    el.entry = GENERATED_ENTRY;
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.rotate-btn')!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.rotate');
+    expect(detail.payload.credentialId).toBe('cred-1');
+  });
+
+  it('emits credential.revoke via entry prop for generated credential', async () => {
+    el.entry = GENERATED_ENTRY;
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.revoke-btn')!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.revoke');
+    expect(detail.payload.credentialId).toBe('cred-1');
+  });
 });

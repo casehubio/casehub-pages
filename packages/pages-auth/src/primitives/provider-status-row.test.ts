@@ -299,4 +299,58 @@ describe('provider-status-row — unified mode', () => {
     expect(detail.topic).toBe('connection.connect');
     expect(detail.payload.provider).toBe('google');
   });
+
+  it('shows paste form after clicking "Paste a token"', async () => {
+    el.providerRow = {
+      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+      providerId: 'slack',
+      displayName: 'Slack',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    const pasteBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
+      .find(b => b.textContent?.includes('Paste'));
+    pasteBtn!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.paste-form')).not.toBeNull();
+    expect(el.shadowRoot!.querySelector('.paste-secret')).not.toBeNull();
+  });
+
+  it('emits credential.paste-request with form data on save', async () => {
+    el.providerRow = {
+      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+      providerId: 'slack',
+      displayName: 'Slack',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    const pasteBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
+      .find(b => b.textContent?.includes('Paste'));
+    pasteBtn!.click();
+    await el.updateComplete;
+
+    const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.paste-secret')!;
+    const nameInput = el.shadowRoot!.querySelector<HTMLInputElement>('.paste-name')!;
+    secretInput.value = 'xoxb-secret';
+    secretInput.dispatchEvent(new Event('input'));
+    nameInput.value = 'Slack Bot';
+    nameInput.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const saveBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
+      .find(b => b.textContent?.includes('Save'));
+    saveBtn!.click();
+
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.paste-request');
+    expect(detail.payload.providerId).toBe('slack');
+    expect(detail.payload.secret).toBe('xoxb-secret');
+    expect(detail.payload.name).toBe('Slack Bot');
+  });
 });

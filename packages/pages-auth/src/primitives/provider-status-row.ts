@@ -41,6 +41,11 @@ export class PagesProviderStatusRow extends LitElement {
   @property({ type: Boolean }) showSetup = false;
 
   @state() private _showAddPanel = false;
+  @state() private _addMethod: 'oauth' | 'paste' | null = null;
+  @state() private _pasteName = '';
+  @state() private _pasteSecret = '';
+  @state() private _pasteType: 'API_KEY' | 'BOT_TOKEN' | 'PAT' = 'API_KEY';
+  @state() private _pasteExpiry = '';
 
   private get resolvedBrand(): ProviderBrand | null {
     return this.brand ?? (this.connection ? defaultBrandRegistry.get(this.connection.provider) : null);
@@ -159,6 +164,15 @@ export class PagesProviderStatusRow extends LitElement {
       color: inherit; cursor: pointer; font-size: 0.8125rem; font-family: inherit;
     }
     .method-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
+    .paste-form { display: flex; flex-direction: column; gap: 0.375rem; margin-top: 0.5rem; }
+    .paste-form label { font-size: 0.75rem; color: var(--pages-neutral-9, #888); font-weight: 500; }
+    .paste-form input, .paste-form select {
+      padding: 0.3rem 0.5rem; font-size: 0.8125rem; font-family: inherit;
+      border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
+      border-radius: var(--pages-radius-1, 4px);
+      background: var(--pages-neutral-1, #fff); color: var(--pages-neutral-12, inherit);
+    }
+    .paste-actions { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
   `;
 
   override connectedCallback(): void {
@@ -167,12 +181,16 @@ export class PagesProviderStatusRow extends LitElement {
   }
 
   override updated(changed: PropertyValues): void {
-    if (changed.has('connection') || changed.has('providerConfig')) {
+    if (changed.has('connection') || changed.has('providerConfig') || changed.has('providerRow')) {
       this.updateAriaLabel();
     }
   }
 
   private updateAriaLabel(): void {
+    if (this.providerRow) {
+      this.setAttribute('aria-label', `${this.providerRow.displayName} credentials`);
+      return;
+    }
     if (!this.connection) return;
     const brand = this.resolvedBrand;
     const name = this.providerConfig?.displayName ?? brand?.displayName ?? this.connection.provider;
@@ -295,26 +313,64 @@ export class PagesProviderStatusRow extends LitElement {
     const oauthAvailable = row.config?.configured !== false;
     return html`
       <div class="add-panel">
-        <div class="method-choice">
-          ${oauthAvailable ? html`
-            <button class="method-btn" @click=${() => {
-              emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
-              this._showAddPanel = false;
-            }}>Connect with OAuth</button>
-          ` : nothing}
-          <button class="method-btn" @click=${() => {
-            emitPagesEvent(this, AuthTopics.CREDENTIAL_PASTE_REQUEST, {
-              providerId: row.providerId,
-              name: '',
-              credentialType: 'API_KEY',
-              secret: '',
-              expiresAt: null,
-            });
-            this._showAddPanel = false;
-          }}>Paste a token</button>
+        ${!this._addMethod ? html`
+          <div class="method-choice">
+            ${oauthAvailable ? html`
+              <button class="method-btn" @click=${() => {
+                emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
+                this._showAddPanel = false;
+                this._addMethod = null;
+              }}>Connect with OAuth</button>
+            ` : nothing}
+            <button class="method-btn" @click=${() => { this._addMethod = 'paste'; }}>Paste a token</button>
+          </div>
+        ` : nothing}
+        ${this._addMethod === 'paste' ? this.renderPasteForm(row) : nothing}
+      </div>
+    `;
+  }
+
+  private renderPasteForm(row: ProviderRow) {
+    const canSave = this._pasteSecret.trim().length > 0;
+    return html`
+      <div class="paste-form">
+        <label>Type</label>
+        <select @change=${(e: Event) => { this._pasteType = (e.target as HTMLSelectElement).value as typeof this._pasteType; }}>
+          <option value="API_KEY">API_KEY</option>
+          <option value="BOT_TOKEN">BOT_TOKEN</option>
+          <option value="PAT">PAT</option>
+        </select>
+        <label>Name</label>
+        <input type="text" class="paste-name" placeholder="e.g. CI Pipeline Key"
+               .value=${this._pasteName} @input=${(e: Event) => { this._pasteName = (e.target as HTMLInputElement).value; }} />
+        <label>Secret</label>
+        <input type="password" class="paste-secret" placeholder="Paste your key here" autocomplete="new-password"
+               .value=${this._pasteSecret} @input=${(e: Event) => { this._pasteSecret = (e.target as HTMLInputElement).value; }} />
+        <label>Expires</label>
+        <input type="date" .value=${this._pasteExpiry} @input=${(e: Event) => { this._pasteExpiry = (e.target as HTMLInputElement).value; }} />
+        <div class="paste-actions">
+          <button class="method-btn" ?disabled=${!canSave} @click=${() => this.submitPaste(row)}>Save</button>
+          <button class="method-btn" @click=${() => { this._addMethod = null; }}>Cancel</button>
         </div>
       </div>
     `;
+  }
+
+  private submitPaste(row: ProviderRow): void {
+    if (!this._pasteSecret.trim()) return;
+    emitPagesEvent(this, AuthTopics.CREDENTIAL_PASTE_REQUEST, {
+      providerId: row.providerId,
+      name: this._pasteName.trim(),
+      credentialType: this._pasteType,
+      secret: this._pasteSecret,
+      expiresAt: this._pasteExpiry || null,
+    });
+    this._showAddPanel = false;
+    this._addMethod = null;
+    this._pasteName = '';
+    this._pasteSecret = '';
+    this._pasteExpiry = '';
+    this._pasteType = 'API_KEY';
   }
 
   private toggleSetup(): void {
