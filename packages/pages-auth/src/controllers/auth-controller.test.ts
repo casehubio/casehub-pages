@@ -662,6 +662,105 @@ describe('AuthController', () => {
     });
   });
 
+  describe('refresh() — merge logic', () => {
+    const OAUTH_PROVIDERS = { providers: [
+      { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      { providerId: 'github', displayName: 'GitHub', type: 'oauth' },
+      { providerId: 'passkey-provider', displayName: 'Passkey', type: 'webauthn' },
+    ]};
+    const OAUTH_CONNECTIONS = { connections: [
+      { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z' },
+    ]};
+    const STATIC_CREDS_LIST = { credentials: [
+      { credentialId: 'gen-1', name: 'CI Key', prefix: 'ck_', credentialType: 'API_KEY', credentialState: 'ACTIVE', createdAt: '2026-01-01T00:00:00Z', lastUsedAt: null, expiresAt: null, graceExpiresAt: null },
+    ]};
+    const MERGE_PROFILE = { actorId: 'a', displayName: 'A', email: '', groups: [], tenancyId: 't', authMethod: 'pwd', userStatus: 'ACTIVE', connectedProviders: [], passkeyCount: 0, staticCredentialCount: 0 };
+
+    it('pushes providerRows with OAuth credentials grouped by provider', async () => {
+      mockFetchRoutes(fetchMock, {
+        'list-providers': OAUTH_PROVIDERS,
+        'list-connections': OAUTH_CONNECTIONS,
+        '/webauthn/credentials': NO_CREDENTIALS,
+        '/identity/me': MERGE_PROFILE,
+        '/credentials/list': { credentials: [] },
+      });
+      const el = makeEl({ providerRows: [], platformCredentials: [], providers: [], credentials: [], profile: null });
+      controller.attach(el);
+      await flushPromises();
+
+      const rows = prop(el, 'providerRows') as Array<{ providerId: string; credentials: unknown[] }>;
+      expect(rows.length).toBe(2);
+      const googleRow = rows.find(r => r.providerId === 'google');
+      expect(googleRow).toBeDefined();
+      expect(googleRow!.credentials.length).toBe(1);
+      expect((googleRow!.credentials[0] as { kind: string }).kind).toBe('oauth');
+    });
+
+    it('filters out webauthn providers from providerRows', async () => {
+      mockFetchRoutes(fetchMock, {
+        'list-providers': OAUTH_PROVIDERS,
+        'list-connections': { connections: [] },
+        '/webauthn/credentials': NO_CREDENTIALS,
+        '/identity/me': MERGE_PROFILE,
+        '/credentials/list': { credentials: [] },
+      });
+      const el = makeEl({ providerRows: [], platformCredentials: [], providers: [], credentials: [], profile: null });
+      controller.attach(el);
+      await flushPromises();
+
+      const rows = prop(el, 'providerRows') as Array<{ providerId: string }>;
+      expect(rows.find(r => r.providerId === 'passkey-provider')).toBeUndefined();
+    });
+
+    it('pushes generated credentials to platformCredentials', async () => {
+      mockFetchRoutes(fetchMock, {
+        'list-providers': OAUTH_PROVIDERS,
+        'list-connections': { connections: [] },
+        '/webauthn/credentials': NO_CREDENTIALS,
+        '/identity/me': MERGE_PROFILE,
+        '/credentials/list': STATIC_CREDS_LIST,
+      });
+      const el = makeEl({ providerRows: [], platformCredentials: [], providers: [], credentials: [], profile: null });
+      controller.attach(el);
+      await flushPromises();
+
+      const platform = prop(el, 'platformCredentials') as Array<{ kind: string }>;
+      expect(platform.length).toBe(1);
+      expect(platform[0]!.kind).toBe('generated');
+    });
+
+    it('retains providers push for admin and login-page consumers', async () => {
+      mockFetchRoutes(fetchMock, {
+        'list-providers': OAUTH_PROVIDERS,
+        'list-connections': { connections: [] },
+        '/webauthn/credentials': NO_CREDENTIALS,
+        '/identity/me': MERGE_PROFILE,
+        '/credentials/list': { credentials: [] },
+      });
+      const el = makeEl({ providerRows: [], platformCredentials: [], providers: [], credentials: [], profile: null });
+      controller.attach(el);
+      await flushPromises();
+
+      expect(prop(el, 'providers')).toEqual(OAUTH_PROVIDERS.providers);
+    });
+
+    it('sets credentialLoadError when /credentials/list fails alone', async () => {
+      fetchMock.mockImplementation((url: string) => {
+        if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(OAUTH_PROVIDERS) });
+        if (url.includes('list-connections')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ connections: [] }) });
+        if (url.includes('/webauthn/credentials')) return Promise.resolve({ ok: true, json: () => Promise.resolve(NO_CREDENTIALS) });
+        if (url.includes('/identity/me')) return Promise.resolve({ ok: true, json: () => Promise.resolve(MERGE_PROFILE) });
+        if (url.includes('/credentials/list')) return Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) });
+        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+      });
+      const el = makeEl({ providerRows: [], platformCredentials: [], providers: [], credentials: [], profile: null, credentialLoadError: null });
+      controller.attach(el);
+      await flushPromises();
+
+      expect(prop(el, 'credentialLoadError')).toMatch(/credentials/i);
+    });
+  });
+
   describe('refresh() — identity and static credentials', () => {
     const PROFILE = {
       actorId: 'actor-1',

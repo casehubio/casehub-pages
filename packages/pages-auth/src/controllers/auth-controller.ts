@@ -2,6 +2,7 @@ import { emitPagesEvent, type PagesEventDetail } from '@casehubio/pages-data';
 import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
 import type { ProviderConfig } from '../types/provider.js';
+import type { ProviderCredential, ProviderRow } from '../types/provider-credential.js';
 import type { UserProfile } from '../types/user-profile.js';
 import type { CredentialRecord, CreateCredentialRequest, CreatedCredentialDetail, PasteCredentialRequest } from '../types/credential-record.js';
 import { AuthTopics } from '../topics.js';
@@ -194,6 +195,25 @@ export class AuthController {
       if (credentials.status === 'fulfilled') setProp(el, 'credentials', credentials.value.credentials);
       if (identity.status === 'fulfilled') setProp(el, 'profile', identity.value);
       if (staticCreds.status === 'fulfilled') setProp(el, 'staticCredentials', staticCreds.value.credentials);
+    }
+
+    if (providers.status === 'fulfilled' && connections.status === 'fulfilled') {
+      const staticCredsList = staticCreds.status === 'fulfilled' ? staticCreds.value.credentials : [];
+      const merged = this.buildProviderRows(
+        providers.value.providers,
+        connections.value.connections,
+        staticCredsList,
+      );
+      for (const el of targets) {
+        setProp(el, 'providerRows', merged.providerRows);
+        setProp(el, 'platformCredentials', merged.platformCredentials);
+      }
+
+      if (staticCreds.status === 'rejected') {
+        for (const el of targets) {
+          setProp(el, 'credentialLoadError', 'Could not load credentials');
+        }
+      }
     }
 
     // All core three failing signals backend unreachable — surface to callers.
@@ -406,6 +426,51 @@ export class AuthController {
     } finally {
       setProp(el, 'loading', false);
     }
+  }
+
+  private buildProviderRows(
+    providers: ProviderConfig[],
+    connections: ServiceConnection[],
+    staticCreds: CredentialRecord[],
+  ): { providerRows: ProviderRow[]; platformCredentials: ProviderCredential[] } {
+    const credsByProvider = new Map<string, ProviderCredential[]>();
+    const platformCredentials: ProviderCredential[] = [];
+
+    for (const conn of connections) {
+      const list = credsByProvider.get(conn.provider) ?? [];
+      list.push({ kind: 'oauth', providerId: conn.provider, connection: conn });
+      credsByProvider.set(conn.provider, list);
+    }
+
+    for (const cred of staticCreds) {
+      platformCredentials.push({ kind: 'generated', credential: cred });
+    }
+
+    const providerRows: ProviderRow[] = [];
+    const seen = new Set<string>();
+
+    for (const config of providers) {
+      if (config.type === 'webauthn') continue;
+      seen.add(config.providerId);
+      providerRows.push({
+        config,
+        providerId: config.providerId,
+        displayName: config.displayName,
+        credentials: credsByProvider.get(config.providerId) ?? [],
+      });
+    }
+
+    for (const [providerId, creds] of credsByProvider) {
+      if (seen.has(providerId)) continue;
+      providerRows.push({
+        config: null,
+        providerId,
+        displayName: providerId,
+        credentials: creds,
+      });
+    }
+
+    return { providerRows, platformCredentials };
   }
 
   private async fetchJson<T>(path: string): Promise<T> {
