@@ -85,8 +85,8 @@ export const externalDataSetDefSchema = z.object({
   d => !d.serverPagination || !d.serverQuery,
   { message: "serverPagination and serverQuery are mutually exclusive" },
 ).refine(
-  d => !d.provider || d.url !== undefined,
-  { message: "provider requires url (browser-fetch credential injection)" },
+  d => !d.provider || d.url !== undefined || d.serverQuery === true,
+  { message: "provider requires url or serverQuery" },
 );
 
 export type ParsedExternalDataSetDef = z.output<typeof externalDataSetDefSchema>;

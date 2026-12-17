@@ -206,10 +206,17 @@ describe("ExternalDataSetDef schema", () => {
     expect(result.provider).toBe("github");
   });
 
-  it("rejects provider without url", () => {
+  it("accepts provider with serverQuery", () => {
+    const result = parseExternalDataSetDef({
+      uuid: "sq-gh", serverQuery: true, provider: "github",
+    });
+    expect(result.provider).toBe("github");
+  });
+
+  it("rejects provider without url or serverQuery", () => {
     expect(() => parseExternalDataSetDef({
       uuid: "x", content: "[]", provider: "github",
-    })).toThrow(/provider requires url/);
+    })).toThrow(/provider requires url or serverQuery/);
   });
 });
 
