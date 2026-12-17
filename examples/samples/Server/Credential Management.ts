@@ -1,9 +1,11 @@
 // Live credential management — requires examples server on port 8090
 
+var adminEl = document.getElementById('provider-admin-live');
 var mgmtEl = document.getElementById('cred-mgmt-live');
 
 if (window.casehubPages && window.casehubPages.AuthController) {
   var controller = new window.casehubPages.AuthController({ baseUrl: 'http://localhost:8090' });
+  if (adminEl) controller.attach(adminEl);
   if (mgmtEl) controller.attach(mgmtEl);
 }
 
