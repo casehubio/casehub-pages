@@ -59,7 +59,15 @@ export class PagesCredentialRow extends LitElement {
       color: var(--pages-danger-11, #c62828);
     }
     .revoke-btn:hover:not(:disabled) { background: var(--pages-danger-3, rgba(198,40,40,0.1)); }
-    .rotate-btn:disabled, .revoke-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .rotate-btn:disabled, .revoke-btn:disabled, .delete-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .delete-btn {
+      background: none; border-radius: var(--pages-radius-1, 4px);
+      padding: 0.25rem 0.5rem; cursor: pointer; font-size: 0.8rem;
+      font-family: inherit; white-space: nowrap;
+      border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
+      color: var(--pages-neutral-9, #888);
+    }
+    .delete-btn:hover:not(:disabled) { border-color: var(--pages-danger-7, #e57373); color: var(--pages-danger-11, #c62828); }
     .error { color: var(--pages-danger-11, #c62828); font-size: 0.75rem; }
     .action-btn {
       padding: 0.375rem 0.75rem;
@@ -125,6 +133,7 @@ export class PagesCredentialRow extends LitElement {
       <button class="action-btn" ?disabled=${this.loading} @click=${() => this.handleOAuthAction(conn)}>
         ${actionLabel}
       </button>
+      <button class="delete-btn" ?disabled=${this.loading} aria-label="Delete OAuth credential" @click=${() => this.handleDeleteOAuth(conn)}>Delete</button>
       ${this.error ? html`<span class="error" role="alert">${this.error}</span>` : nothing}
     `;
   }
@@ -150,6 +159,7 @@ export class PagesCredentialRow extends LitElement {
         : nothing}
       ${isActive ? html`<button class="rotate-btn" ?disabled=${this.loading} aria-label="Rotate ${c.name}" @click=${this.handleRotate}>Rotate</button>` : nothing}
       ${(isActive || isGrace) ? html`<button class="revoke-btn" ?disabled=${this.loading} aria-label="Revoke ${c.name}" @click=${this.handleRevoke}>Revoke</button>` : nothing}
+      <button class="delete-btn" ?disabled=${this.loading} aria-label="Delete ${c.name}" @click=${this.handleDelete}>Delete</button>
       ${this.error ? html`<span class="error" role="alert">${this.error}</span>` : nothing}
     `;
   }
@@ -182,5 +192,14 @@ export class PagesCredentialRow extends LitElement {
   private handleRevoke(): void {
     const c = this.resolveGenerated();
     if (c) emitPagesEvent(this, AuthTopics.CREDENTIAL_REVOKE, { credentialId: c.credentialId });
+  }
+
+  private handleDelete(): void {
+    const c = this.resolveGenerated();
+    if (c) emitPagesEvent(this, AuthTopics.CREDENTIAL_DELETE, { credentialId: c.credentialId });
+  }
+
+  private handleDeleteOAuth(conn: ServiceConnection): void {
+    emitPagesEvent(this, AuthTopics.CREDENTIAL_DELETE, { provider: conn.provider, kind: 'oauth' });
   }
 }

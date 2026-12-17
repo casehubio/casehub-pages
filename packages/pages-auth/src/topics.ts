@@ -14,6 +14,7 @@ export const AuthTopics = {
   LOGOUT: 'identity.logout',
   CREDENTIAL_ROTATE: 'credential.rotate',
   CREDENTIAL_REVOKE: 'credential.revoke',
+  CREDENTIAL_DELETE: 'credential.delete',
   CREDENTIAL_CREATE_REQUEST: 'credential.create-request',
   CREDENTIAL_PASTE_REQUEST: 'credential.paste-request',
   CREDENTIAL_SECRET_DISMISSED: 'credential.secret-dismissed',
