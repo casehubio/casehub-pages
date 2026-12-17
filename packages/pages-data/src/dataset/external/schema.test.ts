@@ -200,6 +200,17 @@ describe("ExternalDataSetDef schema", () => {
     expect(result.columns![0]!.name).toBeUndefined();
     expect(result.columns![1]!.name).toBe("Column Two");
   });
+
+  it("accepts provider field on url-based dataset", () => {
+    const result = valid({ provider: "github" });
+    expect(result.provider).toBe("github");
+  });
+
+  it("rejects provider without url", () => {
+    expect(() => parseExternalDataSetDef({
+      uuid: "x", content: "[]", provider: "github",
+    })).toThrow(/provider requires url/);
+  });
 });
 
 describe("serverPagination schema", () => {

@@ -79,4 +79,72 @@ describe("BrowserFetchProvider", () => {
     await provider.fetch(makeRequest("https://api.example.com/data"));
     expect(customFetch).toHaveBeenCalledTimes(1);
   });
+
+  it("injects Authorization header when tokenFn returns a token", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ repos: [] }),
+      headers: new Headers({ "content-type": "application/json" }),
+    });
+
+    const tokenFn = () => "ghp_test123";
+    const provider = new BrowserFetchProvider(mockFetch, undefined, tokenFn);
+    await provider.fetch(makeRequest("https://api.github.com/repos"));
+
+    const calledInit = mockFetch.mock.calls[0]![1] as RequestInit;
+    const headers = calledInit.headers as Headers;
+    expect(headers.get("Authorization")).toBe("Bearer ghp_test123");
+  });
+
+  it("omits Authorization header when tokenFn returns null", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({}),
+      headers: new Headers({ "content-type": "application/json" }),
+    });
+
+    const tokenFn = () => null;
+    const provider = new BrowserFetchProvider(mockFetch, undefined, tokenFn);
+    await provider.fetch(makeRequest("https://api.github.com/repos"));
+
+    const calledInit = mockFetch.mock.calls[0]![1] as RequestInit;
+    const headers = calledInit.headers as Headers;
+    expect(headers.has("Authorization")).toBe(false);
+  });
+
+  it("does not override existing Authorization header", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({}),
+      headers: new Headers({ "content-type": "application/json" }),
+    });
+
+    const tokenFn = () => "should-not-override";
+    const provider = new BrowserFetchProvider(mockFetch, undefined, tokenFn);
+    await provider.fetch({
+      url: "https://api.example.com/data",
+      method: HttpMethod.GET,
+      headers: { Authorization: "Basic abc123" },
+      query: {},
+    });
+
+    const calledInit = mockFetch.mock.calls[0]![1] as RequestInit;
+    const headers = calledInit.headers as Headers;
+    expect(headers.get("Authorization")).toBe("Basic abc123");
+  });
+
+  it("does not inject Authorization when no tokenFn provided", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({}),
+      headers: new Headers({ "content-type": "application/json" }),
+    });
+
+    const provider = new BrowserFetchProvider(mockFetch);
+    await provider.fetch(makeRequest("https://api.example.com/data"));
+
+    const calledInit = mockFetch.mock.calls[0]![1] as RequestInit;
+    const headers = calledInit.headers as Headers;
+    expect(headers.has("Authorization")).toBe(false);
+  });
 });

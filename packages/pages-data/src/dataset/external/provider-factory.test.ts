@@ -182,4 +182,80 @@ describe("createDataProviderFactory", () => {
     const calledHeaders = (customFetch.mock.calls[0]![1] as { headers: Record<string, string> }).headers;
     expect(calledHeaders).not.toHaveProperty("Authorization");
   });
+
+  it("passes providerTokens tokenFn to BrowserFetchProvider when def.provider is set", async () => {
+    const tokenFn = () => "discord-bot-token";
+    const customFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ guilds: [] }), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const factoryWithFetch = createDataProviderFactory(customFetch);
+    const provider = factoryWithFetch.create(
+      def({ url: "https://discord.com/api/users/@me/guilds", provider: "discord" }),
+      config({ providerTokens: { discord: tokenFn } }),
+    );
+
+    expect(provider).toBeInstanceOf(BrowserFetchProvider);
+
+    await provider!.fetch({
+      url: "https://discord.com/api/users/@me/guilds",
+      method: HttpMethod.GET,
+      query: {},
+      headers: {},
+    });
+
+    const calledInit = customFetch.mock.calls[0]![1] as RequestInit;
+    const headers = new Headers(calledInit.headers as HeadersInit);
+    expect(headers.get("Authorization")).toBe("Bearer discord-bot-token");
+  });
+
+  it("does not inject token when def.provider is not set", async () => {
+    const tokenFn = () => "should-not-appear";
+    const customFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({}), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const factoryWithFetch = createDataProviderFactory(customFetch);
+    const provider = factoryWithFetch.create(
+      def({ url: "https://api.example.com/data" }),
+      config({ providerTokens: { github: tokenFn } }),
+    );
+
+    await provider!.fetch({
+      url: "https://api.example.com/data",
+      method: HttpMethod.GET,
+      query: {},
+      headers: {},
+    });
+
+    const calledInit = customFetch.mock.calls[0]![1] as RequestInit;
+    const headers = new Headers(calledInit.headers as HeadersInit);
+    expect(headers.has("Authorization")).toBe(false);
+  });
+
+  it("does not inject token when provider has no matching tokenFn", async () => {
+    const customFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({}), {
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    const factoryWithFetch = createDataProviderFactory(customFetch);
+    const provider = factoryWithFetch.create(
+      def({ url: "https://api.example.com/data", provider: "github" }),
+      config({ providerTokens: { slack: () => "slack-token" } }),
+    );
+
+    await provider!.fetch({
+      url: "https://api.example.com/data",
+      method: HttpMethod.GET,
+      query: {},
+      headers: {},
+    });
+
+    const calledInit = customFetch.mock.calls[0]![1] as RequestInit;
+    const headers = new Headers(calledInit.headers as HeadersInit);
+    expect(headers.has("Authorization")).toBe(false);
+  });
 });

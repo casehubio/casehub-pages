@@ -49,6 +49,8 @@ export interface ExternalDataSetDef extends ExtractionDef {
   readonly form?: Readonly<Record<string, string>>;
   readonly body?: string;
 
+  readonly provider?: string;
+
   readonly cacheEnabled?: boolean;
   readonly cacheMaxRows?: number;
   readonly refreshTime?: string;
@@ -144,6 +146,7 @@ export interface DataProviderConfig {
     readonly tokenFn?: () => string | null;
     readonly providerTokens?: Record<string, () => string | null>;
   };
+  readonly providerTokens?: Readonly<Record<string, () => string | null>>;
   readonly capabilities?: {
     readonly endpoint: string;
   };

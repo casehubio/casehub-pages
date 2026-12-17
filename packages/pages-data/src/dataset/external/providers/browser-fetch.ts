@@ -3,10 +3,12 @@ import type { DataProvider, DataRequest, FetchResult } from "../types.js";
 export class BrowserFetchProvider implements DataProvider {
   private readonly _fetch: typeof globalThis.fetch;
   private readonly _baseUrl: string | undefined;
+  private readonly _tokenFn: (() => string | null) | undefined;
 
-  constructor(fetchFn?: typeof globalThis.fetch, baseUrl?: string) {
+  constructor(fetchFn?: typeof globalThis.fetch, baseUrl?: string, tokenFn?: () => string | null) {
     this._fetch = fetchFn ?? globalThis.fetch;
     this._baseUrl = baseUrl;
+    this._tokenFn = tokenFn;
   }
 
   async fetch(request: DataRequest): Promise<FetchResult> {
@@ -20,6 +22,12 @@ export class BrowserFetchProvider implements DataProvider {
     }
 
     const headers = new Headers(request.headers);
+
+    if (this._tokenFn && !headers.has("Authorization")) {
+      const token = this._tokenFn();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+    }
+
     const init: RequestInit = { method: request.method, headers };
 
     if (request.body !== undefined) {

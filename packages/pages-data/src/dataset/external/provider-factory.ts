@@ -23,10 +23,11 @@ export function createDataProviderFactory(
       }
 
       // url-based
+      const tokenFn = def.provider ? config.providerTokens?.[def.provider] : undefined;
       let provider: DataProvider =
         config.defaultProvider === "server-relay" && config.serverRelay
           ? new ServerRelayProvider(config.serverRelay.endpoint, fetchFn ?? globalThis.fetch.bind(globalThis), config.serverRelay.tokenFn)
-          : new BrowserFetchProvider(fetchFn, baseUrl);
+          : new BrowserFetchProvider(fetchFn, baseUrl, tokenFn);
 
       if (config.corsProxy?.enabled && config.corsProxy.url) {
         provider = new CorsProxyProvider(provider, config.corsProxy.url);
