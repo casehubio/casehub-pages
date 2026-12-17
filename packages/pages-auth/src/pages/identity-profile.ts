@@ -1,13 +1,9 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { UserProfile } from '../types/user-profile.js';
-import type { ServiceConnection } from '../types/connection.js';
 import type { WebAuthnCredential } from '../types/credential.js';
-import type { StaticCredential } from '../types/static-credential.js';
-import '../primitives/provider-status-row.js';
 import '../primitives/passkey-row.js';
 import '../primitives/passkey-register-button.js';
-import '../primitives/static-credential-row.js';
 
 const STATUS_BADGE_STYLES: Record<string, { bg: string; fg: string }> = {
   ACTIVE: { bg: 'var(--pages-success-3, rgba(40,167,69,0.15))', fg: 'var(--pages-success-11, #155724)' },
@@ -18,9 +14,7 @@ const STATUS_BADGE_STYLES: Record<string, { bg: string; fg: string }> = {
 @customElement('pages-identity-profile')
 export class PagesIdentityProfile extends LitElement {
   @property({ attribute: false }) profile: UserProfile | null = null;
-  @property({ attribute: false }) connections: readonly ServiceConnection[] = [];
   @property({ attribute: false }) credentials: readonly WebAuthnCredential[] = [];
-  @property({ attribute: false }) staticCredentials: readonly StaticCredential[] = [];
 
   static override styles = css`
     :host { display: block; font-family: var(--pages-font-family, system-ui); color: var(--pages-neutral-12, inherit); }
@@ -63,9 +57,7 @@ export class PagesIdentityProfile extends LitElement {
   override render() {
     return html`
       ${this.renderIdentitySection()}
-      ${this.renderConnectionsSection()}
       ${this.renderPasskeysSection()}
-      ${this.renderApiKeysSection()}
     `;
   }
 
@@ -116,22 +108,6 @@ export class PagesIdentityProfile extends LitElement {
     `;
   }
 
-  private renderConnectionsSection() {
-    return html`
-      <div class="section">
-        <h2>Connected Providers</h2>
-        ${this.connections.length > 0
-          ? html`
-            <div class="list" role="list" aria-label="Service connections">
-              ${this.connections.map(conn => html`
-                <pages-provider-status-row .connection=${conn}></pages-provider-status-row>
-              `)}
-            </div>`
-          : html`<div class="empty">No service connections.</div>`}
-      </div>
-    `;
-  }
-
   private renderPasskeysSection() {
     return html`
       <div class="section">
@@ -151,19 +127,4 @@ export class PagesIdentityProfile extends LitElement {
     `;
   }
 
-  private renderApiKeysSection() {
-    return html`
-      <div class="section">
-        <h2>API Keys &amp; Tokens</h2>
-        ${this.staticCredentials.length > 0
-          ? html`
-            <div class="list" role="list" aria-label="API keys and tokens">
-              ${this.staticCredentials.map(cred => html`
-                <pages-static-credential-row .credential=${cred}></pages-static-credential-row>
-              `)}
-            </div>`
-          : html`<div class="empty">No API keys or tokens.</div>`}
-      </div>
-    `;
-  }
 }
