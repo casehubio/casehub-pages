@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ServiceConnection } from '../types/connection.js';
 import type { ProviderConfig } from '../types/provider.js';
+import type { ProviderRow } from '../types/provider-credential.js';
 import './provider-status-row.js';
 
 type ProviderStatusRowEl = HTMLElement & {
@@ -171,5 +172,131 @@ describe('pages-provider-status-row', () => {
     await nullEl.updateComplete;
     expect(nullEl.shadowRoot!.querySelector('.info')).toBeNull();
     nullEl.remove();
+  });
+});
+
+describe('provider-status-row — unified mode', () => {
+  type UnifiedEl = HTMLElement & {
+    providerRow: ProviderRow | null;
+    updateComplete: Promise<boolean>;
+  };
+
+  let el: UnifiedEl;
+
+  beforeEach(async () => {
+    el = document.createElement('pages-provider-status-row') as UnifiedEl;
+    document.body.appendChild(el);
+    await el.updateComplete;
+  });
+
+  afterEach(() => { el.remove(); });
+
+  it('renders credential-row for each credential in providerRow', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [
+        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z' } },
+      ],
+    };
+    await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('pages-credential-row');
+    expect(rows.length).toBe(1);
+  });
+
+  it('shows "+ Add" button', async () => {
+    el.providerRow = {
+      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+      providerId: 'slack',
+      displayName: 'Slack',
+      credentials: [],
+    };
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.add-btn')).not.toBeNull();
+  });
+
+  it('expands inline add panel on "+ Add" click', async () => {
+    el.providerRow = {
+      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth' },
+      providerId: 'slack',
+      displayName: 'Slack',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.add-panel')).not.toBeNull();
+  });
+
+  it('shows OAuth option when configured !== false', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).toContain('Connect with OAuth');
+  });
+
+  it('hides OAuth option when configured === false', async () => {
+    el.providerRow = {
+      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+      providerId: 'slack',
+      displayName: 'Slack',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).not.toContain('Connect with OAuth');
+  });
+
+  it('always shows Paste option in add panel', async () => {
+    el.providerRow = {
+      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
+      providerId: 'slack',
+      displayName: 'Slack',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).toContain('Paste a token');
+  });
+
+  it('no longer renders setup-panel in unified mode', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [],
+    };
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.setup-panel')).toBeNull();
+  });
+
+  it('emits connection.connect when OAuth connect is clicked', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [],
+    };
+    await el.updateComplete;
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const oauthBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
+      .find(b => b.textContent?.includes('OAuth'));
+    oauthBtn!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('connection.connect');
+    expect(detail.payload.provider).toBe('google');
   });
 });

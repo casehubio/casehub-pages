@@ -5,9 +5,12 @@ import { emitPagesEvent } from '@casehubio/pages-data';
 import type { ServiceConnection } from '../types/connection.js';
 import type { ProviderBrand } from '../types/brand.js';
 import type { ProviderConfig } from '../types/provider.js';
+import type { ProviderRow } from '../types/provider-credential.js';
 import { defaultBrandRegistry } from '../controllers/provider-brand-registry.js';
 import { AuthTopics } from '../topics.js';
+import { repeat } from 'lit/directives/repeat.js';
 import './scope-list.js';
+import './credential-row.js';
 
 const STATUS_LABELS: Record<string, string> = {
   CONNECTED: 'Connected',
@@ -32,9 +35,12 @@ export class PagesProviderStatusRow extends LitElement {
   @property({ attribute: false }) connection!: ServiceConnection;
   @property({ attribute: false }) brand: ProviderBrand | null = null;
   @property({ attribute: false }) providerConfig: ProviderConfig | null = null;
+  @property({ attribute: false }) providerRow: ProviderRow | null = null;
   @property({ type: Boolean }) loading = false;
   @property() error: string | null = null;
   @property({ type: Boolean }) showSetup = false;
+
+  @state() private _showAddPanel = false;
 
   private get resolvedBrand(): ProviderBrand | null {
     return this.brand ?? (this.connection ? defaultBrandRegistry.get(this.connection.provider) : null);
@@ -129,6 +135,30 @@ export class PagesProviderStatusRow extends LitElement {
     }
     .copy-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
     .setup-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    .credential-list { display: flex; flex-direction: column; gap: 0.25rem; flex-basis: 100%; }
+    .add-btn {
+      padding: 0.25rem 0.5rem;
+      border: 1px dashed var(--pages-neutral-6, rgba(0,0,0,0.15));
+      border-radius: var(--pages-radius-1, 4px);
+      background: none; color: var(--pages-accent-9, #0d6efd);
+      cursor: pointer; font-size: 0.8rem; font-family: inherit; flex-shrink: 0;
+    }
+    .add-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
+    .add-panel {
+      flex-basis: 100%;
+      padding: 0.5rem 0.75rem;
+      margin-top: 0.25rem;
+      border-top: 1px solid var(--pages-neutral-4, rgba(0,0,0,0.1));
+    }
+    .method-choice { display: flex; gap: 0.5rem; }
+    .method-btn {
+      padding: 0.375rem 0.75rem;
+      border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
+      border-radius: var(--pages-radius-2, 6px);
+      background: var(--pages-neutral-1, rgba(255,255,255,0.9));
+      color: inherit; cursor: pointer; font-size: 0.8125rem; font-family: inherit;
+    }
+    .method-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
   `;
 
   override connectedCallback(): void {
@@ -163,6 +193,7 @@ export class PagesProviderStatusRow extends LitElement {
   }
 
   override render() {
+    if (this.providerRow) return this.renderUnified(this.providerRow);
     if (!this.connection) return nothing;
 
     const brand = this.resolvedBrand;
@@ -236,6 +267,51 @@ export class PagesProviderStatusRow extends LitElement {
         <div class="setup-actions">
           <button class="action-btn" @click=${this.saveConfig}>Save</button>
           <button class="action-btn" @click=${this.toggleSetup}>Cancel</button>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderUnified(row: ProviderRow) {
+    const brand = defaultBrandRegistry.get(row.providerId);
+    return html`
+      ${brand?.icon ? html`<span class="icon">${unsafeHTML(brand.icon)}</span>` : nothing}
+      <div class="info">
+        <span class="provider-name">${row.displayName}</span>
+      </div>
+      <button class="add-btn" @click=${() => { this._showAddPanel = !this._showAddPanel; }}>+ Add</button>
+      ${row.credentials.length > 0 ? html`
+        <div class="credential-list">
+          ${repeat(row.credentials, (c, i) => `${row.providerId}-${i}`, c => html`
+            <pages-credential-row .entry=${c}></pages-credential-row>
+          `)}
+        </div>
+      ` : nothing}
+      ${this._showAddPanel ? this.renderAddPanel(row) : nothing}
+    `;
+  }
+
+  private renderAddPanel(row: ProviderRow) {
+    const oauthAvailable = row.config?.configured !== false;
+    return html`
+      <div class="add-panel">
+        <div class="method-choice">
+          ${oauthAvailable ? html`
+            <button class="method-btn" @click=${() => {
+              emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
+              this._showAddPanel = false;
+            }}>Connect with OAuth</button>
+          ` : nothing}
+          <button class="method-btn" @click=${() => {
+            emitPagesEvent(this, AuthTopics.CREDENTIAL_PASTE_REQUEST, {
+              providerId: row.providerId,
+              name: '',
+              credentialType: 'API_KEY',
+              secret: '',
+              expiresAt: null,
+            });
+            this._showAddPanel = false;
+          }}>Paste a token</button>
         </div>
       </div>
     `;
