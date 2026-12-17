@@ -199,15 +199,15 @@ export class PagesProviderStatusRow extends LitElement {
   }
 
   private get configured(): boolean {
-    return (this.providerConfig as Record<string, unknown> | null)?.configured !== false;
+    return this.providerConfig?.configured !== false;
   }
 
   private get setupInfo(): { consoleUrl?: string; consoleLabel?: string; redirectUri?: string; instructions?: string } | null {
-    return (this.providerConfig as Record<string, unknown> | null)?.setupInfo as typeof this.setupInfo ?? null;
+    return this.providerConfig?.setupInfo ?? null;
   }
 
   private get credentialHint(): { clientId?: string; clientSecret?: string; redirectUri?: string } | null {
-    return (this.providerConfig as Record<string, unknown> | null)?.credentials as typeof this.credentialHint ?? null;
+    return this.providerConfig?.credentials ?? null;
   }
 
   override render() {

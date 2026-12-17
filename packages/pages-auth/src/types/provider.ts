@@ -11,4 +11,9 @@ export interface ProviderConfig {
     readonly redirectUri?: string;
     readonly instructions?: string;
   };
+  readonly credentials?: {
+    readonly clientId?: string;
+    readonly clientSecret?: string;
+    readonly redirectUri?: string;
+  };
 }

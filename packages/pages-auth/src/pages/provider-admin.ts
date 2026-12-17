@@ -135,7 +135,8 @@ export class PagesProviderAdmin extends LitElement {
       this._expandedProvider = null;
     } else {
       this._expandedProvider = providerId;
-      this._clientId = '';
+      const provider = this.providers.find(p => p.providerId === providerId);
+      this._clientId = provider?.credentials?.clientId ?? '';
       this._clientSecret = '';
     }
   }
