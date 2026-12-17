@@ -33,4 +33,4 @@ The schema needed a refinement the first pass missed. I'd written `provider requ
 
 The same session also confirmed that Discord OAuth needs zero pages code changes. `ProviderBrandRegistry` already had Discord registered — icon, `#5865F2`, display name. `pages-login-page`, `pages-credential-management`, and `provider-status-row` are all data-driven: they render whatever the backend returns. The paste form already offered `BOT_TOKEN` as a credential type. The confirmation was writing tests that exercise Discord through each path, not writing production code.
 
-That's the validation of data-driven design. A new provider lands on the platform side. The pages components pick it up without a single line of production code changing.
+That's the validation of data-driven design. A new provider lands on the platform side. The pages components pick it up without a single line of production code changing.agree
