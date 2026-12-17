@@ -11,6 +11,7 @@ export class PagesProviderAdmin extends LitElement {
   @state() private _expandedProvider: string | null = null;
   @state() private _clientId = '';
   @state() private _clientSecret = '';
+  @state() private _showSecret = false;
 
   static override styles = css`
     :host { display: block; font-family: var(--pages-font-family, system-ui); color: var(--pages-neutral-12, inherit); }
@@ -61,6 +62,15 @@ export class PagesProviderAdmin extends LitElement {
       background: var(--pages-neutral-1, rgba(255,255,255,0.9)); color: inherit;
     }
     .form-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    .secret-label { display: flex; align-items: center; gap: 0.5rem; }
+    .show-secret-btn {
+      padding: 0.125rem 0.375rem; font-size: 0.6875rem;
+      border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
+      border-radius: var(--pages-radius-1, 4px);
+      background: var(--pages-neutral-1, rgba(255,255,255,0.9));
+      color: inherit; cursor: pointer; font-family: inherit;
+    }
+    .show-secret-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
     .save-config-btn, .cancel-config-btn {
       padding: 0.375rem 0.75rem;
       border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
@@ -119,9 +129,18 @@ export class PagesProviderAdmin extends LitElement {
         <label for="admin-client-id">Client ID</label>
         <input type="text" id="admin-client-id" placeholder="Paste client ID"
                .value=${this._clientId} @input=${(e: Event) => { this._clientId = (e.target as HTMLInputElement).value; }} />
-        <label for="admin-client-secret">Client Secret</label>
-        <input type="password" id="admin-client-secret" placeholder="Paste client secret"
-               .value=${this._clientSecret} @input=${(e: Event) => { this._clientSecret = (e.target as HTMLInputElement).value; }} />
+        <div class="secret-label">
+          <label for="admin-client-secret">Client Secret</label>
+          ${provider.credentials?.clientSecret ? html`
+            <button class="show-secret-btn" @click=${() => { this._showSecret = !this._showSecret; }}>
+              ${this._showSecret ? 'Hide' : 'Show'}
+            </button>
+          ` : nothing}
+        </div>
+        <input type=${this._showSecret ? 'text' : 'password'} id="admin-client-secret"
+               placeholder=${provider.credentials?.clientSecret ? '••••••••  (unchanged if empty)' : 'Paste client secret'}
+               .value=${this._showSecret && provider.credentials?.clientSecret ? provider.credentials.clientSecret : this._clientSecret}
+               @input=${(e: Event) => { this._clientSecret = (e.target as HTMLInputElement).value; }} />
         <div class="form-actions">
           <button class="save-config-btn" @click=${() => this.saveConfig(provider)}>Save</button>
           <button class="cancel-config-btn" @click=${() => this.toggleConfig(null)}>Cancel</button>
@@ -138,6 +157,7 @@ export class PagesProviderAdmin extends LitElement {
       const provider = this.providers.find(p => p.providerId === providerId);
       this._clientId = provider?.credentials?.clientId ?? '';
       this._clientSecret = '';
+      this._showSecret = false;
     }
   }
 
