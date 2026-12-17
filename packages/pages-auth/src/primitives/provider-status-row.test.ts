@@ -205,31 +205,7 @@ describe('provider-status-row — unified mode', () => {
     expect(rows.length).toBe(1);
   });
 
-  it('shows "+ Add" button', async () => {
-    el.providerRow = {
-      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
-      providerId: 'slack',
-      displayName: 'Slack',
-      credentials: [],
-    };
-    await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('.add-btn')).not.toBeNull();
-  });
-
-  it('expands inline add panel on "+ Add" click', async () => {
-    el.providerRow = {
-      config: { providerId: 'slack', displayName: 'Slack', type: 'oauth' },
-      providerId: 'slack',
-      displayName: 'Slack',
-      credentials: [],
-    };
-    await el.updateComplete;
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('.add-panel')).not.toBeNull();
-  });
-
-  it('shows OAuth option when configured !== false', async () => {
+  it('shows + OAuth button when provider is configured', async () => {
     el.providerRow = {
       config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
       providerId: 'google',
@@ -237,12 +213,12 @@ describe('provider-status-row — unified mode', () => {
       credentials: [],
     };
     await el.updateComplete;
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-    expect(el.shadowRoot!.textContent).toContain('Connect with OAuth');
+    const btns = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'));
+    expect(btns.some(b => b.textContent!.trim() === '+ OAuth')).toBe(true);
+    expect(btns.some(b => b.textContent!.trim() === '+ Token')).toBe(true);
   });
 
-  it('hides OAuth option when configured === false', async () => {
+  it('hides + OAuth button when configured === false', async () => {
     el.providerRow = {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
@@ -250,12 +226,12 @@ describe('provider-status-row — unified mode', () => {
       credentials: [],
     };
     await el.updateComplete;
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-    expect(el.shadowRoot!.textContent).not.toContain('Connect with OAuth');
+    const btns = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'));
+    expect(btns.some(b => b.textContent!.trim() === '+ OAuth')).toBe(false);
+    expect(btns.some(b => b.textContent!.trim() === '+ Token')).toBe(true);
   });
 
-  it('always shows Paste option in add panel', async () => {
+  it('always shows + Token button', async () => {
     el.providerRow = {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
@@ -263,9 +239,8 @@ describe('provider-status-row — unified mode', () => {
       credentials: [],
     };
     await el.updateComplete;
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-    expect(el.shadowRoot!.textContent).toContain('Paste a token');
+    const btns = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'));
+    expect(btns.some(b => b.textContent!.trim() === '+ Token')).toBe(true);
   });
 
   it('no longer renders setup-panel in unified mode', async () => {
@@ -279,7 +254,7 @@ describe('provider-status-row — unified mode', () => {
     expect(el.shadowRoot!.querySelector('.setup-panel')).toBeNull();
   });
 
-  it('emits connection.connect when OAuth connect is clicked', async () => {
+  it('emits connection.connect when + OAuth is clicked', async () => {
     el.providerRow = {
       config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
       providerId: 'google',
@@ -287,20 +262,18 @@ describe('provider-status-row — unified mode', () => {
       credentials: [],
     };
     await el.updateComplete;
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-
     const handler = vi.fn();
     el.addEventListener('pages-event', handler);
-    const oauthBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
-      .find(b => b.textContent?.includes('OAuth'));
+    const oauthBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'))
+      .find(b => b.textContent!.trim() === '+ OAuth');
     oauthBtn!.click();
+    expect(handler).toHaveBeenCalledOnce();
     const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
     expect(detail.topic).toBe('connection.connect');
     expect(detail.payload.provider).toBe('google');
   });
 
-  it('shows paste form after clicking "Paste a token"', async () => {
+  it('shows paste form directly when + Token is clicked', async () => {
     el.providerRow = {
       config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
       providerId: 'slack',
@@ -308,11 +281,9 @@ describe('provider-status-row — unified mode', () => {
       credentials: [],
     };
     await el.updateComplete;
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-    const pasteBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
-      .find(b => b.textContent?.includes('Paste'));
-    pasteBtn!.click();
+    const tokenBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'))
+      .find(b => b.textContent!.trim() === '+ Token');
+    tokenBtn!.click();
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('.paste-form')).not.toBeNull();
     expect(el.shadowRoot!.querySelector('.paste-secret')).not.toBeNull();
@@ -326,11 +297,9 @@ describe('provider-status-row — unified mode', () => {
       credentials: [],
     };
     await el.updateComplete;
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-    const pasteBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
-      .find(b => b.textContent?.includes('Paste'));
-    pasteBtn!.click();
+    const tokenBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'))
+      .find(b => b.textContent!.trim() === '+ Token');
+    tokenBtn!.click();
     await el.updateComplete;
 
     const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.paste-secret')!;
@@ -369,11 +338,9 @@ describe('provider-status-row — unified mode', () => {
     expect(icon!.innerHTML).toContain('svg');
     expect(el.shadowRoot!.querySelector('.provider-name')!.textContent!.trim()).toBe('Discord');
 
-    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
-    await el.updateComplete;
-    const pasteBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
-      .find(b => b.textContent?.includes('Paste'));
-    pasteBtn!.click();
+    const tokenBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'))
+      .find(b => b.textContent!.trim() === '+ Token');
+    tokenBtn!.click();
     await el.updateComplete;
 
     const typeSelect = el.shadowRoot!.querySelector<HTMLSelectElement>('.paste-form select')!;

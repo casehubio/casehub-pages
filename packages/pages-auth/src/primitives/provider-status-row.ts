@@ -292,12 +292,21 @@ export class PagesProviderStatusRow extends LitElement {
 
   private renderUnified(row: ProviderRow) {
     const brand = defaultBrandRegistry.get(row.providerId);
+    const oauthConfigured = row.config?.configured !== false;
     return html`
       ${brand?.icon ? html`<span class="icon">${unsafeHTML(brand.icon)}</span>` : nothing}
       <div class="info">
         <span class="provider-name">${row.displayName}</span>
       </div>
-      <button class="add-btn" @click=${() => { this._showAddPanel = !this._showAddPanel; }}>+ Add</button>
+      ${oauthConfigured ? html`
+        <button class="add-btn" @click=${() => {
+          emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
+        }}>+ OAuth</button>
+      ` : nothing}
+      <button class="add-btn" @click=${() => {
+        this._addMethod = 'paste';
+        this._showAddPanel = !this._showAddPanel;
+      }}>+ Token</button>
       ${row.credentials.length > 0 ? html`
         <div class="credential-list">
           ${repeat(row.credentials, (c, i) => `${row.providerId}-${i}`, c => html`
@@ -305,7 +314,7 @@ export class PagesProviderStatusRow extends LitElement {
           `)}
         </div>
       ` : nothing}
-      ${this._showAddPanel ? this.renderAddPanel(row) : nothing}
+      ${this._showAddPanel ? this.renderPasteForm(row) : nothing}
     `;
   }
 
