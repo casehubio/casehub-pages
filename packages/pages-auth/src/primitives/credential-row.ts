@@ -2,6 +2,8 @@ import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import type { CredentialRecord, CredentialType, CredentialState } from '../types/credential-record.js';
+import type { ProviderCredential } from '../types/provider-credential.js';
+import type { ServiceConnection } from '../types/connection.js';
 import { AuthTopics } from '../topics.js';
 
 const TYPE_LABELS: Record<CredentialType, string> = {
@@ -23,6 +25,7 @@ function formatDate(iso: string): string {
 @customElement('pages-credential-row')
 export class PagesCredentialRow extends LitElement {
   @property({ attribute: false }) credential: CredentialRecord | null = null;
+  @property({ attribute: false }) entry: ProviderCredential | null = null;
   @property({ type: Boolean }) loading = false;
   @property() error: string | null = null;
 
@@ -58,6 +61,16 @@ export class PagesCredentialRow extends LitElement {
     .revoke-btn:hover:not(:disabled) { background: var(--pages-danger-3, rgba(198,40,40,0.1)); }
     .rotate-btn:disabled, .revoke-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .error { color: var(--pages-danger-11, #c62828); font-size: 0.75rem; }
+    .action-btn {
+      padding: 0.375rem 0.75rem;
+      border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
+      border-radius: var(--pages-radius-2, 6px);
+      background: var(--pages-neutral-1, rgba(255,255,255,0.9));
+      color: inherit; cursor: pointer;
+      font-size: 0.8125rem; font-family: inherit; flex-shrink: 0;
+    }
+    .action-btn:hover:not(:disabled) { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
+    .action-btn:disabled { opacity: 0.6; cursor: not-allowed; }
   `;
 
   override connectedCallback(): void {
@@ -71,7 +84,13 @@ export class PagesCredentialRow extends LitElement {
   }
 
   private updateAriaLabel(): void {
-    if (this.credential) {
+    if (this.entry) {
+      if (this.entry.kind === 'oauth') {
+        this.setAttribute('aria-label', `OAuth: ${this.entry.providerId}`);
+      } else {
+        this.setAttribute('aria-label', `${TYPE_LABELS[this.entry.credential.credentialType]}: ${this.entry.credential.name}`);
+      }
+    } else if (this.credential) {
       this.setAttribute('aria-label', `${TYPE_LABELS[this.credential.credentialType]}: ${this.credential.name}`);
     } else {
       this.removeAttribute('aria-label');
@@ -79,8 +98,38 @@ export class PagesCredentialRow extends LitElement {
   }
 
   override render() {
-    if (!this.credential) return nothing;
-    const c = this.credential;
+    if (this.entry) return this.renderEntry(this.entry);
+    if (this.credential) return this.renderGenerated(this.credential);
+    return nothing;
+  }
+
+  private renderEntry(entry: ProviderCredential) {
+    switch (entry.kind) {
+      case 'oauth': return this.renderOAuth(entry.connection);
+      case 'generated': return this.renderGenerated(entry.credential);
+    }
+  }
+
+  private renderOAuth(conn: ServiceConnection) {
+    const statusLabel = { CONNECTED: 'Connected', PARTIAL: 'Partial', DISCONNECTED: 'Disconnected' }[conn.status];
+    const actionLabel = { CONNECTED: 'Disconnect', PARTIAL: 'Grant Access', DISCONNECTED: 'Connect' }[conn.status];
+    const badgeStyle = {
+      CONNECTED: { bg: 'var(--pages-success-3, rgba(40,167,69,0.15))', fg: 'var(--pages-success-11, #155724)' },
+      PARTIAL: { bg: 'var(--pages-warning-3, rgba(255,193,7,0.15))', fg: 'var(--pages-warning-11, #856404)' },
+      DISCONNECTED: { bg: 'var(--pages-neutral-3, rgba(108,117,125,0.15))', fg: 'var(--pages-neutral-11, #495057)' },
+    }[conn.status];
+
+    return html`
+      <span class="badge" style="background:${badgeStyle?.bg};color:${badgeStyle?.fg}">${statusLabel}</span>
+      ${conn.connectedAt ? html`<span class="date">${formatDate(conn.connectedAt)}</span>` : nothing}
+      <button class="action-btn" ?disabled=${this.loading} @click=${() => this.handleOAuthAction(conn)}>
+        ${actionLabel}
+      </button>
+      ${this.error ? html`<span class="error" role="alert">${this.error}</span>` : nothing}
+    `;
+  }
+
+  private renderGenerated(c: CredentialRecord) {
     const stateStyle = STATE_STYLES[c.credentialState];
     const isActive = c.credentialState === 'ACTIVE';
     const isGrace = c.credentialState === 'GRACE_PERIOD';
@@ -103,6 +152,21 @@ export class PagesCredentialRow extends LitElement {
       ${(isActive || isGrace) ? html`<button class="revoke-btn" ?disabled=${this.loading} aria-label="Revoke ${c.name}" @click=${this.handleRevoke}>Revoke</button>` : nothing}
       ${this.error ? html`<span class="error" role="alert">${this.error}</span>` : nothing}
     `;
+  }
+
+  private handleOAuthAction(conn: ServiceConnection): void {
+    const { status, provider } = conn;
+    switch (status) {
+      case 'CONNECTED':
+        emitPagesEvent(this, AuthTopics.DISCONNECT, { provider });
+        break;
+      case 'PARTIAL':
+        emitPagesEvent(this, AuthTopics.CONSENT, { provider, missingScopes: [...conn.missingScopes] });
+        break;
+      case 'DISCONNECTED':
+        emitPagesEvent(this, AuthTopics.CONNECT, { provider });
+        break;
+    }
   }
 
   private handleRotate(): void {

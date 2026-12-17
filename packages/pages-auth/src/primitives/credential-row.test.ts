@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { CredentialRecord } from '../types/credential-record.js';
+import type { ProviderCredential } from '../types/provider-credential.js';
 import './credential-row.js';
 
 type RowEl = HTMLElement & {
   credential: CredentialRecord | null;
+  entry: ProviderCredential | null;
   loading: boolean;
   error: string | null;
   updateComplete: Promise<boolean>;
@@ -170,5 +172,100 @@ describe('pages-credential-row', () => {
   it('Revoke button has contextual aria-label', () => {
     const btn = el.shadowRoot!.querySelector<HTMLButtonElement>('.revoke-btn')!;
     expect(btn.getAttribute('aria-label')).toContain('CI Pipeline Key');
+  });
+});
+
+describe('credential-row with ProviderCredential entry', () => {
+  const OAUTH_ENTRY: ProviderCredential = {
+    kind: 'oauth',
+    providerId: 'google',
+    connection: {
+      provider: 'google',
+      status: 'CONNECTED',
+      grantedScopes: ['email', 'profile'],
+      missingScopes: [],
+      connectedAt: '2026-01-01T00:00:00Z',
+    },
+  };
+
+  const DISCONNECTED_ENTRY: ProviderCredential = {
+    kind: 'oauth',
+    providerId: 'slack',
+    connection: {
+      provider: 'slack',
+      status: 'DISCONNECTED',
+      grantedScopes: [],
+      missingScopes: [],
+      connectedAt: null,
+    },
+  };
+
+  const GENERATED_ENTRY: ProviderCredential = {
+    kind: 'generated',
+    credential: ACTIVE_KEY,
+  };
+
+  let el: RowEl;
+
+  beforeEach(async () => {
+    el = document.createElement('pages-credential-row') as RowEl;
+    document.body.appendChild(el);
+    await el.updateComplete;
+  });
+
+  afterEach(() => { el.remove(); });
+
+  it('renders OAuth connection status when kind=oauth', async () => {
+    el.entry = OAUTH_ENTRY;
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).toContain('Connected');
+  });
+
+  it('renders Disconnect button for connected OAuth', async () => {
+    el.entry = OAUTH_ENTRY;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.action-btn')?.textContent?.trim()).toBe('Disconnect');
+  });
+
+  it('renders Connect button for disconnected OAuth', async () => {
+    el.entry = DISCONNECTED_ENTRY;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.action-btn')?.textContent?.trim()).toBe('Connect');
+  });
+
+  it('renders credential state machine for kind=generated', async () => {
+    el.entry = GENERATED_ENTRY;
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).toContain('ACTIVE');
+    expect(el.shadowRoot!.textContent).toContain('API_KEY');
+  });
+
+  it('shows Rotate and Revoke for active generated credential', async () => {
+    el.entry = GENERATED_ENTRY;
+    await el.updateComplete;
+    expect(el.shadowRoot!.querySelector('.rotate-btn')).not.toBeNull();
+    expect(el.shadowRoot!.querySelector('.revoke-btn')).not.toBeNull();
+  });
+
+  it('emits connection.disconnect for OAuth disconnect', async () => {
+    el.entry = OAUTH_ENTRY;
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.action-btn')!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('connection.disconnect');
+    expect(detail.payload.provider).toBe('google');
+  });
+
+  it('emits connection.connect for disconnected OAuth', async () => {
+    el.entry = DISCONNECTED_ENTRY;
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.action-btn')!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('connection.connect');
+    expect(detail.payload.provider).toBe('slack');
   });
 });
