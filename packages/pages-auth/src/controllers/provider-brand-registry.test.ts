@@ -18,8 +18,14 @@ describe('ProviderBrandRegistry', () => {
     expect(defaultBrandRegistry.has('slack')).toBe(true);
   });
 
-  it('defaultBrandRegistry has discord', () => {
-    expect(defaultBrandRegistry.has('discord')).toBe(true);
+  it('defaultBrandRegistry has discord with full brand properties', () => {
+    const brand = defaultBrandRegistry.get('discord');
+    expect(brand).not.toBeNull();
+    expect(brand!.providerId).toBe('discord');
+    expect(brand!.displayName).toBe('Discord');
+    expect(brand!.brandColor).toBe('#5865F2');
+    expect(brand!.icon).toContain('<svg');
+    expect(brand!.icon).toContain('5865F2');
   });
 
   it('defaultBrandRegistry has apple', () => {

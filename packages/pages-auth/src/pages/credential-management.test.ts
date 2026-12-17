@@ -32,6 +32,13 @@ const SLACK_ROW: ProviderRow = {
   credentials: [],
 };
 
+const DISCORD_ROW: ProviderRow = {
+  config: { providerId: 'discord', displayName: 'Discord', type: 'oauth' },
+  providerId: 'discord',
+  displayName: 'Discord',
+  credentials: [{ kind: 'oauth', providerId: 'discord', connection: { provider: 'discord', status: 'CONNECTED', grantedScopes: ['identify', 'guilds'], missingScopes: [], connectedAt: '2026-06-01T00:00:00Z' } }],
+};
+
 const PLATFORM_CRED: ProviderCredential = {
   kind: 'generated',
   credential: ACTIVE_CRED,
@@ -42,7 +49,7 @@ describe('pages-credential-management', () => {
 
   beforeEach(async () => {
     el = document.createElement('pages-credential-management') as MgmtEl;
-    el.providerRows = [GOOGLE_ROW, SLACK_ROW];
+    el.providerRows = [GOOGLE_ROW, SLACK_ROW, DISCORD_ROW];
     el.platformCredentials = [PLATFORM_CRED];
     document.body.appendChild(el);
     await el.updateComplete;
@@ -55,9 +62,9 @@ describe('pages-credential-management', () => {
     expect(el.getAttribute('aria-label')).toBe('Credential management');
   });
 
-  it('renders provider-status-row for each provider row', () => {
+  it('renders provider-status-row for each provider row including Discord', () => {
     const rows = el.shadowRoot!.querySelectorAll('pages-provider-status-row');
-    expect(rows.length).toBe(2);
+    expect(rows.length).toBe(3);
   });
 
   it('renders platform credentials section', () => {
@@ -104,5 +111,18 @@ describe('pages-credential-management', () => {
     el.platformCredentials = [];
     await el.updateComplete;
     expect(el.shadowRoot!.querySelector('.platform-section')).toBeNull();
+  });
+
+  it('renders Discord provider row with its OAuth credential', async () => {
+    el.providerRows = [DISCORD_ROW];
+    el.platformCredentials = [];
+    await el.updateComplete;
+    const rows = el.shadowRoot!.querySelectorAll('pages-provider-status-row');
+    expect(rows.length).toBe(1);
+    const row = rows[0] as HTMLElement & { providerRow: ProviderRow };
+    expect(row.providerRow.providerId).toBe('discord');
+    expect(row.providerRow.displayName).toBe('Discord');
+    expect(row.providerRow.credentials).toHaveLength(1);
+    expect(row.providerRow.credentials[0]!.kind).toBe('oauth');
   });
 });

@@ -782,6 +782,33 @@ describe('AuthController', () => {
       expect(platform[0]!.kind).toBe('generated');
     });
 
+    it('includes Discord in providerRows when backend returns it', async () => {
+      const withDiscord = { providers: [
+        ...OAUTH_PROVIDERS.providers,
+        { providerId: 'discord', displayName: 'Discord', type: 'oauth' },
+      ]};
+      const discordConn = { connections: [
+        { provider: 'discord', status: 'CONNECTED', grantedScopes: ['identify', 'guilds'], missingScopes: [], connectedAt: '2026-06-01T00:00:00Z' },
+      ]};
+      mockFetchRoutes(fetchMock, {
+        'list-providers': withDiscord,
+        'list-connections': discordConn,
+        '/webauthn/credentials': NO_CREDENTIALS,
+        '/identity/me': MERGE_PROFILE,
+        '/credentials/list': { credentials: [] },
+      });
+      const el = makeEl({ providerRows: [], platformCredentials: [], providers: [], credentials: [], profile: null });
+      controller.attach(el);
+      await flushPromises();
+
+      const rows = prop(el, 'providerRows') as Array<{ providerId: string; displayName: string; credentials: unknown[] }>;
+      const discordRow = rows.find(r => r.providerId === 'discord');
+      expect(discordRow).toBeDefined();
+      expect(discordRow!.displayName).toBe('Discord');
+      expect(discordRow!.credentials.length).toBe(1);
+      expect((discordRow!.credentials[0] as { kind: string }).kind).toBe('oauth');
+    });
+
     it('retains providers push for admin and login-page consumers', async () => {
       mockFetchRoutes(fetchMock, {
         'list-providers': OAUTH_PROVIDERS,

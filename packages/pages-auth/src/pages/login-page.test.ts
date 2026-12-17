@@ -12,6 +12,7 @@ const OAUTH_PROVIDERS: ProviderConfig[] = [
   { providerId: 'google', displayName: 'Google', type: 'oauth', scopes: ['openid', 'email', 'profile'] },
   { providerId: 'github', displayName: 'GitHub', type: 'oauth', scopes: ['read:user'] },
   { providerId: 'slack', displayName: 'Slack', type: 'oauth', scopes: ['channels:read'] },
+  { providerId: 'discord', displayName: 'Discord', type: 'oauth', scopes: ['identify', 'guilds'] },
 ];
 
 describe('pages-login-page', () => {
@@ -39,7 +40,7 @@ describe('pages-login-page', () => {
 
   it('renders connect-button for each provider in signin mode', () => {
     const buttons = el.shadowRoot!.querySelectorAll('pages-connect-button');
-    expect(buttons.length).toBe(3);
+    expect(buttons.length).toBe(4);
     buttons.forEach(btn => {
       expect(btn.getAttribute('mode')).toBe('signin');
     });
@@ -47,6 +48,8 @@ describe('pages-login-page', () => {
     expect(buttons[0]!.getAttribute('display-name')).toBe('Google');
     expect(buttons[1]!.getAttribute('provider')).toBe('github');
     expect(buttons[2]!.getAttribute('provider')).toBe('slack');
+    expect(buttons[3]!.getAttribute('provider')).toBe('discord');
+    expect(buttons[3]!.getAttribute('display-name')).toBe('Discord');
   });
 
   it('renders passkey-authenticate button when passkeyEnabled=true', () => {
@@ -110,5 +113,13 @@ describe('pages-login-page', () => {
   it('passes displayName to connect-button via display-name attribute', async () => {
     const btn = el.shadowRoot!.querySelector('pages-connect-button');
     expect(btn!.getAttribute('display-name')).toBe('Google');
+  });
+
+  it('renders Discord login option with correct provider and display name', () => {
+    const buttons = el.shadowRoot!.querySelectorAll('pages-connect-button');
+    const discord = Array.from(buttons).find(b => b.getAttribute('provider') === 'discord');
+    expect(discord).not.toBeUndefined();
+    expect(discord!.getAttribute('display-name')).toBe('Discord');
+    expect(discord!.getAttribute('mode')).toBe('signin');
   });
 });

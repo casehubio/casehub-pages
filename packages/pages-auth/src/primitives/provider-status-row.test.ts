@@ -353,4 +353,53 @@ describe('provider-status-row — unified mode', () => {
     expect(detail.payload.secret).toBe('xoxb-secret');
     expect(detail.payload.name).toBe('Slack Bot');
   });
+
+  it('renders Discord row with brand icon and supports BOT_TOKEN paste', async () => {
+    el.providerRow = {
+      config: { providerId: 'discord', displayName: 'Discord', type: 'oauth' },
+      providerId: 'discord',
+      displayName: 'Discord',
+      credentials: [],
+    };
+    await el.updateComplete;
+
+    expect(el.getAttribute('aria-label')).toBe('Discord credentials');
+    const icon = el.shadowRoot!.querySelector('.icon');
+    expect(icon).not.toBeNull();
+    expect(icon!.innerHTML).toContain('svg');
+    expect(el.shadowRoot!.querySelector('.provider-name')!.textContent!.trim()).toBe('Discord');
+
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.add-btn')!.click();
+    await el.updateComplete;
+    const pasteBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
+      .find(b => b.textContent?.includes('Paste'));
+    pasteBtn!.click();
+    await el.updateComplete;
+
+    const typeSelect = el.shadowRoot!.querySelector<HTMLSelectElement>('.paste-form select')!;
+    typeSelect.value = 'BOT_TOKEN';
+    typeSelect.dispatchEvent(new Event('change'));
+    await el.updateComplete;
+
+    const secretInput = el.shadowRoot!.querySelector<HTMLInputElement>('.paste-secret')!;
+    const nameInput = el.shadowRoot!.querySelector<HTMLInputElement>('.paste-name')!;
+    secretInput.value = 'MTA.discord-bot-token';
+    secretInput.dispatchEvent(new Event('input'));
+    nameInput.value = 'Discord Bot';
+    nameInput.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const saveBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.method-btn'))
+      .find(b => b.textContent?.includes('Save'));
+    saveBtn!.click();
+
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.paste-request');
+    expect(detail.payload.providerId).toBe('discord');
+    expect(detail.payload.credentialType).toBe('BOT_TOKEN');
+    expect(detail.payload.secret).toBe('MTA.discord-bot-token');
+    expect(detail.payload.name).toBe('Discord Bot');
+  });
 });
