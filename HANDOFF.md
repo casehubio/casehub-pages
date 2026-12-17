@@ -2,44 +2,32 @@
 
 ## Last Session
 
-Branch `issue-815-feat-verify-slack-oauth-end-to` — #815 (Slack OAuth end-to-end) **DONE**, #829 (unified credential dashboard) **filed and queued next**.
+Branch `issue-816-verify-apple-oauth-token-refresh` (stacked on `issue-829-unified-credential-dashboard`) — #829 **DONE**, #816 **DONE**, both awaiting landing.
 
-**#815 — complete:**
-- JAX-RS auth adapters: `AuthnProducer`, `AuthnService`, `SocialAuthResource`, `ConnectionResource`, `CredentialResource`, `IdentityResource`, `SessionResource`, `WebAuthnResource`
-- CorsFilter: ServerRequestFilter for OPTIONS preflight + ServerResponseFilter + ExceptionMappers
-- All 4 OAuth providers verified end-to-end: Slack, GitHub, Discord, Google
-- Connect/Disconnect cycle works in browser (Playwright verified)
-- Dynamic provider configuration via `POST /connections/configure/{provider}`
-- Credentials persist to `~/.casehub/oauth-providers.json` (platform `FileProviderConfigStore`)
-- Inline setup UI with per-provider instructions, credential entry, show/hide, copy buttons
-- Auto-discovery of all providers from classpath JSON definitions
-- 35 Java tests, 237 TS tests pass
-- Platform workarounds (SlackOAuthProvider, SlackOAuthHttpClient) replaced with platform SPI
+**#829 — unified credential dashboard (L/Med) — DONE:**
+- `ProviderCredential` tagged union (`oauth | generated`) with `ProviderRow` grouping
+- `AuthController.buildProviderRows()` merges OAuth connections + static credentials
+- `credential-row` refactored with `entry` prop for tagged union rendering
+- `provider-status-row` gains unified mode with inline two-step add panel (OAuth / Paste form)
+- New `pages-credential-management` page-level component
+- New `pages-provider-admin` admin configuration component
+- Old components deleted: connection-management, credential-vault, credential-paste, static-credential-row
+- `identity-profile` trimmed to identity + passkeys
+- `providerKey` → `providerId` rename (closes #823)
+- Code review caught: createdSecret property mismatch (silent data loss), dead rotate/revoke handlers in unified mode, paste form emitting empty data — all fixed
+- 219 tests pass
 
-**Platform issues filed and landed:**
-- platform#1159 — ProviderConfigStore SPI (closed)
-- platform#1160 — Mock OAuth provider (closed)
-- platform#1161 — Slack v2 fix: scopeParameterName + tokenMapping (closed)
-- platform#1162 — Epic: OAuth provider management (closed)
-- platform#1172 — GitHub email resolution fix (closed)
-
-**Key design insight (from this session):**
-- Admin (client ID/secret setup) and User (Connect/Disconnect) are distinct roles
-- Current UI conflates them — the Configure panel with client IDs is admin tooling in a user-facing component
-- #829 addresses this: unified credential dashboard with separated admin/user views
+**#816 — Apple OAuth token refresh verification — DONE:**
+- Added mocked test verifying `refreshToken` propagation through OAuth callback
+- Pages-side refresh is provider-agnostic; no pages-side issues found
+- Live verification (points 1-3 of issue) requires Apple Developer credentials + running server
 
 ## Immediate Next
 
-**#829 — unified credential dashboard (L/Med)** — merge Connection Management and Credential Management into one view:
-- User view: Connect / Disconnect / Paste. No client IDs or secrets.
-- Admin view: provider registration, credentials, redirect URIs (separate panel)
-- One "Add" flow with method selector: OAuth or Paste
-- Critical for connectors — when a connector says "connect to Google Docs," the user just authorizes
+**#817 — expose Discord OAuth in pages** — blocked on platform#1099. Next actionable item depends on blocker resolution.
 
 ## Queue
 
-- #829 — unified credential dashboard (L/Med) ← next
-- #816 — Apple OAuth token refresh
 - #817 — Discord OAuth (blocked on platform#1099)
 - #818 — HashiCorp Vault (blocked on platform#881)
 - #819 — browser-direct credential injection
@@ -48,10 +36,13 @@ Branch `issue-815-feat-verify-slack-oauth-end-to` — #815 (Slack OAuth end-to-e
 
 ## References
 
+- `packages/pages-auth/src/pages/credential-management.ts` — unified credential view
+- `packages/pages-auth/src/pages/provider-admin.ts` — admin config panel
+- `packages/pages-auth/src/controllers/auth-controller.ts` — buildProviderRows() merge logic
+- `packages/pages-auth/src/types/provider-credential.ts` — ProviderCredential tagged union
+- `packages/pages-auth/src/primitives/provider-status-row.ts` — unified mode + inline add panel
+- `packages/pages-auth/src/primitives/credential-row.ts` — entry prop + resolveGenerated()
+- `docs/specs/issue-829-unified-credential-dashboard/` — design spec
 - `examples/server/src/main/java/io/casehub/pages/examples/` — all auth adapters
-- `packages/pages-auth/src/primitives/provider-status-row.ts` — Configure/Connect UI
-- `packages/pages-auth/src/pages/credential-vault.ts` — staticCredentials bridge
-- `examples/samples/Server/Connection Management.page.yaml` — live OAuth fixture
-- `examples/samples/Server/Credential Management.page.yaml` — live credential fixture
-- `~/.casehub/oauth-providers.json` — persisted provider credentials
-- platform#1162 — OAuth provider management epic
+- platform#1173 — providerKey in /credentials/list (prerequisite for paste variant)
+- platform#1174 — admin-only endpoint for provider OAuth configuration
