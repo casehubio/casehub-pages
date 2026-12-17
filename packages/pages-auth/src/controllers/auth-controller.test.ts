@@ -228,6 +228,59 @@ describe('AuthController', () => {
       expect((sessionEvent!.detail.payload as { accessToken: string }).accessToken).toBe('jwt-session-1');
     });
 
+    it('propagates refreshToken from callback in session-created event (Apple OAuth path)', async () => {
+      const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
+      vi.stubGlobal('open', vi.fn().mockReturnValue(fakePopup));
+
+      fetchMock.mockImplementation((url: string, opts?: RequestInit) => {
+        if (url.includes('/social-auth/authorize/apple')) {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ authorizationUrl: 'https://appleid.apple.com/auth?state=abc', state: 'abc' }),
+          });
+        }
+        if (url.includes('/social-auth/callback') && opts?.method === 'POST') {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({
+              accessToken: 'apple-jwt',
+              expiresAt: '2026-06-01T00:00:00Z',
+              refreshToken: 'apple-refresh-token',
+            }),
+          });
+        }
+        if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(PROVIDERS) });
+        if (url.includes('list-connections')) return Promise.resolve({ ok: true, json: () => Promise.resolve(CONNECTIONS) });
+        if (url.includes('/webauthn/credentials')) return Promise.resolve({ ok: true, json: () => Promise.resolve(NO_CREDENTIALS) });
+        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+      });
+
+      const el = makeEl({ loading: false, error: null, connections: [] });
+      let sessionEvent: CustomEvent | null = null;
+      el.addEventListener('pages-event', e => {
+        if ((e as CustomEvent).detail?.topic === 'auth.session-created') sessionEvent = e as CustomEvent;
+      });
+
+      controller.attach(el);
+      await flushPromises();
+
+      emitPagesEventOn(el, AuthTopics.CONNECT, { provider: 'apple' });
+      await flushPromises();
+
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { type: 'oauth-callback', code: 'apple-auth-code', state: 'abc' },
+          origin: 'http://localhost',
+        }),
+      );
+      await flushPromises();
+
+      expect(sessionEvent).not.toBeNull();
+      const payload = sessionEvent!.detail.payload as { accessToken: string; refreshToken?: string };
+      expect(payload.accessToken).toBe('apple-jwt');
+      expect(payload.refreshToken).toBe('apple-refresh-token');
+    });
+
     it('completeOAuth: 5xx from callback sets error on element (not swallowed)', async () => {
       const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
       vi.stubGlobal('open', vi.fn().mockReturnValue(fakePopup));
