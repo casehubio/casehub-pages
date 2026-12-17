@@ -1,7 +1,7 @@
 {
   "version": "2.0.0",
   "description": "CaseHub Pages Examples Gallery",
-  "totalSamples": 128,
+  "totalSamples": 127,
   "categories": [
     {
       "category": "Charts",
@@ -759,26 +759,11 @@
           "tsPath": "Custom Components/Code Editor.ts"
         },
         {
-          "name": "Connection Management",
-          "path": "Custom Components/Connection Management.page.yaml",
+          "name": "Credential Management",
+          "path": "Custom Components/Credential Management.page.yaml",
           "category": "Custom Components",
-          "file": "Connection Management.page.yaml",
-          "tags": [
-            "custom",
-            "auth",
-            "connection",
-            "oauth",
-            "passkey",
-            "credentials"
-          ],
-          "tsPath": "Custom Components/Connection Management.ts"
-        },
-        {
-          "name": "Credential Paste",
-          "path": "Custom Components/Credential Paste.page.yaml",
-          "category": "Custom Components",
-          "file": "Credential Paste.page.yaml",
-          "tsPath": "Custom Components/Credential Paste.ts"
+          "file": "Credential Management.page.yaml",
+          "tsPath": "Custom Components/Credential Management.ts"
         },
         {
           "name": "Document Diff",
