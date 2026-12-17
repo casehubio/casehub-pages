@@ -1,20 +1,21 @@
-// pages-auth registered via casehub-entry.ts
+// pages-provider-admin — admin view for configuring OAuth providers
 
-var paste = document.getElementById('cred-paste');
-if (paste) {
-  paste.providers = [
-    { key: 'slack', label: 'Slack' },
-    { key: 'github', label: 'GitHub' },
-    { key: 'openai', label: 'OpenAI' },
+var admin = document.getElementById('provider-admin');
+if (admin) {
+  admin.providers = [
+    { providerId: 'google', displayName: 'Google', type: 'oauth', configured: true, setupInfo: { consoleUrl: 'https://console.cloud.google.com/apis/credentials', consoleLabel: 'Google Cloud Console', redirectUri: 'https://app.example.com/auth/callback/google' } },
+    { providerId: 'github', displayName: 'GitHub', type: 'oauth', configured: true, setupInfo: { consoleUrl: 'https://github.com/settings/developers', consoleLabel: 'GitHub Developer Settings', redirectUri: 'https://app.example.com/auth/callback/github' } },
+    { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false, setupInfo: { consoleUrl: 'https://api.slack.com/apps', consoleLabel: 'Slack App Management', redirectUri: 'https://app.example.com/auth/callback/slack', instructions: 'Create a Slack App, enable OAuth, and paste the credentials below.' } },
+    { providerId: 'discord', displayName: 'Discord', type: 'oauth', configured: false, setupInfo: { consoleUrl: 'https://discord.com/developers/applications', consoleLabel: 'Discord Developer Portal', redirectUri: 'https://app.example.com/auth/callback/discord', instructions: 'Create a Discord application, enable OAuth2, and paste the credentials below.' } },
   ];
 }
 
-var pasteLog = document.getElementById('paste-log');
+var adminLog = document.getElementById('admin-log');
 document.addEventListener('pages-event', function(e) {
-  if (pasteLog && e.detail && e.detail.topic) {
+  if (adminLog && e.detail && e.detail.topic) {
     var entry = document.createElement('div');
     entry.textContent = e.detail.topic + ': ' + JSON.stringify(e.detail.payload || {});
-    pasteLog.appendChild(entry);
-    pasteLog.scrollTop = pasteLog.scrollHeight;
+    adminLog.appendChild(entry);
+    adminLog.scrollTop = adminLog.scrollHeight;
   }
 });
