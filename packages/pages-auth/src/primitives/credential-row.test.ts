@@ -290,4 +290,51 @@ describe('credential-row with ProviderCredential entry', () => {
     expect(detail.topic).toBe('credential.revoke');
     expect(detail.payload.credentialId).toBe('cred-1');
   });
+
+  it('renders Delete button on OAuth credential row', async () => {
+    el.entry = OAUTH_ENTRY;
+    await el.updateComplete;
+    const deleteBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.delete-btn');
+    expect(deleteBtn).not.toBeNull();
+    expect(deleteBtn!.textContent!.trim()).toBe('Delete');
+  });
+
+  it('renders Delete button on generated credential row', async () => {
+    el.entry = GENERATED_ENTRY;
+    await el.updateComplete;
+    const deleteBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.delete-btn');
+    expect(deleteBtn).not.toBeNull();
+    expect(deleteBtn!.textContent!.trim()).toBe('Delete');
+  });
+
+  it('emits credential.delete with provider and kind for OAuth credential', async () => {
+    el.entry = OAUTH_ENTRY;
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.delete-btn')!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.delete');
+    expect(detail.payload.provider).toBe('google');
+    expect(detail.payload.kind).toBe('oauth');
+  });
+
+  it('emits credential.delete with credentialId for generated credential', async () => {
+    el.entry = GENERATED_ENTRY;
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.delete-btn')!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.delete');
+    expect(detail.payload.credentialId).toBe('cred-1');
+  });
+
+  it('disables Delete button when loading', async () => {
+    el.entry = OAUTH_ENTRY;
+    el.loading = true;
+    await el.updateComplete;
+    const deleteBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.delete-btn');
+    expect(deleteBtn!.disabled).toBe(true);
+  });
 });

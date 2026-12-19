@@ -149,13 +149,6 @@ export class PagesProviderStatusRow extends LitElement {
       cursor: pointer; font-size: 0.8rem; font-family: inherit; flex-shrink: 0;
     }
     .add-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
-    .add-panel {
-      flex-basis: 100%;
-      padding: 0.5rem 0.75rem;
-      margin-top: 0.25rem;
-      border-top: 1px solid var(--pages-neutral-4, rgba(0,0,0,0.1));
-    }
-    .method-choice { display: flex; gap: 0.5rem; }
     .method-btn {
       padding: 0.375rem 0.75rem;
       border: 1px solid var(--pages-neutral-6, rgba(0,0,0,0.15));
@@ -318,27 +311,6 @@ export class PagesProviderStatusRow extends LitElement {
     `;
   }
 
-  private renderAddPanel(row: ProviderRow) {
-    const oauthAvailable = row.config?.configured !== false;
-    return html`
-      <div class="add-panel">
-        ${!this._addMethod ? html`
-          <div class="method-choice">
-            ${oauthAvailable ? html`
-              <button class="method-btn" @click=${() => {
-                emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
-                this._showAddPanel = false;
-                this._addMethod = null;
-              }}>Connect with OAuth</button>
-            ` : nothing}
-            <button class="method-btn" @click=${() => { this._addMethod = 'paste'; }}>Paste a token</button>
-          </div>
-        ` : nothing}
-        ${this._addMethod === 'paste' ? this.renderPasteForm(row) : nothing}
-      </div>
-    `;
-  }
-
   private renderPasteForm(row: ProviderRow) {
     const canSave = this._pasteSecret.trim().length > 0;
     return html`
@@ -359,7 +331,7 @@ export class PagesProviderStatusRow extends LitElement {
         <input type="date" .value=${this._pasteExpiry} @input=${(e: Event) => { this._pasteExpiry = (e.target as HTMLInputElement).value; }} />
         <div class="paste-actions">
           <button class="method-btn" ?disabled=${!canSave} @click=${() => this.submitPaste(row)}>Save</button>
-          <button class="method-btn" @click=${() => { this._addMethod = null; }}>Cancel</button>
+          <button class="method-btn" @click=${() => { this._addMethod = null; this._showAddPanel = false; }}>Cancel</button>
         </div>
       </div>
     `;
