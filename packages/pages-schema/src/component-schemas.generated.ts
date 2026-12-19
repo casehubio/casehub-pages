@@ -248,6 +248,7 @@ export const pagePropsSchema = z.object({
         query: z.record(z.string(), z.string()).optional(),
         form: z.record(z.string(), z.string()).optional(),
         body: z.string().optional(),
+        provider: z.string().optional(),
         cacheEnabled: z.boolean().optional(),
         cacheMaxRows: z.number().optional(),
         refreshTime: z.string().optional(),
