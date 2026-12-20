@@ -338,12 +338,11 @@ describe('credential-row with ProviderCredential entry', () => {
     expect(detail.payload.connectionName).toBe('default');
   });
 
-  it('renders provider id as display name when connection name is default', async () => {
+  it('shows no name label when connection name is default', async () => {
     el.entry = OAUTH_ENTRY;
     await el.updateComplete;
     const nameEl = el.shadowRoot!.querySelector('.name');
-    expect(nameEl).not.toBeNull();
-    expect(nameEl!.textContent!.trim()).toBe('google');
+    expect(nameEl).toBeNull();
   });
 
   it('renders user-given connection name for named OAuth entry', async () => {

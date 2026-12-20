@@ -122,8 +122,8 @@ export class PagesCredentialRow extends LitElement {
   }
 
   private renderOAuth(conn: ServiceConnection) {
-    const providerId = this.entry?.kind === 'oauth' ? this.entry.providerId : conn.provider;
-    const displayName = !conn.name || conn.name === 'default' ? providerId : conn.name;
+    const hasUserName = conn.name && conn.name !== 'default';
+    const displayName = hasUserName ? conn.name : null;
     const statusLabel = { CONNECTED: 'Connected', PARTIAL: 'Partial', DISCONNECTED: 'Disconnected' }[conn.status];
     const actionLabel = { CONNECTED: 'Disconnect', PARTIAL: 'Grant Access', DISCONNECTED: 'Connect' }[conn.status];
     const badgeStyle = {
@@ -133,7 +133,7 @@ export class PagesCredentialRow extends LitElement {
     }[conn.status];
 
     return html`
-      <span class="name">${displayName}</span>
+      ${displayName ? html`<span class="name">${displayName}</span>` : nothing}
       <span class="badge" style="background:${badgeStyle?.bg};color:${badgeStyle?.fg}">${statusLabel}</span>
       ${conn.connectedAt ? html`<span class="date">${formatDate(conn.connectedAt)}</span>` : nothing}
       <button class="action-btn" ?disabled=${this.loading} @click=${() => this.handleOAuthAction(conn)}>
