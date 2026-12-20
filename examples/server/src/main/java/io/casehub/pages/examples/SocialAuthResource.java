@@ -39,15 +39,21 @@ public class SocialAuthResource {
     @Path("/callback")
     @Consumes(MediaType.APPLICATION_JSON)
     public jakarta.ws.rs.core.Response callback(CallbackRequest request) {
+        var data = new java.util.HashMap<String, Object>();
+        data.put("code", request.code());
+        if (request.connectionName() != null && !request.connectionName().isBlank()) {
+            data.put("connectionName", request.connectionName());
+        }
         var tokens = authnService.createSession(
-                request.provider(), request.state(), Map.of("code", request.code()));
+                request.provider(), request.state(), data);
         var expiresAt = Instant.now().plusSeconds(tokens.expiresInSeconds());
         return jakarta.ws.rs.core.Response.ok(new SessionTokenResponse(
                 tokens.accessToken(), expiresAt.toString(), tokens.refreshToken())).build();
     }
 
     public record AuthorizeResponse(String authorizationUrl, String state) {}
-    public record CallbackRequest(String provider, String code, String state) {}
+    public record CallbackRequest(String provider, String code, String state,
+                                       String connectionName) {}
     public record SessionTokenResponse(String accessToken, String expiresAt,
                                         String refreshToken) {}
 }
