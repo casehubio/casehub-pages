@@ -30,3 +30,4 @@
 | [2026-12-16-mdp01-two-state-machines-one-view.md](2026-12-16-mdp01-two-state-machines-one-view.md) | 2026-12-16 | Designing unified credential management — merging OAuth connections and static credentials into one view, tagged union to preserve incompatible state machines, adversarial review catches gaps |
 | [2026-12-17-mdp01-one-field-two-paths.md](2026-12-17-mdp01-one-field-two-paths.md) | 2026-12-17 | One provider field routes credential injection through browser-fetch and server-query paths |
 | [2026-12-19-mdp01-credential-entry-points.md](2026-12-19-mdp01-credential-entry-points.md) | 2026-12-19 | Credential entry points redesigned: + OAuth / + Token replace choice panel, backend stops synthesising phantom connections |
+| [2026-12-20-mp01-named-oauth-connections.md](2026-12-20-mp01-named-oauth-connections.md) | 2026-12-20 | Threading connectionName through platform OAuth verify, backend callbacks, and UI components for 1..N named connections per provider |
