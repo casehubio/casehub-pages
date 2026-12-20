@@ -399,6 +399,90 @@ describe('AuthController', () => {
       expect(disconnectCalled).toBe(true);
       expect(prop(el, 'connections')).toEqual([]);
     });
+
+    it('passes connectionName in OAuth callback body when provided', async () => {
+      const fakePopup = { closed: false, close: vi.fn() } as unknown as Window;
+      vi.stubGlobal('open', vi.fn().mockReturnValue(fakePopup));
+
+      let callbackBody: Record<string, unknown> | null = null;
+      fetchMock.mockImplementation((url: string, opts?: RequestInit) => {
+        if (url.includes('/social-auth/authorize/google')) {
+          return Promise.resolve({ ok: true, json: () => Promise.resolve({ authorizationUrl: 'https://accounts.google.com?state=xyz', state: 'xyz' }) });
+        }
+        if (url.includes('/social-auth/callback') && opts?.method === 'POST') {
+          callbackBody = JSON.parse(opts!.body as string);
+          return Promise.resolve({ ok: true, json: () => Promise.resolve({ accessToken: 'tok', expiresAt: '2026-12-31' }) });
+        }
+        if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(PROVIDERS) });
+        if (url.includes('list-connections')) return Promise.resolve({ ok: true, json: () => Promise.resolve(CONNECTIONS) });
+        if (url.includes('/webauthn/credentials')) return Promise.resolve({ ok: true, json: () => Promise.resolve(NO_CREDENTIALS) });
+        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+      });
+
+      const el = makeEl({ loading: false, error: null, connections: [] });
+      controller.attach(el);
+      await flushPromises();
+
+      emitPagesEventOn(el, AuthTopics.CONNECT, { provider: 'google', connectionName: 'work' });
+      await flushPromises();
+
+      window.dispatchEvent(new MessageEvent('message', {
+        data: { type: 'oauth-callback', code: 'code-123', state: 'xyz' },
+        origin: 'http://localhost',
+      }));
+      await flushPromises();
+
+      expect(callbackBody).not.toBeNull();
+      expect(callbackBody!.connectionName).toBe('work');
+    });
+
+    it('calls named disconnect endpoint when connectionName provided', async () => {
+      let disconnectUrl = '';
+
+      fetchMock.mockImplementation((url: string, opts?: RequestInit) => {
+        if (url.includes('/connections/disconnect/') && opts?.method === 'POST') {
+          disconnectUrl = url;
+          return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+        }
+        if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(PROVIDERS) });
+        if (url.includes('list-connections')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ connections: [] }) });
+        if (url.includes('/webauthn/credentials')) return Promise.resolve({ ok: true, json: () => Promise.resolve(NO_CREDENTIALS) });
+        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+      });
+
+      const el = makeEl({ loading: false, error: null, connections: CONNECTIONS.connections });
+      controller.attach(el);
+      await flushPromises();
+
+      emitPagesEventOn(el, AuthTopics.DISCONNECT, { provider: 'google', connectionName: 'work' });
+      await flushPromises();
+
+      expect(disconnectUrl).toContain('/connections/disconnect/google/work');
+    });
+
+    it('CREDENTIAL_DELETE for OAuth passes connectionName to disconnect', async () => {
+      let disconnectUrl = '';
+
+      fetchMock.mockImplementation((url: string, opts?: RequestInit) => {
+        if (url.includes('/connections/disconnect/') && opts?.method === 'POST') {
+          disconnectUrl = url;
+          return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+        }
+        if (url.includes('list-providers')) return Promise.resolve({ ok: true, json: () => Promise.resolve(PROVIDERS) });
+        if (url.includes('list-connections')) return Promise.resolve({ ok: true, json: () => Promise.resolve({ connections: [] }) });
+        if (url.includes('/webauthn/credentials')) return Promise.resolve({ ok: true, json: () => Promise.resolve(NO_CREDENTIALS) });
+        return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
+      });
+
+      const el = makeEl({ loading: false, error: null, connections: CONNECTIONS.connections });
+      controller.attach(el);
+      await flushPromises();
+
+      emitPagesEventOn(el, AuthTopics.CREDENTIAL_DELETE, { provider: 'google', kind: 'oauth', connectionName: 'personal' });
+      await flushPromises();
+
+      expect(disconnectUrl).toContain('/connections/disconnect/google/personal');
+    });
   });
 
   describe('WebAuthn registration flow', () => {

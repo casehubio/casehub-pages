@@ -263,7 +263,7 @@ export class AuthController {
     }
   }
 
-  private async handleConnect(payload: { provider: string }, el: Element): Promise<void> {
+  private async handleConnect(payload: { provider: string; connectionName?: string }, el: Element): Promise<void> {
     await this.withLoading(el, async () => {
       const { authorizationUrl, state } = await this.fetchJson<AuthorizeResponse>(
         `/social-auth/authorize/${encodeURIComponent(payload.provider)}`,
@@ -274,19 +274,23 @@ export class AuthController {
         expectedOrigin: this.expectedOrigin,
         redirectFallback: false,
       });
-      await this.completeOAuth(payload.provider, result.code, result.state, el);
+      await this.completeOAuth(payload.provider, result.code, result.state, el, payload.connectionName);
       await this.refresh();
     });
   }
 
-  private async handleDisconnect(payload: { provider: string }, el: Element): Promise<void> {
+  private async handleDisconnect(payload: { provider: string; connectionName?: string }, el: Element): Promise<void> {
     await this.withLoading(el, async () => {
-      await this.postJson(`/connections/disconnect/${encodeURIComponent(payload.provider)}`, {});
+      const providerEnc = encodeURIComponent(payload.provider);
+      const path = payload.connectionName
+        ? `/connections/disconnect/${providerEnc}/${encodeURIComponent(payload.connectionName)}`
+        : `/connections/disconnect/${providerEnc}`;
+      await this.postJson(path, {});
       await this.refresh();
     });
   }
 
-  private async handleConsent(payload: { provider: string }, el: Element): Promise<void> {
+  private async handleConsent(payload: { provider: string; connectionName?: string }, el: Element): Promise<void> {
     await this.withLoading(el, async () => {
       const { authorizationUrl, state } = await this.fetchJson<AuthorizeResponse>(
         `/social-auth/authorize/${encodeURIComponent(payload.provider)}`,
@@ -297,7 +301,7 @@ export class AuthController {
         expectedOrigin: this.expectedOrigin,
         redirectFallback: false,
       });
-      await this.completeOAuth(payload.provider, result.code, result.state, el);
+      await this.completeOAuth(payload.provider, result.code, result.state, el, payload.connectionName);
       await this.refresh();
     });
   }
@@ -382,12 +386,16 @@ export class AuthController {
   }
 
   private async handleCredentialDelete(
-    payload: { provider?: string; credentialId?: string; kind?: string },
+    payload: { provider?: string; credentialId?: string; kind?: string; connectionName?: string },
     el: Element,
   ): Promise<void> {
     await this.withLoading(el, async () => {
       if (payload.kind === 'oauth' && payload.provider) {
-        await this.postJson(`/connections/disconnect/${encodeURIComponent(payload.provider)}`, {});
+        const providerEnc = encodeURIComponent(payload.provider);
+        const path = payload.connectionName
+          ? `/connections/disconnect/${providerEnc}/${encodeURIComponent(payload.connectionName)}`
+          : `/connections/disconnect/${providerEnc}`;
+        await this.postJson(path, {});
       } else if (payload.credentialId) {
         await this.deleteJson(`/credentials/revoke/${encodeURIComponent(payload.credentialId)}`);
       }
@@ -427,12 +435,11 @@ export class AuthController {
     code: string,
     state: string,
     el: Element,
+    connectionName?: string,
   ): Promise<void> {
-    const session = await this.postJson<AuthSessionCreatedDetail>('/social-auth/callback', {
-      provider,
-      code,
-      state,
-    });
+    const body: Record<string, unknown> = { provider, code, state };
+    if (connectionName) body.connectionName = connectionName;
+    const session = await this.postJson<AuthSessionCreatedDetail>('/social-auth/callback', body);
     emitPagesEvent(el, 'auth.session-created', session);
   }
 
