@@ -185,6 +185,22 @@ describe('credential-row with ProviderCredential entry', () => {
       grantedScopes: ['email', 'profile'],
       missingScopes: [],
       connectedAt: '2026-01-01T00:00:00Z',
+      name: 'default',
+      isDefault: true,
+    },
+  };
+
+  const NAMED_OAUTH_ENTRY: ProviderCredential = {
+    kind: 'oauth',
+    providerId: 'google',
+    connection: {
+      provider: 'google',
+      status: 'CONNECTED',
+      grantedScopes: ['email', 'profile'],
+      missingScopes: [],
+      connectedAt: '2026-01-01T00:00:00Z',
+      name: 'Work',
+      isDefault: false,
     },
   };
 
@@ -197,6 +213,8 @@ describe('credential-row with ProviderCredential entry', () => {
       grantedScopes: [],
       missingScopes: [],
       connectedAt: null,
+      name: 'default',
+      isDefault: true,
     },
   };
 
@@ -307,7 +325,7 @@ describe('credential-row with ProviderCredential entry', () => {
     expect(deleteBtn!.textContent!.trim()).toBe('Delete');
   });
 
-  it('emits credential.delete with provider and kind for OAuth credential', async () => {
+  it('emits credential.delete with provider, kind, and connectionName for OAuth credential', async () => {
     el.entry = OAUTH_ENTRY;
     await el.updateComplete;
     const handler = vi.fn();
@@ -317,6 +335,34 @@ describe('credential-row with ProviderCredential entry', () => {
     expect(detail.topic).toBe('credential.delete');
     expect(detail.payload.provider).toBe('google');
     expect(detail.payload.kind).toBe('oauth');
+    expect(detail.payload.connectionName).toBe('default');
+  });
+
+  it('renders provider id as display name when connection name is default', async () => {
+    el.entry = OAUTH_ENTRY;
+    await el.updateComplete;
+    const nameEl = el.shadowRoot!.querySelector('.name');
+    expect(nameEl).not.toBeNull();
+    expect(nameEl!.textContent!.trim()).toBe('google');
+  });
+
+  it('renders user-given connection name for named OAuth entry', async () => {
+    el.entry = NAMED_OAUTH_ENTRY;
+    await el.updateComplete;
+    const nameEl = el.shadowRoot!.querySelector('.name');
+    expect(nameEl).not.toBeNull();
+    expect(nameEl!.textContent!.trim()).toBe('Work');
+  });
+
+  it('emits disconnect with connectionName for OAuth action', async () => {
+    el.entry = NAMED_OAUTH_ENTRY;
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    el.shadowRoot!.querySelector<HTMLButtonElement>('.action-btn')!.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('connection.disconnect');
+    expect(detail.payload.connectionName).toBe('Work');
   });
 
   it('emits credential.delete with credentialId for generated credential', async () => {

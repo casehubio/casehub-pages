@@ -94,7 +94,10 @@ export class PagesCredentialRow extends LitElement {
   private updateAriaLabel(): void {
     if (this.entry) {
       if (this.entry.kind === 'oauth') {
-        this.setAttribute('aria-label', `OAuth: ${this.entry.providerId}`);
+        const oauthName = this.entry.connection.name === 'default'
+          ? this.entry.providerId
+          : this.entry.connection.name;
+        this.setAttribute('aria-label', `OAuth: ${oauthName}`);
       } else {
         this.setAttribute('aria-label', `${TYPE_LABELS[this.entry.credential.credentialType]}: ${this.entry.credential.name}`);
       }
@@ -119,6 +122,9 @@ export class PagesCredentialRow extends LitElement {
   }
 
   private renderOAuth(conn: ServiceConnection) {
+    const displayName = conn.name === 'default'
+      ? (this.entry?.providerId ?? conn.provider)
+      : conn.name;
     const statusLabel = { CONNECTED: 'Connected', PARTIAL: 'Partial', DISCONNECTED: 'Disconnected' }[conn.status];
     const actionLabel = { CONNECTED: 'Disconnect', PARTIAL: 'Grant Access', DISCONNECTED: 'Connect' }[conn.status];
     const badgeStyle = {
@@ -128,6 +134,7 @@ export class PagesCredentialRow extends LitElement {
     }[conn.status];
 
     return html`
+      <span class="name">${displayName}</span>
       <span class="badge" style="background:${badgeStyle?.bg};color:${badgeStyle?.fg}">${statusLabel}</span>
       ${conn.connectedAt ? html`<span class="date">${formatDate(conn.connectedAt)}</span>` : nothing}
       <button class="action-btn" ?disabled=${this.loading} @click=${() => this.handleOAuthAction(conn)}>
@@ -165,16 +172,16 @@ export class PagesCredentialRow extends LitElement {
   }
 
   private handleOAuthAction(conn: ServiceConnection): void {
-    const { status, provider } = conn;
+    const { status, provider, name: connectionName } = conn;
     switch (status) {
       case 'CONNECTED':
-        emitPagesEvent(this, AuthTopics.DISCONNECT, { provider });
+        emitPagesEvent(this, AuthTopics.DISCONNECT, { provider, connectionName });
         break;
       case 'PARTIAL':
-        emitPagesEvent(this, AuthTopics.CONSENT, { provider, missingScopes: [...conn.missingScopes] });
+        emitPagesEvent(this, AuthTopics.CONSENT, { provider, connectionName, missingScopes: [...conn.missingScopes] });
         break;
       case 'DISCONNECTED':
-        emitPagesEvent(this, AuthTopics.CONNECT, { provider });
+        emitPagesEvent(this, AuthTopics.CONNECT, { provider, connectionName });
         break;
     }
   }
@@ -200,6 +207,6 @@ export class PagesCredentialRow extends LitElement {
   }
 
   private handleDeleteOAuth(conn: ServiceConnection): void {
-    emitPagesEvent(this, AuthTopics.CREDENTIAL_DELETE, { provider: conn.provider, kind: 'oauth' });
+    emitPagesEvent(this, AuthTopics.CREDENTIAL_DELETE, { provider: conn.provider, kind: 'oauth', connectionName: conn.name });
   }
 }
