@@ -45,6 +45,17 @@ class ConnectionResourceTest {
     }
 
     @Test
+    void disconnectByNameReturns200() {
+        given()
+                .contentType("application/json")
+                .when().post("/connections/disconnect/slack/default")
+                .then()
+                .statusCode(200)
+                .contentType("application/json");
+    }
+
+
+    @Test
     void configureProviderMakesItActive() {
         given()
             .contentType("application/json")

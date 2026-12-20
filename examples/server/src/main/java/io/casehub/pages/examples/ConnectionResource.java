@@ -68,6 +68,16 @@ public class ConnectionResource {
     }
 
     @POST
+    @Path("/disconnect/{provider}/{name}")
+    public java.util.Map<String, Object> disconnectByName(@PathParam("provider") String provider,
+                                                          @PathParam("name") String name) {
+        authnService.connectionProvider().disconnect(
+                AuthnProducer.ACTOR_ID, provider, AuthnProducer.TENANCY_ID, name);
+        return java.util.Map.of();
+    }
+
+
+    @POST
     @Path("/configure/{provider}")
     @Consumes(MediaType.APPLICATION_JSON)
     public java.util.Map<String, Object> configure(@PathParam("provider") String provider,
