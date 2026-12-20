@@ -6,6 +6,8 @@ export interface ServiceConnection {
   readonly grantedScopes: readonly string[];
   readonly missingScopes: readonly string[];
   readonly connectedAt: string | null;
+  readonly name: string;
+  readonly isDefault: boolean;
 }
 
 export interface ConsentRequest {
