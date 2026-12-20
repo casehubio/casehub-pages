@@ -42,6 +42,8 @@ export class PagesProviderStatusRow extends LitElement {
 
   @state() private _showAddPanel = false;
   @state() private _addMethod: 'oauth' | 'paste' | null = null;
+  @state() private _showOAuthNameInput = false;
+  @state() private _oauthName = '';
   @state() private _pasteName = '';
   @state() private _pasteSecret = '';
   @state() private _pasteType: 'API_KEY' | 'BOT_TOKEN' | 'PAT' = 'API_KEY';
@@ -292,14 +294,27 @@ export class PagesProviderStatusRow extends LitElement {
         <span class="provider-name">${row.displayName}</span>
       </div>
       ${oauthConfigured ? html`
-        <button class="add-btn" @click=${() => {
-          emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
-        }}>+ OAuth</button>
+        <button class="add-btn" @click=${() => this.handleAddOAuth(row)}>+ OAuth</button>
       ` : nothing}
       <button class="add-btn" @click=${() => {
         this._addMethod = 'paste';
         this._showAddPanel = !this._showAddPanel;
       }}>+ Token</button>
+      ${this._showOAuthNameInput ? html`
+        <div class="paste-form">
+          <label>Connection Name</label>
+          <input type="text" class="oauth-name-input" placeholder="e.g. Work, Personal"
+                 .value=${this._oauthName}
+                 @input=${(e: Event) => { this._oauthName = (e.target as HTMLInputElement).value; }} />
+          <div class="paste-actions">
+            <button class="method-btn oauth-save-btn"
+                    ?disabled=${!this._oauthName.trim()}
+                    @click=${() => this.submitOAuthWithName(row)}>Connect</button>
+            <button class="method-btn"
+                    @click=${() => { this._showOAuthNameInput = false; }}>Cancel</button>
+          </div>
+        </div>
+      ` : nothing}
       ${row.credentials.length > 0 ? html`
         <div class="credential-list">
           ${repeat(row.credentials, (c, i) => `${row.providerId}-${i}`, c => html`
@@ -352,6 +367,24 @@ export class PagesProviderStatusRow extends LitElement {
     this._pasteSecret = '';
     this._pasteExpiry = '';
     this._pasteType = 'API_KEY';
+  }
+
+  private handleAddOAuth(row: ProviderRow): void {
+    const hasExistingOAuth = row.credentials.some(c => c.kind === 'oauth');
+    if (hasExistingOAuth) {
+      this._showOAuthNameInput = true;
+      this._oauthName = '';
+    } else {
+      emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId });
+    }
+  }
+
+  private submitOAuthWithName(row: ProviderRow): void {
+    const name = this._oauthName.trim();
+    if (!name) return;
+    emitPagesEvent(this, AuthTopics.CONNECT, { provider: row.providerId, connectionName: name });
+    this._showOAuthNameInput = false;
+    this._oauthName = '';
   }
 
   private toggleSetup(): void {

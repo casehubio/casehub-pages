@@ -122,9 +122,8 @@ export class PagesCredentialRow extends LitElement {
   }
 
   private renderOAuth(conn: ServiceConnection) {
-    const displayName = conn.name === 'default'
-      ? (this.entry?.providerId ?? conn.provider)
-      : conn.name;
+    const providerId = this.entry?.kind === 'oauth' ? this.entry.providerId : conn.provider;
+    const displayName = conn.name === 'default' ? providerId : conn.name;
     const statusLabel = { CONNECTED: 'Connected', PARTIAL: 'Partial', DISCONNECTED: 'Disconnected' }[conn.status];
     const actionLabel = { CONNECTED: 'Disconnect', PARTIAL: 'Grant Access', DISCONNECTED: 'Connect' }[conn.status];
     const badgeStyle = {

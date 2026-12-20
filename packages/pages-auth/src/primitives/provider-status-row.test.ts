@@ -369,4 +369,77 @@ describe('provider-status-row — unified mode', () => {
     expect(detail.payload.secret).toBe('MTA.discord-bot-token');
     expect(detail.payload.name).toBe('Discord Bot');
   });
+
+  it('shows name input on +OAuth when provider already has OAuth credentials', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [
+        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z', name: 'default', isDefault: true } },
+      ],
+    };
+    await el.updateComplete;
+
+    const oauthBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'))
+      .find(b => b.textContent!.trim() === '+ OAuth');
+    oauthBtn!.click();
+    await el.updateComplete;
+
+    const nameInput = el.shadowRoot!.querySelector<HTMLInputElement>('.oauth-name-input');
+    expect(nameInput).not.toBeNull();
+  });
+
+  it('fires CONNECT directly on +OAuth when no existing OAuth credentials', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [],
+    };
+    await el.updateComplete;
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+
+    const oauthBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'))
+      .find(b => b.textContent!.trim() === '+ OAuth');
+    oauthBtn!.click();
+
+    expect(handler).toHaveBeenCalledOnce();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('connection.connect');
+    expect(detail.payload.connectionName).toBeUndefined();
+  });
+
+  it('fires CONNECT with connectionName after name entered and saved', async () => {
+    el.providerRow = {
+      config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+      providerId: 'google',
+      displayName: 'Google',
+      credentials: [
+        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z', name: 'default', isDefault: true } },
+      ],
+    };
+    await el.updateComplete;
+
+    const oauthBtn = Array.from(el.shadowRoot!.querySelectorAll<HTMLButtonElement>('.add-btn'))
+      .find(b => b.textContent!.trim() === '+ OAuth');
+    oauthBtn!.click();
+    await el.updateComplete;
+
+    const nameInput = el.shadowRoot!.querySelector<HTMLInputElement>('.oauth-name-input')!;
+    nameInput.value = 'Work';
+    nameInput.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const connectBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.oauth-save-btn')!;
+    connectBtn.click();
+
+    expect(handler).toHaveBeenCalledOnce();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('connection.connect');
+    expect(detail.payload.connectionName).toBe('Work');
+  });
 });
