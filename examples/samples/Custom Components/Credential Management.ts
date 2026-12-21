@@ -17,14 +17,14 @@ if (mgmt) {
       config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
       providerId: 'google', displayName: 'Google',
       credentials: [
-        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email', 'profile', 'calendar.readonly'], missingScopes: [], connectedAt: '2026-11-15T10:30:00Z' } },
+        { kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email', 'profile', 'calendar.readonly'], missingScopes: [], connectedAt: '2026-11-15T10:30:00Z', name: 'default', isDefault: true, email: 'mark@gmail.com' } },
       ],
     },
     {
       config: { providerId: 'github', displayName: 'GitHub', type: 'oauth' },
       providerId: 'github', displayName: 'GitHub',
       credentials: [
-        { kind: 'oauth', providerId: 'github', connection: { provider: 'github', status: 'PARTIAL', grantedScopes: ['user:email'], missingScopes: ['repo', 'read:org'], connectedAt: '2026-10-20T14:00:00Z' } },
+        { kind: 'oauth', providerId: 'github', connection: { provider: 'github', status: 'PARTIAL', grantedScopes: ['user:email'], missingScopes: ['repo', 'read:org'], connectedAt: '2026-10-20T14:00:00Z', name: 'default', isDefault: true, email: 'mproctor@company.com' } },
       ],
     },
     {
