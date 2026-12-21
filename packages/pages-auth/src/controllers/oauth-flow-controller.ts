@@ -44,7 +44,7 @@ export class OAuthFlowController {
 
     return new Promise<OAuthFlowResult>((resolve, reject) => {
       const onMessage = (event: MessageEvent) => {
-        if (event.origin !== expectedOrigin) return;
+        if (expectedOrigin && event.origin !== expectedOrigin) return;
         const data = event.data;
         if (data?.type !== 'oauth-callback') return;
         if (data.state !== state) return;

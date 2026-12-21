@@ -144,9 +144,13 @@ export class AuthController {
 
   constructor(options: AuthControllerOptions = {}) {
     this.baseUrl = options.baseUrl?.replace(/\/$/, '') ?? '';
-    this.expectedOrigin =
-      options.expectedOrigin ??
-      (typeof window !== 'undefined' ? window.location.origin : '');
+    this.expectedOrigin = options.expectedOrigin
+      ?? this.originFromUrl(this.baseUrl)
+      ?? (typeof window !== 'undefined' ? window.location.origin : '');
+  }
+
+  private originFromUrl(url: string): string | null {
+    try { return new URL(url).origin; } catch { return null; }
   }
 
   attach(element: Element): () => void {
