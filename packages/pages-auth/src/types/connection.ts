@@ -8,6 +8,7 @@ export interface ServiceConnection {
   readonly connectedAt: string | null;
   readonly name: string;
   readonly isDefault: boolean;
+  readonly email: string | null;
 }
 
 export interface ConsentRequest {

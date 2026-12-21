@@ -187,6 +187,7 @@ describe('credential-row with ProviderCredential entry', () => {
       connectedAt: '2026-01-01T00:00:00Z',
       name: 'default',
       isDefault: true,
+      email: 'mark@gmail.com',
     },
   };
 
@@ -201,6 +202,7 @@ describe('credential-row with ProviderCredential entry', () => {
       connectedAt: '2026-01-01T00:00:00Z',
       name: 'Work',
       isDefault: false,
+      email: 'mark@company.com',
     },
   };
 
@@ -215,6 +217,7 @@ describe('credential-row with ProviderCredential entry', () => {
       connectedAt: null,
       name: 'default',
       isDefault: true,
+      email: null,
     },
   };
 
@@ -338,8 +341,16 @@ describe('credential-row with ProviderCredential entry', () => {
     expect(detail.payload.connectionName).toBe('default');
   });
 
-  it('shows no name label when connection name is default', async () => {
+  it('shows email as label when connection name is default', async () => {
     el.entry = OAUTH_ENTRY;
+    await el.updateComplete;
+    const nameEl = el.shadowRoot!.querySelector('.name');
+    expect(nameEl).not.toBeNull();
+    expect(nameEl!.textContent!.trim()).toBe('mark@gmail.com');
+  });
+
+  it('shows no label when name is default and email is null', async () => {
+    el.entry = DISCONNECTED_ENTRY;
     await el.updateComplete;
     const nameEl = el.shadowRoot!.querySelector('.name');
     expect(nameEl).toBeNull();

@@ -94,9 +94,10 @@ export class PagesCredentialRow extends LitElement {
   private updateAriaLabel(): void {
     if (this.entry) {
       if (this.entry.kind === 'oauth') {
-        const oauthName = !this.entry.connection.name || this.entry.connection.name === 'default'
-          ? this.entry.providerId
-          : this.entry.connection.name;
+        const conn = this.entry.connection;
+        const oauthName = conn.name && conn.name !== 'default'
+          ? conn.name
+          : conn.email ?? this.entry.providerId;
         this.setAttribute('aria-label', `OAuth: ${oauthName}`);
       } else {
         this.setAttribute('aria-label', `${TYPE_LABELS[this.entry.credential.credentialType]}: ${this.entry.credential.name}`);
@@ -123,7 +124,7 @@ export class PagesCredentialRow extends LitElement {
 
   private renderOAuth(conn: ServiceConnection) {
     const hasUserName = conn.name && conn.name !== 'default';
-    const displayName = hasUserName ? conn.name : null;
+    const displayName = hasUserName ? conn.name : conn.email ?? null;
     const statusLabel = { CONNECTED: 'Connected', PARTIAL: 'Partial', DISCONNECTED: 'Disconnected' }[conn.status];
     const actionLabel = { CONNECTED: 'Disconnect', PARTIAL: 'Grant Access', DISCONNECTED: 'Connect' }[conn.status];
     const badgeStyle = {
