@@ -153,10 +153,16 @@ public class AuthnProducer {
 
     // --- Provider config store (file-based, persists to ~/.casehub/) ---
 
+    @org.eclipse.microprofile.config.inject.ConfigProperty(
+            name = "casehub.authn.provider-config-path",
+            defaultValue = "${user.home}/.casehub/oauth-providers.json")
+    String providerConfigPath;
+
     @Produces @ApplicationScoped
     public io.casehub.platform.api.authn.ProviderConfigStore providerConfigStore() {
+        var resolved = providerConfigPath.replace("${user.home}", System.getProperty("user.home"));
         return new io.casehub.platform.authn.inmem.FileProviderConfigStore(
-                java.nio.file.Path.of(System.getProperty("user.home"), ".casehub", "oauth-providers.json"));
+                java.nio.file.Path.of(resolved));
     }
 
     // --- Connection infra (stable — not rebuilt) ---
