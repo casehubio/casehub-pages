@@ -36,7 +36,9 @@ public class ConnectionResource {
                 .collect(Collectors.toSet());
 
         var providers = new ArrayList<ProviderDto>();
+        var seen = new java.util.HashSet<String>();
         for (var d : authnService.discoveredProviders()) {
+            seen.add(d.method());
             var scopes = d.scopes() != null ? d.scopes() : Set.<String>of();
             var creds = configStore.get(d.method());
             var credentialHint = creds.map(c -> new CredentialHint(
@@ -46,6 +48,16 @@ public class ConnectionResource {
                     d.displayName() != null ? d.displayName() : d.method(),
                     "oauth", scopes, configuredIds.contains(d.method()),
                     setupInfo(d.method()), credentialHint));
+        }
+        for (var d : io.casehub.platform.authn.social.ProviderDefinitionLoader.discoverAll(
+                Thread.currentThread().getContextClassLoader())) {
+            if (seen.contains(d.method())) continue;
+            providers.add(new ProviderDto(
+                    d.method(),
+                    d.displayName() != null ? d.displayName() : d.method(),
+                    d.type() != null ? d.type() : "token", Set.of(), true,
+                    new ProviderSetupInfo(d.consoleUrl(), d.consoleLabel(),
+                            defaultRedirectUri, d.instructions()), null));
         }
         return new ProvidersResponse(providers);
     }
