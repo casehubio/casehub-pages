@@ -287,7 +287,8 @@ export class PagesProviderStatusRow extends LitElement {
 
   private renderUnified(row: ProviderRow) {
     const brand = defaultBrandRegistry.get(row.providerId);
-    const oauthConfigured = row.config?.configured !== false;
+    const isOAuthProvider = row.config?.type === 'oauth';
+    const oauthConfigured = isOAuthProvider && row.config?.configured !== false;
     return html`
       ${brand?.icon ? html`<span class="icon">${unsafeHTML(brand.icon)}</span>` : nothing}
       <div class="info">
