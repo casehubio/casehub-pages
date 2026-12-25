@@ -1,17 +1,31 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
-import type { ProviderConfig } from '../types/provider.js';
+import type { ProviderConfig, ProviderFieldInfo } from '../types/provider.js';
 import { AuthTopics } from '../topics.js';
+
+const DEFAULT_OAUTH_FIELDS: readonly ProviderFieldInfo[] = [
+  { name: 'client-id', description: 'Client ID', required: true, sensitive: false, help: 'Paste client ID', configured: false, source: null },
+  { name: 'client-secret', description: 'Client Secret', required: false, sensitive: true, help: 'Paste client secret', configured: false, source: null },
+];
+
+function kebabToCamel(s: string): string {
+  return s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+}
+
+function credentialValue(credentials: ProviderConfig['credentials'], fieldName: string): string | undefined {
+  if (!credentials) return undefined;
+  const camel = kebabToCamel(fieldName) as keyof typeof credentials;
+  return credentials[camel] ?? undefined;
+}
 
 @customElement('pages-provider-admin')
 export class PagesProviderAdmin extends LitElement {
   @property({ attribute: false }) providers: readonly ProviderConfig[] = [];
 
   @state() private _expandedProvider: string | null = null;
-  @state() private _clientId = '';
-  @state() private _clientSecret = '';
-  @state() private _showSecret = false;
+  @state() private _fieldValues = new Map<string, string>();
+  @state() private _visibleFields = new Set<string>();
 
   static override styles = css`
     :host { display: block; font-family: var(--pages-font-family, system-ui); color: var(--pages-neutral-12, inherit); }
@@ -79,6 +93,18 @@ export class PagesProviderAdmin extends LitElement {
       color: inherit; cursor: pointer; font-size: 0.8125rem; font-family: inherit;
     }
     .save-config-btn:hover, .cancel-config-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
+    .field-label { display: flex; align-items: center; gap: 0.5rem; }
+    .required-mark { color: var(--pages-danger-9, #c0392b); font-weight: 600; }
+    .source-badge {
+      display: inline-block; padding: 0.0625rem 0.375rem;
+      border-radius: var(--pages-radius-1, 4px); font-size: 0.6875rem; font-weight: 500;
+      background: var(--pages-neutral-3, rgba(108,117,125,0.15));
+      color: var(--pages-neutral-9, #888);
+    }
+    .setup-info { margin-bottom: 0.75rem; font-size: 0.8125rem; color: var(--pages-neutral-11, #495057); }
+    .setup-info a { color: var(--pages-accent-9, #0366d6); text-decoration: none; }
+    .setup-info a:hover { text-decoration: underline; }
+    .setup-info p { margin: 0 0 0.375rem; }
   `;
 
   override connectedCallback(): void {
@@ -119,28 +145,23 @@ export class PagesProviderAdmin extends LitElement {
   }
 
   private renderConfigForm(provider: ProviderConfig) {
+    const fields = provider.fields ?? DEFAULT_OAUTH_FIELDS;
+    const info = provider.setupInfo;
+
     return html`
       <div class="config-form">
-        ${provider.setupInfo?.redirectUri ? html`
+        ${info?.consoleUrl || info?.instructions ? html`
+          <div class="setup-info">
+            ${info.instructions ? html`<p>${info.instructions}</p>` : nothing}
+            ${info.consoleUrl ? html`<p><a href=${info.consoleUrl} target="_blank">${info.consoleLabel ?? 'Developer Console'} ↗</a></p>` : nothing}
+          </div>
+        ` : nothing}
+        ${info?.redirectUri ? html`
           <label>Redirect URI</label>
-          <input type="text" readonly .value=${provider.setupInfo.redirectUri}
+          <input type="text" readonly .value=${info.redirectUri}
                  @click=${(e: Event) => (e.target as HTMLInputElement).select()} />
         ` : nothing}
-        <label for="admin-client-id">Client ID</label>
-        <input type="text" id="admin-client-id" placeholder="Paste client ID"
-               .value=${this._clientId} @input=${(e: Event) => { this._clientId = (e.target as HTMLInputElement).value; }} />
-        <div class="secret-label">
-          <label for="admin-client-secret">Client Secret</label>
-          ${provider.credentials?.clientSecret ? html`
-            <button class="show-secret-btn" @click=${() => { this._showSecret = !this._showSecret; }}>
-              ${this._showSecret ? 'Hide' : 'Show'}
-            </button>
-          ` : nothing}
-        </div>
-        <input type=${this._showSecret ? 'text' : 'password'} id="admin-client-secret"
-               placeholder=${provider.credentials?.clientSecret ? '••••••••  (unchanged if empty)' : 'Paste client secret'}
-               .value=${this._showSecret && provider.credentials?.clientSecret ? provider.credentials.clientSecret : this._clientSecret}
-               @input=${(e: Event) => { this._clientSecret = (e.target as HTMLInputElement).value; }} />
+        ${fields.map(f => this.renderField(f, provider))}
         <div class="form-actions">
           <button class="save-config-btn" @click=${() => this.saveConfig(provider)}>Save</button>
           <button class="cancel-config-btn" @click=${() => this.toggleConfig(null)}>Cancel</button>
@@ -149,27 +170,71 @@ export class PagesProviderAdmin extends LitElement {
     `;
   }
 
+  private renderField(field: ProviderFieldInfo, provider: ProviderConfig) {
+    const fieldId = `admin-${field.name}`;
+    const isReadOnly = field.source === 'environment' || field.source === 'config';
+    const isVisible = this._visibleFields.has(field.name);
+    const existingValue = credentialValue(provider.credentials, field.name);
+
+    return html`
+      <div class="field-label">
+        <label for=${fieldId}>${field.description}${field.required ? html`<span class="required-mark"> *</span>` : nothing}</label>
+        ${isReadOnly ? html`<span class="source-badge">${field.source}</span>` : nothing}
+        ${field.sensitive && existingValue && !isReadOnly ? html`
+          <button class="show-secret-btn" @click=${() => this.toggleFieldVisibility(field.name)}>
+            ${isVisible ? 'Hide' : 'Show'}
+          </button>
+        ` : nothing}
+      </div>
+      <input type=${field.sensitive && !isVisible ? 'password' : 'text'} id=${fieldId}
+             placeholder=${isReadOnly ? '' : (field.configured && field.sensitive ? '••••••••  (unchanged if empty)' : (field.help ?? ''))}
+             .value=${isVisible && existingValue ? existingValue : (this._fieldValues.get(field.name) ?? '')}
+             ?readonly=${isReadOnly}
+             @input=${(e: Event) => { this._fieldValues = new Map(this._fieldValues).set(field.name, (e.target as HTMLInputElement).value); }} />
+    `;
+  }
+
   private toggleConfig(providerId: string | null): void {
     if (this._expandedProvider === providerId) {
       this._expandedProvider = null;
     } else {
       this._expandedProvider = providerId;
+      this._fieldValues = new Map<string, string>();
+      this._visibleFields = new Set<string>();
       const provider = this.providers.find(p => p.providerId === providerId);
-      this._clientId = provider?.credentials?.clientId ?? '';
-      this._clientSecret = '';
-      this._showSecret = false;
+      if (provider?.credentials) {
+        const fields = provider.fields ?? DEFAULT_OAUTH_FIELDS;
+        for (const f of fields) {
+          const existing = credentialValue(provider.credentials, f.name);
+          if (existing && !f.sensitive) this._fieldValues = new Map(this._fieldValues).set(f.name, existing);
+        }
+      }
     }
   }
 
+  private toggleFieldVisibility(fieldName: string): void {
+    const next = new Set(this._visibleFields);
+    if (next.has(fieldName)) next.delete(fieldName);
+    else next.add(fieldName);
+    this._visibleFields = next;
+  }
+
   private saveConfig(provider: ProviderConfig): void {
-    if (!this._clientId) return;
+    const fields = provider.fields ?? DEFAULT_OAUTH_FIELDS;
+    const requiredFields = fields.filter(f => f.required && f.source !== 'environment' && f.source !== 'config');
+    const missingRequired = requiredFields.some(f => !this._fieldValues.get(f.name));
+    if (missingRequired) return;
+
+    const fieldEntries: Record<string, string> = {};
+    for (const [name, value] of this._fieldValues) {
+      if (value) fieldEntries[name] = value;
+    }
+
     emitPagesEvent(this, AuthTopics.PROVIDER_CONFIGURE, {
       provider: provider.providerId,
-      clientId: this._clientId,
-      clientSecret: this._clientSecret,
+      fields: fieldEntries,
     });
     this._expandedProvider = null;
-    this._clientId = '';
-    this._clientSecret = '';
+    this._fieldValues = new Map<string, string>();
   }
 }

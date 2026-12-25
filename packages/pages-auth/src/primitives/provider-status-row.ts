@@ -411,8 +411,10 @@ export class PagesProviderStatusRow extends LitElement {
     const clientSecret = (this.shadowRoot?.getElementById('client-secret') as HTMLInputElement)?.value;
     if (!clientId) return;
     this.showSetup = false;
+    const fields: Record<string, string> = { 'client-id': clientId };
+    if (clientSecret) fields['client-secret'] = clientSecret;
     emitPagesEvent(this, AuthTopics.PROVIDER_CONFIGURE, {
-      provider: this.connection.provider, clientId, clientSecret,
+      provider: this.connection.provider, fields,
     });
   }
 

@@ -5,7 +5,7 @@ export type { CredentialType, CredentialState, CredentialRecord, CreateCredentia
 export type { ServiceConnectionStatus, ServiceConnection, ConsentRequest } from './types/connection.js';
 export type { AuthenticatorTransport, WebAuthnCredential } from './types/credential.js';
 export type { ProviderBrand } from './types/brand.js';
-export type { ProviderConfig } from './types/provider.js';
+export type { ProviderConfig, ProviderFieldInfo } from './types/provider.js';
 export type { ProviderCredential, ProviderRow } from './types/provider-credential.js';
 
 export { ProviderBrandRegistry, defaultBrandRegistry } from './controllers/provider-brand-registry.js';

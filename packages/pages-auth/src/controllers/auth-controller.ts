@@ -263,7 +263,7 @@ export class AuthController {
         return;
       case AuthTopics.PROVIDER_CONFIGURE:
         return this.handleProviderConfigure(
-          payload as { provider: string; clientId: string; clientSecret: string }, el);
+          payload as { provider: string; fields: Record<string, string> }, el);
     }
   }
 
@@ -422,14 +422,11 @@ export class AuthController {
   }
 
   private async handleProviderConfigure(
-    payload: { provider: string; clientId: string; clientSecret: string },
+    payload: { provider: string; fields: Record<string, string> },
     el: Element,
   ): Promise<void> {
     await this.withLoading(el, async () => {
-      await this.postJson(`/connections/configure/${encodeURIComponent(payload.provider)}`, {
-        clientId: payload.clientId,
-        clientSecret: payload.clientSecret,
-      });
+      await this.postJson(`/connections/configure/${encodeURIComponent(payload.provider)}`, payload.fields);
       await this.refresh();
     });
   }
