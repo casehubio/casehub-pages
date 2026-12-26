@@ -199,6 +199,90 @@ Modified exports:
 Renamed (resolve #823):
 - `PasteCredentialRequest.providerKey` → `PasteCredentialRequest.providerId` — aligns with `ProviderConfig.providerId` and `ServiceConnection.provider`.
 
+## Addendum — Prototype Findings (2026-12-26)
+
+Validated via a working prototype in the connectors test fixture (`connector-test-fixture/src/main/resources/META-INF/resources/fixture.js`). The following requirements emerged from hands-on testing and should be incorporated into the component design.
+
+### Provider icons
+
+Each provider/connector declares an `icon-url` in its manifest (family YAML or connector-manifest YAML). The discover API exposes `iconUrl` on `ProviderSummary` and `ConnectorMembership` (family providers) and on `DiscoveredConnector` (standalone connectors).
+
+**Rendering:** Icons appear on family credential rows and standalone credential rows — not on child connector rows within a family (the family icon is sufficient). Icons also appear in the `+ OAuth` / `+ Token` dropdown items.
+
+**Storage:** Icons are bundled as static PNGs in the fixture's `META-INF/resources/icons/` directory. External favicon services (Google's `s2/favicons`) proved fragile — some domains return white-on-transparent or generic icons.
+
+**Type change — `ProviderConfig` gains `iconUrl`:**
+
+```typescript
+export interface ProviderConfig {
+  // ... existing fields ...
+  readonly iconUrl?: string;
+}
+```
+
+**Type change — `ProviderRow` gains `iconUrl`:**
+
+```typescript
+interface ProviderRow {
+  readonly config: ProviderConfig | null;
+  readonly providerId: string;
+  readonly displayName: string;
+  readonly iconUrl?: string;
+  readonly credentials: readonly ProviderCredential[];
+}
+```
+
+### Selection and bulk actions
+
+Every credential row (family, child connector, standalone) has a checkbox column. Checkboxes are vertically aligned across all row types — child rows use a left-border accent for grouping rather than content indentation, so the checkbox column stays in the same position.
+
+**Toolbar:** `[All] [+ OAuth] [+ Token]` on the left. When items are selected, a bulk action bar appears on the right: `[N selected] [Disable] [Revoke] [Delete]`.
+
+**Select-all:** Toggles all visible checkboxes. The select-all checkbox reflects indeterminate state when partial selection exists.
+
+**Bulk action dispatch:** Iterates selected items and calls the appropriate action per item kind (family → provider-level disable/revoke/delete, standalone → connector-level, child connector → per-connector disable/enable).
+
+### Family grouping
+
+Family providers always render as a group: a parent credential row followed by child connector rows. No flat/grouped toggle — the grouped layout is always on.
+
+**Parent row:** Shows family icon, description, OAuth badge, state badge, and lifecycle actions (Disable, Revoke, Delete).
+
+**Child rows:** Show connector ID, platform badge, credential state (Active / Not connected / Error / Connecting / Degraded), and per-connector Enable/Disable. Visually distinguished by a left border accent (indigo `#c7d2fe`, 3px) — same padding as parent rows so checkboxes align.
+
+**Per-connector enable/disable:** Within a family, individual connectors can be enabled or disabled independently. Enable triggers the OAuth flow for that specific connector. Disable clears that connector's credentials without affecting siblings.
+
+### Credential state language
+
+The credential view uses domain-appropriate state labels, not connector infrastructure status:
+
+| Connector status | Credential label | CSS class |
+|-----------------|-----------------|-----------|
+| READY | Active | `active` |
+| UNCONFIGURED | Not connected | `disconnected` |
+| ERROR | Error | `error` |
+| SETTING_UP | Connecting | `pending` |
+| DEGRADED | Degraded | `degraded` |
+
+### Add credential dropdown
+
+`+ OAuth` and `+ Token` open a floating dropdown anchored to the button (absolute positioning, no content shift). The dropdown contains:
+- A text filter input (auto-focused)
+- A scrollable list of providers with icons
+- Clicking outside or on the button again closes it
+
+For `+ OAuth`: lists configured family providers. Clicking one triggers `credential-input` for the first connector in that family.
+For `+ Token`: lists standalone connectors. Clicking one shows an inline field form.
+
+### Prototype reference
+
+The working prototype is in connectors branch `issue-467-family-grouped-dashboard`:
+- `connector-test-fixture/src/main/resources/META-INF/resources/fixture.js` — 600+ lines of vanilla JS implementing the credential list
+- `connector-test-fixture/src/main/resources/META-INF/resources/fixture.css` — styles for all row types, dropdown, bulk actions
+- Bundled icons in `connector-test-fixture/src/main/resources/META-INF/resources/icons/`
+
+This prototype should be replaced by the pages component once implemented. The fixture would then just mount `pages-credential-management` and feed it data from the discover + connectors APIs.
+
 ## Prerequisites
 
 - **Backend: add `providerKey` to credential list response** — required before the `paste` variant can be added to `ProviderCredential`. File as a platform issue. Without this, pasted credentials appear in the platform credentials section as `kind: 'generated'`.
