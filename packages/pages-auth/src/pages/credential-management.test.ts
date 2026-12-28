@@ -19,24 +19,31 @@ const ACTIVE_CRED: CredentialRecord = {
 };
 
 const GOOGLE_ROW: ProviderRow = {
-  config: { providerId: 'google', displayName: 'Google', type: 'oauth' },
+  config: { providerId: 'google', displayName: 'Google', type: 'oauth', configured: true },
   providerId: 'google',
-  displayName: 'Google',
-  credentials: [{ kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z' } }],
+  displayName: 'Google Workspace',
+  status: 'active',
+  children: [
+    { config: null, providerId: 'calendar-google', displayName: 'Google Calendar', platform: 'calendar', credentials: [], status: 'active' },
+    { config: null, providerId: 'email-google', displayName: 'Google Email', platform: 'email', credentials: [], status: 'active' },
+  ],
+  credentials: [{ kind: 'oauth', providerId: 'google', connection: { provider: 'google', status: 'CONNECTED', grantedScopes: ['email'], missingScopes: [], connectedAt: '2026-01-01T00:00:00Z', name: 'default', isDefault: true, email: null } }],
 };
 
 const SLACK_ROW: ProviderRow = {
   config: { providerId: 'slack', displayName: 'Slack', type: 'oauth', configured: false },
   providerId: 'slack',
   displayName: 'Slack',
+  status: 'disconnected',
   credentials: [],
 };
 
 const DISCORD_ROW: ProviderRow = {
   config: { providerId: 'discord', displayName: 'Discord', type: 'oauth' },
   providerId: 'discord',
-  displayName: 'Discord',
-  credentials: [{ kind: 'oauth', providerId: 'discord', connection: { provider: 'discord', status: 'CONNECTED', grantedScopes: ['identify', 'guilds'], missingScopes: [], connectedAt: '2026-06-01T00:00:00Z' } }],
+  displayName: 'Discord Bot',
+  status: 'active',
+  credentials: [{ kind: 'generated', credential: ACTIVE_CRED }],
 };
 
 const PLATFORM_CRED: ProviderCredential = {
@@ -62,16 +69,22 @@ describe('pages-credential-management', () => {
     expect(el.getAttribute('aria-label')).toBe('Credential management');
   });
 
-  it('renders provider-status-row for each provider row including Discord', () => {
-    const rows = el.shadowRoot!.querySelectorAll('pages-provider-status-row');
-    expect(rows.length).toBe(3);
+  it('renders family group with parent and children', () => {
+    const families = el.shadowRoot!.querySelectorAll('.family-group');
+    expect(families.length).toBe(1);
+    const children = families[0]!.querySelectorAll('.child-row');
+    expect(children.length).toBe(2);
+  });
+
+  it('renders standalone rows for non-family providers', () => {
+    const list = el.shadowRoot!.querySelector('div[role="list"][aria-label="Provider credentials"]')!;
+    const standaloneRows = list.querySelectorAll(':scope > .cred-row');
+    expect(standaloneRows.length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders platform credentials section', () => {
-    const section = el.shadowRoot!.querySelector('.platform-section');
-    expect(section).not.toBeNull();
-    const rows = section!.querySelectorAll('pages-credential-row');
-    expect(rows.length).toBe(1);
+    const credRows = el.shadowRoot!.querySelectorAll('pages-credential-row');
+    expect(credRows.length).toBe(1);
   });
 
   it('shows empty state when no providers and no platform creds', async () => {
@@ -107,22 +120,58 @@ describe('pages-credential-management', () => {
     expect(detail.topic).toBe('credential.secret-dismissed');
   });
 
-  it('hides platform section when no platform credentials', async () => {
-    el.platformCredentials = [];
-    await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('.platform-section')).toBeNull();
+  it('renders toolbar with add buttons', () => {
+    const toolbar = el.shadowRoot!.querySelector('.toolbar');
+    expect(toolbar).not.toBeNull();
+    const addBtns = toolbar!.querySelectorAll('.add-btn');
+    expect(addBtns.length).toBe(2);
+    expect(addBtns[0]!.textContent).toContain('OAuth');
+    expect(addBtns[1]!.textContent).toContain('Token');
   });
 
-  it('renders Discord provider row with its OAuth credential', async () => {
-    el.providerRows = [DISCORD_ROW];
-    el.platformCredentials = [];
+  it('renders type badges on family and standalone rows', () => {
+    const badges = el.shadowRoot!.querySelectorAll('.type-badge');
+    expect(badges.length).toBeGreaterThan(0);
+  });
+
+  it('renders status pills on rows', () => {
+    const pills = el.shadowRoot!.querySelectorAll('.status-pill');
+    expect(pills.length).toBeGreaterThan(0);
+  });
+
+  it('renders platform tags on child rows', () => {
+    const tags = el.shadowRoot!.querySelectorAll('.platform-tag');
+    expect(tags.length).toBe(2);
+    expect(tags[0]!.textContent).toBe('calendar');
+    expect(tags[1]!.textContent).toBe('email');
+  });
+
+  it('select all toggles all checkboxes', async () => {
+    const selectAll = el.shadowRoot!.querySelector<HTMLInputElement>('.select-all input')!;
+    selectAll.checked = true;
+    selectAll.dispatchEvent(new Event('change'));
     await el.updateComplete;
-    const rows = el.shadowRoot!.querySelectorAll('pages-provider-status-row');
-    expect(rows.length).toBe(1);
-    const row = rows[0] as HTMLElement & { providerRow: ProviderRow };
-    expect(row.providerRow.providerId).toBe('discord');
-    expect(row.providerRow.displayName).toBe('Discord');
-    expect(row.providerRow.credentials).toHaveLength(1);
-    expect(row.providerRow.credentials[0]!.kind).toBe('oauth');
+    const checked = el.shadowRoot!.querySelectorAll('.cred-select:checked');
+    expect(checked.length).toBeGreaterThan(0);
+  });
+
+  it('bulk action bar appears when items selected', async () => {
+    const checkboxes = el.shadowRoot!.querySelectorAll<HTMLInputElement>('.cred-select');
+    checkboxes[0]!.checked = true;
+    checkboxes[0]!.dispatchEvent(new Event('change'));
+    await el.updateComplete;
+    const bulkBar = el.shadowRoot!.querySelector('.bulk-actions');
+    expect(bulkBar).not.toBeNull();
+    expect(bulkBar!.textContent).toContain('1 selected');
+  });
+
+  it('action button emits credential event', async () => {
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const disableBtn = el.shadowRoot!.querySelector<HTMLButtonElement>('.family-group .cred-row .action-btn')!;
+    disableBtn.click();
+    const detail = (handler.mock.calls[0]![0] as CustomEvent).detail;
+    expect(detail.topic).toBe('credential.disable');
+    expect(detail.payload.providerId).toBe('google');
   });
 });
