@@ -1,12 +1,56 @@
-import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
+import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { repeat } from 'lit/directives/repeat.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
-import type { ProviderRow, ProviderCredential } from '../types/provider-credential.js';
+import type { ProviderRow, ProviderCredential, CredentialStatus } from '../types/provider-credential.js';
 import type { CreatedCredentialDetail } from '../types/credential-record.js';
 import { AuthTopics } from '../topics.js';
 import '../primitives/provider-status-row.js';
 import '../primitives/credential-row.js';
+
+const STATUS_LABELS: Record<CredentialStatus, string> = {
+  active: 'Active',
+  disconnected: 'Not connected',
+  error: 'Error',
+  pending: 'Connecting',
+  degraded: 'Degraded',
+};
+
+const STATUS_CSS: Record<CredentialStatus, string> = {
+  active: 'active',
+  disconnected: 'disconnected',
+  error: 'error',
+  pending: 'pending',
+  degraded: 'degraded',
+};
+
+function inferStatus(row: ProviderRow): CredentialStatus {
+  if (row.status) return row.status;
+  if (row.credentials.length > 0) return 'active';
+  if (row.config?.configured === false) return 'disconnected';
+  return 'active';
+}
+
+function credentialType(row: ProviderRow): 'oauth' | 'token' {
+  return row.config?.type === 'oauth' ? 'oauth' : 'token';
+}
+
+interface FamilyGroup {
+  parent: ProviderRow;
+  children: readonly ProviderRow[];
+}
+
+function groupRows(rows: readonly ProviderRow[]): { families: FamilyGroup[]; standalone: ProviderRow[] } {
+  const families: FamilyGroup[] = [];
+  const standalone: ProviderRow[] = [];
+  for (const row of rows) {
+    if (row.children && row.children.length > 0) {
+      families.push({ parent: row, children: row.children });
+    } else {
+      standalone.push(row);
+    }
+  }
+  return { families, standalone };
+}
 
 @customElement('pages-credential-management')
 export class PagesCredentialManagement extends LitElement {
@@ -16,17 +60,130 @@ export class PagesCredentialManagement extends LitElement {
   @property() credentialLoadError: string | null = null;
 
   @state() private _secretDismissed = false;
+  @state() private _selected = new Set<string>();
+  @state() private _addDropdown: 'oauth' | 'token' | null = null;
+  @state() private _filterQuery = '';
 
   static override styles = css`
     :host { display: block; font-family: var(--pages-font-family, system-ui); color: var(--pages-neutral-12, inherit); }
-    h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 0.75rem; }
-    .section { margin-bottom: 1.5rem; }
-    .list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 0.75rem; gap: 1rem;
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 0.5rem; }
+    .select-all { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem;
+      color: var(--pages-neutral-9, #6b7280); cursor: pointer; margin-right: 0.5rem; }
+    .select-all input { cursor: pointer; }
+    .add-btn {
+      padding: 0.3rem 0.6rem; border-radius: var(--pages-radius-1, 4px);
+      border: none; cursor: pointer; font-size: 0.8rem; font-weight: 500; font-family: inherit;
+      background: var(--pages-accent-9, #4f46e5); color: #fff;
+    }
+    .add-btn:hover { background: var(--pages-accent-10, #4338ca); }
+    .bulk-actions { display: flex; align-items: center; gap: 0.5rem; }
+    .bulk-count { font-size: 0.8rem; font-weight: 500; color: var(--pages-neutral-12, inherit); }
+    .bulk-btn {
+      padding: 0.25rem 0.6rem; font-size: 0.75rem; border-radius: var(--pages-radius-1, 4px);
+      cursor: pointer; font-weight: 500; font-family: inherit; border: none;
+    }
+    .bulk-outline {
+      background: transparent; border: 1px solid var(--pages-neutral-5, #d1d5db);
+      color: var(--pages-neutral-12, #374151);
+    }
+    .bulk-outline:hover { background: var(--pages-neutral-3, #f3f4f6); }
+    .bulk-danger {
+      background: transparent; border: 1px solid var(--pages-danger-7, #fca5a5);
+      color: var(--pages-danger-9, #dc2626);
+    }
+    .bulk-danger:hover { background: var(--pages-danger-3, #fef2f2); }
+
+    .dropdown-anchor { position: relative; display: inline-block; }
+    .dropdown {
+      position: absolute; top: 100%; left: 0; z-index: 100;
+      min-width: 220px; max-height: 300px; margin-top: 0.25rem;
+      background: var(--pages-neutral-1, #fff); border: 1px solid var(--pages-neutral-4, #e0e0e0);
+      border-radius: var(--pages-radius-2, 8px);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12); overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .dropdown-filter {
+      width: 100%; padding: 0.5rem 0.75rem; border: none;
+      border-bottom: 1px solid var(--pages-neutral-4, #e5e7eb);
+      font-size: 0.85rem; outline: none; font-family: inherit;
+      background: var(--pages-neutral-1, #fff); color: var(--pages-neutral-12, inherit);
+    }
+    .dropdown-filter:focus { background: var(--pages-neutral-2, #fafbfc); }
+    .dropdown-list { overflow-y: auto; max-height: 240px; }
+    .dropdown-item {
+      display: flex; align-items: center; gap: 0.5rem; width: 100%;
+      padding: 0.5rem 0.75rem; border: none; background: none;
+      text-align: left; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+      font-family: inherit; color: var(--pages-neutral-12, inherit);
+    }
+    .dropdown-item:hover { background: var(--pages-accent-3, #eef2ff); color: var(--pages-accent-9, #4f46e5); }
+    .dropdown-empty { padding: 0.75rem; color: var(--pages-neutral-9, #9ca3af); font-size: 0.8rem; font-style: italic; }
+
+    .cred-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.65rem 1rem; background: var(--pages-neutral-1, #fff);
+      border: 1px solid var(--pages-neutral-4, #e0e0e0);
+      border-radius: var(--pages-radius-2, 6px); margin-bottom: 0.4rem; gap: 1rem;
+    }
+    .cred-row:hover { border-color: var(--pages-neutral-6, #c0c0c0); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .cred-row-main { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; }
+    .cred-select { cursor: pointer; flex-shrink: 0; margin-right: 0.5rem; }
+    .cred-name { font-weight: 500; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cred-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+    .action-btn {
+      padding: 0.25rem 0.6rem; font-size: 0.75rem; border-radius: var(--pages-radius-1, 4px);
+      cursor: pointer; font-weight: 500; font-family: inherit; border: none;
+    }
+
+    .type-badge {
+      display: inline-block; padding: 0.15rem 0.5rem; border-radius: 10px;
+      font-size: 0.65rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.05em; white-space: nowrap;
+    }
+    .type-badge.oauth { background: var(--pages-accent-3, #dbeafe); color: var(--pages-accent-11, #1e40af); }
+    .type-badge.token { background: var(--pages-warning-3, #fef3c7); color: var(--pages-warning-11, #92400e); }
+
+    .status-pill {
+      display: inline-block; padding: 0.15rem 0.5rem; border-radius: 10px;
+      font-size: 0.65rem; font-weight: 500; white-space: nowrap;
+    }
+    .status-pill.active { background: var(--pages-success-3, #dcfce7); color: var(--pages-success-11, #166534); }
+    .status-pill.disconnected { background: var(--pages-neutral-3, #f3f4f6); color: var(--pages-neutral-9, #6b7280); }
+    .status-pill.error { background: var(--pages-danger-3, #fecaca); color: var(--pages-danger-11, #991b1b); }
+    .status-pill.pending { background: var(--pages-warning-3, #fef3c7); color: var(--pages-warning-11, #92400e); }
+    .status-pill.degraded { background: var(--pages-warning-3, #fde68a); color: var(--pages-warning-11, #78350f); }
+
+    .provider-icon { width: 20px; height: 20px; flex-shrink: 0; border-radius: 3px; vertical-align: middle; }
+
+    .platform-tag {
+      font-size: 0.65rem; color: var(--pages-neutral-9, #9ca3af); text-transform: uppercase;
+      letter-spacing: 0.05em; background: var(--pages-neutral-3, #f3f4f6);
+      padding: 0.1rem 0.4rem; border-radius: 3px;
+    }
+
+    .family-group { margin-bottom: 0.25rem; }
+    .family-group > .cred-row { border-radius: var(--pages-radius-2, 6px) var(--pages-radius-2, 6px) 0 0; margin-bottom: 0; border-bottom-color: var(--pages-neutral-3, #eee); }
+    .child-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.4rem 1rem; background: var(--pages-neutral-2, #fafbfc);
+      border: 1px solid var(--pages-neutral-4, #e0e0e0);
+      border-top: none; border-left: 3px solid var(--pages-accent-5, #c7d2fe);
+      font-size: 0.8rem; color: var(--pages-neutral-9, #6b7280); gap: 1rem;
+    }
+    .child-row:last-child { border-radius: 0 0 var(--pages-radius-2, 6px) var(--pages-radius-2, 6px); margin-bottom: 0.4rem; }
+    .child-name { font-weight: 500; color: var(--pages-neutral-12, #374151); }
+
     .empty {
       padding: 1rem; text-align: center; color: var(--pages-neutral-9, #888);
       border: 1px dashed var(--pages-neutral-6, #dee2e6);
       border-radius: var(--pages-radius-2, 6px); font-size: 0.875rem;
     }
+
     .error-msg { color: var(--pages-danger-11, #c62828); font-size: 0.875rem; padding: 0.5rem 0; }
     .secret-panel {
       display: flex; flex-direction: column; gap: 0.5rem;
@@ -64,33 +221,170 @@ export class PagesCredentialManagement extends LitElement {
 
   override render() {
     const showSecret = this.createdSecret && !this._secretDismissed;
-    const hasContent = this.providerRows.length > 0 || this.platformCredentials.length > 0;
+    const { families, standalone } = groupRows(this.providerRows);
+    const hasContent = families.length > 0 || standalone.length > 0 || this.platformCredentials.length > 0;
 
     return html`
       ${showSecret ? this.renderSecretPanel(this.createdSecret!) : nothing}
       ${this.credentialLoadError ? html`<div class="error-msg" role="alert">${this.credentialLoadError}</div>` : nothing}
 
       ${hasContent ? html`
-        <div class="section">
-          <h2>Credentials</h2>
-          <div class="list" role="list" aria-label="Provider credentials">
-            ${repeat(this.providerRows, r => r.providerId, r => html`
-              <pages-provider-status-row .providerRow=${r}></pages-provider-status-row>
-            `)}
-          </div>
+        ${this.renderToolbar()}
+        <div role="list" aria-label="Provider credentials">
+          ${families.map(f => this.renderFamily(f))}
+          ${standalone.map(r => this.renderStandaloneRow(r))}
         </div>
-
         ${this.platformCredentials.length > 0 ? html`
-          <div class="section platform-section">
-            <h2>Platform Credentials</h2>
-            <div class="list" role="list" aria-label="Platform credentials">
-              ${this.platformCredentials.map(c => html`
-                <pages-credential-row .entry=${c}></pages-credential-row>
-              `)}
-            </div>
+          <div style="margin-top: 1rem;" role="list" aria-label="Platform credentials">
+            ${this.platformCredentials.map(c => html`
+              <pages-credential-row .entry=${c}></pages-credential-row>
+            `)}
           </div>
         ` : nothing}
       ` : html`<div class="empty">No credentials configured.</div>`}
+    `;
+  }
+
+  private renderToolbar() {
+    const selCount = this._selected.size;
+    return html`
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <label class="select-all">
+            <input type="checkbox" .checked=${this.isAllSelected()} @change=${this.toggleSelectAll}>
+            All
+          </label>
+          <span class="dropdown-anchor">
+            <button class="add-btn" @click=${() => this.toggleDropdown('oauth')}>+ OAuth</button>
+            ${this._addDropdown === 'oauth' ? this.renderDropdown('oauth') : nothing}
+          </span>
+          <span class="dropdown-anchor">
+            <button class="add-btn" @click=${() => this.toggleDropdown('token')}>+ Token</button>
+            ${this._addDropdown === 'token' ? this.renderDropdown('token') : nothing}
+          </span>
+        </div>
+        ${selCount > 0 ? html`
+          <div class="bulk-actions">
+            <span class="bulk-count">${selCount} selected</span>
+            <button class="bulk-btn bulk-outline" @click=${() => this.bulkAction('disable')}>Disable</button>
+            <button class="bulk-btn bulk-outline" @click=${() => this.bulkAction('revoke')}>Revoke</button>
+            <button class="bulk-btn bulk-danger" @click=${() => this.bulkAction('delete')}>Delete</button>
+          </div>
+        ` : nothing}
+      </div>
+    `;
+  }
+
+  private renderDropdown(type: 'oauth' | 'token') {
+    const { families, standalone } = groupRows(this.providerRows);
+    const items: { id: string; label: string; iconUrl?: string }[] = [];
+
+    if (type === 'oauth') {
+      for (const f of families) {
+        if (f.parent.config?.configured === false) continue;
+        const firstChild = f.children[0];
+        if (!firstChild) continue;
+        const item: { id: string; label: string; iconUrl?: string } = { id: firstChild.providerId, label: f.parent.displayName };
+        if (f.parent.iconUrl) item.iconUrl = f.parent.iconUrl;
+        items.push(item);
+      }
+    } else {
+      for (const r of standalone) {
+        const item: { id: string; label: string; iconUrl?: string } = { id: r.providerId, label: r.displayName };
+        if (r.iconUrl) item.iconUrl = r.iconUrl;
+        items.push(item);
+      }
+    }
+
+    const q = this._filterQuery.toLowerCase();
+    const filtered = q ? items.filter(i => i.label.toLowerCase().includes(q)) : items;
+
+    return html`
+      <div class="dropdown">
+        <input class="dropdown-filter" type="text" placeholder="Filter..."
+               .value=${this._filterQuery}
+               @input=${(e: Event) => { this._filterQuery = (e.target as HTMLInputElement).value; }}>
+        <div class="dropdown-list">
+          ${filtered.length === 0
+            ? html`<div class="dropdown-empty">${type === 'oauth' ? 'No OAuth providers configured' : 'No token connectors available'}</div>`
+            : filtered.map(item => html`
+                <button class="dropdown-item" @click=${() => this.handleDropdownSelect(item.id, type)}>
+                  ${item.iconUrl ? html`<img class="provider-icon" src=${item.iconUrl} alt="">` : nothing}
+                  ${item.label}
+                </button>
+              `)}
+        </div>
+      </div>
+    `;
+  }
+
+  private renderFamily(family: FamilyGroup): TemplateResult {
+    const p = family.parent;
+    const st = inferStatus(p);
+    const type = credentialType(p);
+    return html`
+      <div class="family-group">
+        <div class="cred-row">
+          <input type="checkbox" class="cred-select" .checked=${this._selected.has(p.providerId)}
+                 @change=${() => this.toggleSelect(p.providerId)}>
+          <div class="cred-row-main">
+            ${p.iconUrl ? html`<img class="provider-icon" src=${p.iconUrl} alt="">` : nothing}
+            <span class="cred-name">${p.displayName}</span>
+            <span class="type-badge ${type}">${type === 'oauth' ? 'OAuth' : 'Token'}</span>
+            <span class="status-pill ${STATUS_CSS[st]}">${STATUS_LABELS[st]}</span>
+          </div>
+          <div class="cred-actions">
+            <button class="action-btn bulk-outline" @click=${() => this.emitAction('disable', p)}>Disable</button>
+            <button class="action-btn bulk-outline" @click=${() => this.emitAction('revoke', p)}>Revoke</button>
+            <button class="action-btn bulk-danger" @click=${() => this.emitAction('delete', p)}>Delete</button>
+          </div>
+        </div>
+        ${family.children.map(child => this.renderChildRow(child))}
+      </div>
+    `;
+  }
+
+  private renderChildRow(row: ProviderRow): TemplateResult {
+    const st = inferStatus(row);
+    const isActive = st === 'active';
+    return html`
+      <div class="child-row">
+        <input type="checkbox" class="cred-select" .checked=${this._selected.has(row.providerId)}
+               @change=${() => this.toggleSelect(row.providerId)}>
+        <div class="cred-row-main">
+          <span class="child-name">${row.providerId}</span>
+          ${row.platform ? html`<span class="platform-tag">${row.platform}</span>` : nothing}
+          <span class="status-pill ${STATUS_CSS[st]}">${STATUS_LABELS[st]}</span>
+        </div>
+        <div class="cred-actions">
+          ${isActive
+            ? html`<button class="action-btn bulk-outline" @click=${() => this.emitAction('disable', row)}>Disable</button>`
+            : html`<button class="action-btn bulk-outline" @click=${() => this.emitAction('enable', row)}>Enable</button>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  private renderStandaloneRow(row: ProviderRow): TemplateResult {
+    const st = inferStatus(row);
+    const type = credentialType(row);
+    return html`
+      <div class="cred-row">
+        <input type="checkbox" class="cred-select" .checked=${this._selected.has(row.providerId)}
+               @change=${() => this.toggleSelect(row.providerId)}>
+        <div class="cred-row-main">
+          ${row.iconUrl ? html`<img class="provider-icon" src=${row.iconUrl} alt="">` : nothing}
+          <span class="cred-name">${row.displayName}</span>
+          <span class="type-badge ${type}">${type === 'oauth' ? 'OAuth' : 'Token'}</span>
+          <span class="status-pill ${STATUS_CSS[st]}">${STATUS_LABELS[st]}</span>
+        </div>
+        <div class="cred-actions">
+          <button class="action-btn bulk-outline" @click=${() => this.emitAction('disable', row)}>Disable</button>
+          <button class="action-btn bulk-outline" @click=${() => this.emitAction('revoke', row)}>Revoke</button>
+          <button class="action-btn bulk-danger" @click=${() => this.emitAction('delete', row)}>Delete</button>
+        </div>
+      </div>
     `;
   }
 
@@ -106,6 +400,62 @@ export class PagesCredentialManagement extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  private isAllSelected(): boolean {
+    const all = this.allRowIds();
+    return all.length > 0 && all.every(id => this._selected.has(id));
+  }
+
+  private allRowIds(): string[] {
+    const ids: string[] = [];
+    for (const row of this.providerRows) {
+      ids.push(row.providerId);
+      if (row.children) {
+        for (const child of row.children) ids.push(child.providerId);
+      }
+    }
+    return ids;
+  }
+
+  private toggleSelect(id: string): void {
+    const next = new Set(this._selected);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    this._selected = next;
+  }
+
+  private toggleSelectAll(e: Event): void {
+    const checked = (e.target as HTMLInputElement).checked;
+    this._selected = checked ? new Set(this.allRowIds()) : new Set();
+  }
+
+  private emitAction(action: string, row: ProviderRow): void {
+    emitPagesEvent(this, 'credential.' + action, {
+      providerId: row.providerId,
+      displayName: row.displayName,
+    });
+  }
+
+  private bulkAction(action: string): void {
+    for (const id of this._selected) {
+      emitPagesEvent(this, 'credential.' + action, { providerId: id });
+    }
+    this._selected = new Set();
+  }
+
+  private handleDropdownSelect(connectorId: string, type: 'oauth' | 'token'): void {
+    this._addDropdown = null;
+    this._filterQuery = '';
+    if (type === 'oauth') {
+      emitPagesEvent(this, AuthTopics.CONNECT, { provider: connectorId });
+    } else {
+      emitPagesEvent(this, AuthTopics.CREDENTIAL_CREATE_REQUEST, { providerId: connectorId });
+    }
+  }
+
+  private toggleDropdown(type: 'oauth' | 'token'): void {
+    this._addDropdown = this._addDropdown === type ? null : type;
+    this._filterQuery = '';
   }
 
   private dismissSecret(): void {
