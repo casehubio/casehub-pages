@@ -328,11 +328,11 @@ export class PagesCredentialManagement extends LitElement {
                           <span class="type-badge ${item.authType === 'oauth' ? 'oauth' : 'token'}">${item.authType}</span>
                         </button>`
                       : html`
-                          <div class="dropdown-parent">
+                          <button class="dropdown-parent dropdown-item" @click=${() => this.handleAddSelect(item.id)}>
                             ${item.iconUrl ? html`<img class="provider-icon" src=${item.iconUrl} alt="">` : nothing}
                             ${item.label}
                             <span class="type-badge ${item.authType === 'oauth' ? 'oauth' : 'token'}">${item.authType}</span>
-                          </div>
+                          </button>
                           ${item.children.map(child => html`
                             <button class="dropdown-sub" @click=${() => this.handleAddSelect(child.id)}>
                               + ${child.label}
