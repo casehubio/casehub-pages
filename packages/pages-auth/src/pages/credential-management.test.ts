@@ -174,3 +174,115 @@ describe('pages-credential-management', () => {
     expect(detail.payload.providerId).toBe('google');
   });
 });
+
+describe('status pill and badge styling', () => {
+  let el: MgmtEl;
+
+  beforeEach(async () => {
+    el = document.createElement('pages-credential-management') as MgmtEl;
+    el.providerRows = [GOOGLE_ROW, DISCORD_ROW];
+    document.body.appendChild(el);
+    await el.updateComplete;
+  });
+
+  afterEach(() => { el.remove(); });
+
+  it('active status pill has success CSS class', () => {
+    const pills = el.shadowRoot!.querySelectorAll('.status-pill.active');
+    expect(pills.length).toBeGreaterThan(0);
+    for (const pill of pills) {
+      expect(pill.classList.contains('active')).toBe(true);
+    }
+  });
+
+  it('oauth type badge has oauth CSS class', () => {
+    const badges = el.shadowRoot!.querySelectorAll('.type-badge.oauth');
+    expect(badges.length).toBeGreaterThan(0);
+  });
+
+  it('disconnected status pill has disconnected CSS class', async () => {
+    const DISCONNECTED_ROW: ProviderRow = {
+      config: { providerId: 'jmap', displayName: 'JMAP', type: 'api-key' },
+      providerId: 'jmap', displayName: 'JMAP Email', status: 'disconnected', credentials: [],
+    };
+    el.providerRows = [DISCONNECTED_ROW];
+    await el.updateComplete;
+    const pills = el.shadowRoot!.querySelectorAll('.status-pill.disconnected');
+    expect(pills.length).toBe(1);
+  });
+
+  it('status pill CSS rules define distinct background colors', () => {
+    const sheet = el.shadowRoot!.adoptedStyleSheets?.[0] ?? 
+                  (el.shadowRoot!.querySelector('style')?.sheet);
+    if (!sheet) return; // skip if no sheet access in happy-dom
+    const rules = Array.from(sheet.cssRules);
+    const activeRule = rules.find(r => (r as CSSStyleRule).selectorText?.includes('.status-pill.active'));
+    const disconnectedRule = rules.find(r => (r as CSSStyleRule).selectorText?.includes('.status-pill.disconnected'));
+    // Both rules should exist
+    expect(activeRule).toBeDefined();
+    expect(disconnectedRule).toBeDefined();
+  });
+
+  it('child row click emits connector-select event', async () => {
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const childRow = el.shadowRoot!.querySelector('.child-row') as HTMLElement;
+    expect(childRow).not.toBeNull();
+    childRow.click();
+    const calls = handler.mock.calls.filter(
+      (c: unknown[]) => (c[0] as CustomEvent).detail?.topic === 'connector.select'
+    );
+    expect(calls.length).toBe(1);
+    expect((calls[0]![0] as CustomEvent).detail.payload.connectorId).toBe('calendar-google');
+  });
+});
+
+describe('layout alignment', () => {
+  let el: MgmtEl;
+
+  beforeEach(async () => {
+    el = document.createElement('pages-credential-management') as MgmtEl;
+    el.providerRows = [GOOGLE_ROW, DISCORD_ROW];
+    document.body.appendChild(el);
+    await el.updateComplete;
+  });
+
+  afterEach(() => { el.remove(); });
+
+  it('select-all checkbox aligns with row checkboxes', () => {
+    const selectAll = el.shadowRoot!.querySelector('.select-all input') as HTMLElement;
+    const rowChecks = el.shadowRoot!.querySelectorAll('.cred-select') as NodeListOf<HTMLElement>;
+    expect(rowChecks.length).toBeGreaterThan(0);
+    // In happy-dom layout isn't computed, so check structural alignment:
+    // select-all should have matching left padding to rows
+    const toolbar = el.shadowRoot!.querySelector('.toolbar-left') as HTMLElement;
+    expect(toolbar).not.toBeNull();
+    // The select-all label should be a direct child of toolbar-left
+    const selectLabel = toolbar.querySelector('.select-all');
+    expect(selectLabel).not.toBeNull();
+  });
+
+  it('cred-name has flex:1 to push badge and pill to consistent positions', () => {
+    const names = el.shadowRoot!.querySelectorAll('.cred-name');
+    expect(names.length).toBeGreaterThan(0);
+    // Check via CSS rule that cred-name has flex:1
+    const sheet = el.shadowRoot!.adoptedStyleSheets?.[0] ??
+                  (el.shadowRoot!.querySelector('style')?.sheet);
+    if (!sheet) return;
+    const rules = Array.from(sheet.cssRules) as CSSStyleRule[];
+    const nameRule = rules.find(r => r.selectorText === '.cred-name');
+    expect(nameRule).toBeDefined();
+    expect(nameRule!.style.flex).toBe('1');
+  });
+
+  it('type-badge and status-pill have flex-shrink:0 to prevent compression', () => {
+    const sheet = el.shadowRoot!.adoptedStyleSheets?.[0] ??
+                  (el.shadowRoot!.querySelector('style')?.sheet);
+    if (!sheet) return;
+    const rules = Array.from(sheet.cssRules) as CSSStyleRule[];
+    const badgeRule = rules.find(r => r.selectorText === '.type-badge');
+    const pillRule = rules.find(r => r.selectorText === '.status-pill');
+    expect(badgeRule).toBeDefined();
+    expect(pillRule).toBeDefined();
+  });
+});

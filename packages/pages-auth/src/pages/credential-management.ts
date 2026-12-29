@@ -82,7 +82,7 @@ export class PagesCredentialManagement extends LitElement {
     }
     .toolbar-left { display: flex; align-items: center; gap: 0.5rem; }
     .select-all { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem;
-      color: var(--pages-neutral-9, #6b7280); cursor: pointer; margin-right: 0.5rem; }
+      color: var(--pages-neutral-9, #6b7280); cursor: pointer; margin-right: 0.5rem; padding-left: 1rem; }
     .select-all input { cursor: pointer; }
     .add-btn {
       padding: 0.3rem 0.6rem; border-radius: var(--pages-radius-1, 4px);
@@ -160,7 +160,7 @@ export class PagesCredentialManagement extends LitElement {
     .cred-row:hover { border-color: var(--pages-neutral-6, #c0c0c0); box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     .cred-row-main { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; }
     .cred-select { cursor: pointer; flex-shrink: 0; margin-right: 0.5rem; }
-    .cred-name { font-weight: 500; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cred-name { font-weight: 500; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
     .cred-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
     .action-btn {
       padding: 0.25rem 0.6rem; font-size: 0.75rem; border-radius: var(--pages-radius-1, 4px);
@@ -170,14 +170,14 @@ export class PagesCredentialManagement extends LitElement {
     .type-badge {
       display: inline-block; padding: 0.15rem 0.5rem; border-radius: 10px;
       font-size: 0.65rem; font-weight: 600; text-transform: uppercase;
-      letter-spacing: 0.05em; white-space: nowrap;
+      letter-spacing: 0.05em; white-space: nowrap; flex-shrink: 0;
     }
     .type-badge.oauth { background: var(--pages-accent-3, #dbeafe); color: var(--pages-accent-11, #1e40af); }
     .type-badge.token { background: var(--pages-warning-3, #fef3c7); color: var(--pages-warning-11, #92400e); }
 
     .status-pill {
       display: inline-block; padding: 0.15rem 0.5rem; border-radius: 10px;
-      font-size: 0.65rem; font-weight: 500; white-space: nowrap;
+      font-size: 0.65rem; font-weight: 500; white-space: nowrap; flex-shrink: 0;
     }
     .status-pill.active { background: var(--pages-success-3, #dcfce7); color: var(--pages-success-11, #166534); }
     .status-pill.disconnected { background: var(--pages-neutral-3, #f3f4f6); color: var(--pages-neutral-9, #6b7280); }
