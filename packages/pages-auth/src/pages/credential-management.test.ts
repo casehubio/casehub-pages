@@ -314,3 +314,70 @@ describe('empty state', () => {
     expect(el.shadowRoot!.textContent).toContain('No credentials');
   });
 });
+
+describe('+ Add dropdown families', () => {
+  let el: MgmtEl;
+
+  afterEach(() => { el.remove(); });
+
+  it('family item in dropdown is clickable to add the whole family', async () => {
+    el = document.createElement('pages-credential-management') as MgmtEl;
+    el.providerRows = [];
+    (el as any).availableConnectors = [
+      { id: 'microsoft', label: 'Microsoft 365', iconUrl: '/icons/ms.png', authType: 'oauth',
+        children: [
+          { id: 'sharepoint', label: 'SharePoint', platform: 'document' },
+          { id: 'teams', label: 'Teams', platform: 'chat' },
+        ] },
+    ];
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    // Open dropdown
+    const addBtn = el.shadowRoot!.querySelector('.add-btn') as HTMLElement;
+    addBtn.click();
+    await el.updateComplete;
+
+    // The family parent should be clickable (not just the children)
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const parentItem = el.shadowRoot!.querySelector('.dropdown-parent, .dropdown-item') as HTMLElement;
+    expect(parentItem).not.toBeNull();
+    parentItem.click();
+    
+    // Should emit connector.select for the family
+    const selectEvents = handler.mock.calls.filter(
+      (c: unknown[]) => {
+        const topic = (c[0] as CustomEvent).detail?.topic;
+        return topic === 'connector.select' || topic === 'credential.create-request';
+      }
+    );
+    expect(selectEvents.length).toBe(1);
+  });
+
+  it('standalone connector in dropdown emits connector.select on click', async () => {
+    el = document.createElement('pages-credential-management') as MgmtEl;
+    el.providerRows = [];
+    (el as any).availableConnectors = [
+      { id: 'signal', label: 'Signal', authType: 'phone-verify', children: [] },
+    ];
+    document.body.appendChild(el);
+    await el.updateComplete;
+
+    const addBtn = el.shadowRoot!.querySelector('.add-btn') as HTMLElement;
+    addBtn.click();
+    await el.updateComplete;
+
+    const handler = vi.fn();
+    el.addEventListener('pages-event', handler);
+    const item = el.shadowRoot!.querySelector('.dropdown-item') as HTMLElement;
+    expect(item).not.toBeNull();
+    item.click();
+
+    const selectEvents = handler.mock.calls.filter(
+      (c: unknown[]) => (c[0] as CustomEvent).detail?.topic === 'connector.select'
+    );
+    expect(selectEvents.length).toBe(1);
+    expect((selectEvents[0]![0] as CustomEvent).detail.payload.connectorId).toBe('signal');
+  });
+});
