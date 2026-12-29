@@ -3,6 +3,14 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import type { ProviderRow, ProviderCredential, CredentialStatus } from '../types/provider-credential.js';
 import type { CreatedCredentialDetail } from '../types/credential-record.js';
+
+export interface AvailableConnector {
+  readonly id: string;
+  readonly label: string;
+  readonly iconUrl?: string;
+  readonly authType: string;
+  readonly children?: readonly { readonly id: string; readonly label: string; readonly platform?: string }[];
+}
 import { AuthTopics } from '../topics.js';
 import '../primitives/provider-status-row.js';
 import '../primitives/credential-row.js';
@@ -58,10 +66,11 @@ export class PagesCredentialManagement extends LitElement {
   @property({ attribute: false }) platformCredentials: readonly ProviderCredential[] = [];
   @property({ attribute: false }) createdSecret: CreatedCredentialDetail | null = null;
   @property() credentialLoadError: string | null = null;
+  @property({ attribute: false }) availableConnectors: readonly AvailableConnector[] = [];
 
   @state() private _secretDismissed = false;
   @state() private _selected = new Set<string>();
-  @state() private _addDropdown: 'oauth' | 'token' | null = null;
+  @state() private _addDropdownOpen = false;
   @state() private _filterQuery = '';
 
   static override styles = css`
@@ -123,6 +132,24 @@ export class PagesCredentialManagement extends LitElement {
     }
     .dropdown-item:hover { background: var(--pages-accent-3, #eef2ff); color: var(--pages-accent-9, #4f46e5); }
     .dropdown-empty { padding: 0.75rem; color: var(--pages-neutral-9, #9ca3af); font-size: 0.8rem; font-style: italic; }
+    .dropdown-group { border-bottom: 1px solid var(--pages-neutral-3, #f3f4f6); }
+    .dropdown-group:last-child { border-bottom: none; }
+    .dropdown-parent {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.5rem 0.75rem; font-size: 0.85rem; font-weight: 600;
+      color: var(--pages-neutral-12, #374151);
+    }
+    .dropdown-sub {
+      display: flex; align-items: center; gap: 0.5rem; width: 100%;
+      padding: 0.35rem 0.75rem 0.35rem 1.75rem; border: none; background: none;
+      text-align: left; cursor: pointer; font-size: 0.8rem;
+      color: var(--pages-neutral-11, #4b5563); font-family: inherit;
+    }
+    .dropdown-sub:hover { background: var(--pages-accent-3, #eef2ff); color: var(--pages-accent-9, #4f46e5); }
+    .dropdown-item .type-badge, .dropdown-parent .type-badge { margin-left: auto; font-size: 0.6rem; }
+    .dropdown-sub .platform-tag { margin-left: auto; }
+    .child-row--clickable { cursor: pointer; }
+    .child-row--clickable:hover { background: var(--pages-neutral-3, #f3f4f6); }
 
     .cred-row {
       display: flex; align-items: center; justify-content: space-between;
@@ -255,12 +282,8 @@ export class PagesCredentialManagement extends LitElement {
             All
           </label>
           <span class="dropdown-anchor">
-            <button class="add-btn" @click=${() => this.toggleDropdown('oauth')}>+ OAuth</button>
-            ${this._addDropdown === 'oauth' ? this.renderDropdown('oauth') : nothing}
-          </span>
-          <span class="dropdown-anchor">
-            <button class="add-btn" @click=${() => this.toggleDropdown('token')}>+ Token</button>
-            ${this._addDropdown === 'token' ? this.renderDropdown('token') : nothing}
+            <button class="add-btn" @click=${() => this.toggleAddDropdown()}>+ Add</button>
+            ${this._addDropdownOpen ? this.renderAddDropdown() : nothing}
           </span>
         </div>
         ${selCount > 0 ? html`
@@ -275,43 +298,49 @@ export class PagesCredentialManagement extends LitElement {
     `;
   }
 
-  private renderDropdown(type: 'oauth' | 'token') {
-    const { families, standalone } = groupRows(this.providerRows);
-    const items: { id: string; label: string; iconUrl?: string }[] = [];
-
-    if (type === 'oauth') {
-      for (const f of families) {
-        if (f.parent.config?.configured === false) continue;
-        const firstChild = f.children[0];
-        if (!firstChild) continue;
-        const item: { id: string; label: string; iconUrl?: string } = { id: firstChild.providerId, label: f.parent.displayName };
-        if (f.parent.iconUrl) item.iconUrl = f.parent.iconUrl;
-        items.push(item);
-      }
-    } else {
-      for (const r of standalone) {
-        const item: { id: string; label: string; iconUrl?: string } = { id: r.providerId, label: r.displayName };
-        if (r.iconUrl) item.iconUrl = r.iconUrl;
-        items.push(item);
-      }
-    }
-
+  private renderAddDropdown() {
     const q = this._filterQuery.toLowerCase();
-    const filtered = q ? items.filter(i => i.label.toLowerCase().includes(q)) : items;
+    const items = q
+      ? this.availableConnectors.filter(c => c.label.toLowerCase().includes(q))
+      : this.availableConnectors;
 
     return html`
       <div class="dropdown">
-        <input class="dropdown-filter" type="text" placeholder="Filter..."
+        <input class="dropdown-filter" type="text" placeholder="Filter connectors..."
                .value=${this._filterQuery}
                @input=${(e: Event) => { this._filterQuery = (e.target as HTMLInputElement).value; }}>
         <div class="dropdown-list">
-          ${filtered.length === 0
-            ? html`<div class="dropdown-empty">${type === 'oauth' ? 'No OAuth providers configured' : 'No token connectors available'}</div>`
-            : filtered.map(item => html`
-                <button class="dropdown-item" @click=${() => this.handleDropdownSelect(item.id, type)}>
-                  ${item.iconUrl ? html`<img class="provider-icon" src=${item.iconUrl} alt="">` : nothing}
-                  ${item.label}
-                </button>
+          ${items.length === 0
+            ? html`<div class="dropdown-empty">All connectors are configured</div>`
+            : items.map(item => html`
+                <div class="dropdown-group">
+                  ${!item.children || item.children.length === 0
+                    ? html`<button class="dropdown-item" @click=${() => this.handleAddSelect(item.id)}>
+                        ${item.iconUrl ? html`<img class="provider-icon" src=${item.iconUrl} alt="">` : nothing}
+                        ${item.label}
+                        <span class="type-badge ${item.authType === 'oauth' ? 'oauth' : 'token'}">${item.authType}</span>
+                      </button>`
+                    : item.children.length === 1
+                      ? html`<button class="dropdown-item" @click=${() => this.handleAddSelect(item.children?.[0]?.id ?? item.id)}>
+                          ${item.iconUrl ? html`<img class="provider-icon" src=${item.iconUrl} alt="">` : nothing}
+                          ${item.label}
+                          <span class="type-badge ${item.authType === 'oauth' ? 'oauth' : 'token'}">${item.authType}</span>
+                        </button>`
+                      : html`
+                          <div class="dropdown-parent">
+                            ${item.iconUrl ? html`<img class="provider-icon" src=${item.iconUrl} alt="">` : nothing}
+                            ${item.label}
+                            <span class="type-badge ${item.authType === 'oauth' ? 'oauth' : 'token'}">${item.authType}</span>
+                          </div>
+                          ${item.children.map(child => html`
+                            <button class="dropdown-sub" @click=${() => this.handleAddSelect(child.id)}>
+                              + ${child.label}
+                              ${child.platform ? html`<span class="platform-tag">${child.platform}</span>` : nothing}
+                            </button>
+                          `)}
+                        `
+                  }
+                </div>
               `)}
         </div>
       </div>
@@ -348,11 +377,11 @@ export class PagesCredentialManagement extends LitElement {
     const st = inferStatus(row);
     const isActive = st === 'active';
     return html`
-      <div class="child-row">
+      <div class="child-row child-row--clickable" @click=${() => this.emitConnectorSelect(row.providerId)}>
         <input type="checkbox" class="cred-select" .checked=${this._selected.has(row.providerId)}
-               @change=${() => this.toggleSelect(row.providerId)}>
+               @change=${(e: Event) => { e.stopPropagation(); this.toggleSelect(row.providerId); }}>
         <div class="cred-row-main">
-          <span class="child-name">${row.providerId}</span>
+          <span class="child-name">${row.displayName || row.providerId}</span>
           ${row.platform ? html`<span class="platform-tag">${row.platform}</span>` : nothing}
           <span class="status-pill ${STATUS_CSS[st]}">${STATUS_LABELS[st]}</span>
         </div>
@@ -443,19 +472,19 @@ export class PagesCredentialManagement extends LitElement {
     this._selected = new Set();
   }
 
-  private handleDropdownSelect(connectorId: string, type: 'oauth' | 'token'): void {
-    this._addDropdown = null;
+  private handleAddSelect(connectorId: string): void {
+    this._addDropdownOpen = false;
     this._filterQuery = '';
-    if (type === 'oauth') {
-      emitPagesEvent(this, AuthTopics.CONNECT, { provider: connectorId });
-    } else {
-      emitPagesEvent(this, AuthTopics.CREDENTIAL_CREATE_REQUEST, { providerId: connectorId });
-    }
+    this.emitConnectorSelect(connectorId);
   }
 
-  private toggleDropdown(type: 'oauth' | 'token'): void {
-    this._addDropdown = this._addDropdown === type ? null : type;
+  private toggleAddDropdown(): void {
+    this._addDropdownOpen = !this._addDropdownOpen;
     this._filterQuery = '';
+  }
+
+  private emitConnectorSelect(connectorId: string): void {
+    emitPagesEvent(this, 'connector.select', { connectorId });
   }
 
   private dismissSecret(): void {
