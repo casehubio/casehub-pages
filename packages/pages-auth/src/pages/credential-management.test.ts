@@ -120,13 +120,12 @@ describe('pages-credential-management', () => {
     expect(detail.topic).toBe('credential.secret-dismissed');
   });
 
-  it('renders toolbar with add buttons', () => {
+  it('renders toolbar with single add button', () => {
     const toolbar = el.shadowRoot!.querySelector('.toolbar');
     expect(toolbar).not.toBeNull();
     const addBtns = toolbar!.querySelectorAll('.add-btn');
-    expect(addBtns.length).toBe(2);
-    expect(addBtns[0]!.textContent).toContain('OAuth');
-    expect(addBtns[1]!.textContent).toContain('Token');
+    expect(addBtns.length).toBe(1);
+    expect(addBtns[0]!.textContent).toContain('Add');
   });
 
   it('renders type badges on family and standalone rows', () => {
