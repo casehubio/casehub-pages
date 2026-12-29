@@ -286,3 +286,31 @@ describe('layout alignment', () => {
     expect(pillRule).toBeDefined();
   });
 });
+
+describe('empty state', () => {
+  let el: MgmtEl;
+
+  afterEach(() => { el.remove(); });
+
+  it('shows + Add button even when no providers are configured', async () => {
+    el = document.createElement('pages-credential-management') as MgmtEl;
+    el.providerRows = [];
+    (el as any).availableConnectors = [
+      { id: 'signal', label: 'Signal', authType: 'phone-verify', children: [] },
+    ];
+    document.body.appendChild(el);
+    await el.updateComplete;
+    const addBtn = el.shadowRoot!.querySelector('.add-btn');
+    expect(addBtn).not.toBeNull();
+    expect(addBtn!.textContent).toContain('Add');
+  });
+
+  it('empty state message shown when no rows and no available connectors', async () => {
+    el = document.createElement('pages-credential-management') as MgmtEl;
+    el.providerRows = [];
+    (el as any).availableConnectors = [];
+    document.body.appendChild(el);
+    await el.updateComplete;
+    expect(el.shadowRoot!.textContent).toContain('No credentials');
+  });
+});
