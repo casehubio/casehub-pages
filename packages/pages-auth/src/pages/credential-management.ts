@@ -250,13 +250,14 @@ export class PagesCredentialManagement extends LitElement {
     const showSecret = this.createdSecret && !this._secretDismissed;
     const { families, standalone } = groupRows(this.providerRows);
     const hasContent = families.length > 0 || standalone.length > 0 || this.platformCredentials.length > 0;
+    const hasAvailable = this.availableConnectors.length > 0;
 
     return html`
       ${showSecret ? this.renderSecretPanel(this.createdSecret!) : nothing}
       ${this.credentialLoadError ? html`<div class="error-msg" role="alert">${this.credentialLoadError}</div>` : nothing}
 
+      ${hasContent || hasAvailable ? this.renderToolbar() : nothing}
       ${hasContent ? html`
-        ${this.renderToolbar()}
         <div role="list" aria-label="Provider credentials">
           ${families.map(f => this.renderFamily(f))}
           ${standalone.map(r => this.renderStandaloneRow(r))}
@@ -268,7 +269,7 @@ export class PagesCredentialManagement extends LitElement {
             `)}
           </div>
         ` : nothing}
-      ` : html`<div class="empty">No credentials configured.</div>`}
+      ` : !hasAvailable ? html`<div class="empty">No credentials configured.</div>` : html`<div class="empty">Click <strong>+ Add</strong> to configure a connector.</div>`}
     `;
   }
 
