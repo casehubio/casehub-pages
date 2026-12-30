@@ -249,6 +249,7 @@ export class PagesCredentialManagement extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this._removeClickOutside();
+    this._clearMouseLeaveTimer();
   }
 
   override render() {
@@ -287,7 +288,9 @@ export class PagesCredentialManagement extends LitElement {
             <input type="checkbox" .checked=${this.isAllSelected()} @change=${this.toggleSelectAll}>
             All
           </label>
-          <span class="dropdown-anchor">
+          <span class="dropdown-anchor"
+                @mouseleave=${() => this._addDropdownOpen && this._handleDropdownMouseLeave()}
+                @mouseenter=${() => this._addDropdownOpen && this._handleDropdownMouseEnter()}>
             <button class="add-btn" @click=${() => this.toggleAddDropdown()}>+ Add</button>
             ${this._addDropdownOpen ? this.renderAddDropdown() : nothing}
           </span>
@@ -485,6 +488,7 @@ export class PagesCredentialManagement extends LitElement {
   }
 
   private _clickOutsideHandler: ((e: MouseEvent) => void) | null = null;
+  private _mouseLeaveTimer: ReturnType<typeof setTimeout> | null = null;
 
   private toggleAddDropdown(): void {
     this._addDropdownOpen = !this._addDropdownOpen;
@@ -493,14 +497,34 @@ export class PagesCredentialManagement extends LitElement {
       this._clickOutsideHandler = (e: MouseEvent) => {
         const path = e.composedPath();
         if (!path.includes(this)) {
-          this._addDropdownOpen = false;
-          this._filterQuery = '';
-          this._removeClickOutside();
+          this._closeDropdown();
         }
       };
       setTimeout(() => document.addEventListener('click', this._clickOutsideHandler!), 0);
     } else {
-      this._removeClickOutside();
+      this._closeDropdown();
+    }
+  }
+
+  private _closeDropdown(): void {
+    this._addDropdownOpen = false;
+    this._filterQuery = '';
+    this._removeClickOutside();
+    this._clearMouseLeaveTimer();
+  }
+
+  private _handleDropdownMouseLeave(): void {
+    this._mouseLeaveTimer = setTimeout(() => { this._closeDropdown(); }, 2000);
+  }
+
+  private _handleDropdownMouseEnter(): void {
+    this._clearMouseLeaveTimer();
+  }
+
+  private _clearMouseLeaveTimer(): void {
+    if (this._mouseLeaveTimer !== null) {
+      clearTimeout(this._mouseLeaveTimer);
+      this._mouseLeaveTimer = null;
     }
   }
 
