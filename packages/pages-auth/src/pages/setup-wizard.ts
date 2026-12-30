@@ -462,14 +462,16 @@ export class PagesSetupWizard extends LitElement {
     const goal = active.goals.find(g => g.id === goalId);
     if (!goal) return;
 
-    const { affected } = this._classifyCascade(goalId);
-    if (affected.length > 0) this._applyCascadeDisplay(affected);
-
     if (goalId.startsWith('credentials:')) {
       this._editingCredentials = true;
       this._selectedGoalId = null;
       return;
-    } else if (goalId.startsWith('capability:')) {
+    }
+
+    const { affected } = this._classifyCascade(goalId);
+    if (affected.length > 0) this._applyCascadeDisplay(affected);
+
+    if (goalId.startsWith('capability:')) {
       const capKey = goalId.substring('capability:'.length);
       emitPagesEvent(this, SetupWizardTopics.CREDENTIAL_DELETE, {
         connectorId: this._activeConnectorId,
