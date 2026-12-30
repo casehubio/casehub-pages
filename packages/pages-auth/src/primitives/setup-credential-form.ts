@@ -6,6 +6,7 @@ import type { FormField } from '../types/setup-graph.js';
 export class SetupCredentialForm extends LitElement {
   @property({ attribute: false }) fields: FormField[] = [];
   @state() private _submitting = false;
+  @state() private _revealed = new Set<string>();
 
   resetSubmitting() { this._submitting = false; }
 
@@ -14,12 +15,21 @@ export class SetupCredentialForm extends LitElement {
     .form-group { margin-bottom: 16px; }
     label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 14px; }
     .help { font-size: 12px; color: var(--pages-neutral-9, #666); margin-bottom: 4px; }
+    .input-wrap { position: relative; }
     input {
       width: 100%; box-sizing: border-box; padding: 8px 12px;
       border: 1px solid var(--pages-neutral-6, #ccc); border-radius: 6px;
       font-size: 14px; font-family: inherit;
       background: var(--pages-neutral-1, #fff); color: var(--pages-neutral-12, inherit);
     }
+    .input-wrap input { padding-right: 56px; }
+    .toggle-vis {
+      position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+      background: none; border: 1px solid var(--pages-neutral-6, #d1d5db);
+      border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer;
+      color: var(--pages-neutral-9, #666); font-family: inherit;
+    }
+    .toggle-vis:hover { background: var(--pages-neutral-3, #f3f4f6); }
     input:focus { outline: none; border-color: var(--pages-accent-9, #2563eb); box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
     input:disabled {
       background: var(--pages-neutral-2, #f9fafb); color: var(--pages-neutral-9, #666);
@@ -54,6 +64,12 @@ export class SetupCredentialForm extends LitElement {
     }));
   }
 
+  private _toggleReveal(name: string) {
+    const next = new Set(this._revealed);
+    if (next.has(name)) next.delete(name); else next.add(name);
+    this._revealed = next;
+  }
+
   private _sourceLabel(source: string): string {
     switch (source) {
       case 'config': return 'from config';
@@ -73,14 +89,30 @@ export class SetupCredentialForm extends LitElement {
               ${f.readOnly && f.source ? html`<span class="source-badge">${this._sourceLabel(f.source)}</span>` : ''}
             </label>
             ${f.help ? html`<div class="help">${f.help}</div>` : ''}
-            <input
-              name=${f.name}
-              type=${f.type === 'password' ? 'password' : 'text'}
-              ?required=${f.required && !f.readOnly}
-              ?disabled=${f.readOnly}
-              placeholder=${f.placeholder ?? ''}
-              .value=${f.value ?? ''}
-            />
+            ${f.type === 'password' ? html`
+              <div class="input-wrap">
+                <input
+                  name=${f.name}
+                  type=${this._revealed.has(f.name) ? 'text' : 'password'}
+                  ?required=${f.required && !f.readOnly}
+                  ?disabled=${f.readOnly}
+                  placeholder=${f.placeholder ?? ''}
+                  .value=${f.value ?? ''}
+                />
+                <button type="button" class="toggle-vis" @click=${() => this._toggleReveal(f.name)}>
+                  ${this._revealed.has(f.name) ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            ` : html`
+              <input
+                name=${f.name}
+                type="text"
+                ?required=${f.required && !f.readOnly}
+                ?disabled=${f.readOnly}
+                placeholder=${f.placeholder ?? ''}
+                .value=${f.value ?? ''}
+              />
+            `}
           </div>
         `)}
         <button type="submit" ?disabled=${this._submitting}>
