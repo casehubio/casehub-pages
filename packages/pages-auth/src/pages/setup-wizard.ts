@@ -5,6 +5,7 @@ import { emitPagesEvent } from '@casehubio/pages-data';
 import '../primitives/setup-credential-form.js';
 import type { SetupCredentialForm } from '../primitives/setup-credential-form.js';
 import '../primitives/setup-candidate-list.js';
+import '../primitives/setup-instance-list.js';
 import '../primitives/setup-status.js';
 import '../primitives/setup-step-renderer.js';
 
@@ -26,6 +27,8 @@ export const SetupWizardTopics = {
   CONNECTOR_SELECT: 'setup.connector-select',
   STEP_COMPLETE: 'setup.step-complete',
   STEP_RETRY: 'setup.step-retry',
+  INSTANCE_REMOVE: 'setup.instance-remove',
+  INSTANCE_ADD: 'setup.instance-add',
 } as const;
 
 @customElement('pages-setup-wizard')
@@ -40,6 +43,7 @@ export class PagesSetupWizard extends LitElement {
   @state() private _selectedGoalId: string | null = null;
   @state() private _submitting = false;
   @state() private _submitError = '';
+  @state() private _addingInstance = false;
   private _adjacencyMap: Map<string, { to: string; type: string }[]> = new Map();
 
   static override styles = css`
@@ -124,6 +128,7 @@ export class PagesSetupWizard extends LitElement {
         this._selectedGoalId = null;
       }
       this._submitting = false;
+      this._addingInstance = false;
     }
     if (changed.has('connectorId') && this.connectorId && changed.get('connectorId') !== undefined) {
       this._activeConnectorId = this.connectorId;
@@ -255,6 +260,21 @@ export class PagesSetupWizard extends LitElement {
     this._drillInto(connectorId);
   }
 
+  private _handleInstanceRemove(e: CustomEvent) {
+    const { instanceName } = e.detail;
+    this._submitting = true;
+    emitPagesEvent(this, SetupWizardTopics.INSTANCE_REMOVE, {
+      connectorId: this._activeConnectorId,
+      rootConnectorId: this.connectorId,
+      instanceName,
+    });
+  }
+
+  private _handleInstanceAdd() {
+    this._addingInstance = true;
+    this._selectedGoalId = null;
+  }
+
   private _statusSummary(status: string): string {
     switch (status) {
       case 'READY': return 'configured';
@@ -353,14 +373,62 @@ export class PagesSetupWizard extends LitElement {
             @step-retry=${() => emitPagesEvent(this, SetupWizardTopics.STEP_RETRY, { connectorId: this._activeConnectorId })}></setup-step-renderer>
         `;
       }
-      case 'ready':
+      case 'ready': {
+        const instances = this.graph?.variables?.instances;
+        const nameFieldLabel = this.graph?.variables?.nameFieldLabel as string | undefined;
+        if (instances && instances.length > 0) {
+          return html`
+            <setup-status type="ready" message="Connector is ready"></setup-status>
+            <div style="margin-top:16px">
+              <pages-setup-instance-list
+                .instances=${instances}
+                .nameFieldLabel=${nameFieldLabel ?? 'Instance'}
+                @instance-remove=${this._handleInstanceRemove}
+                @instance-add=${this._handleInstanceAdd}
+              ></pages-setup-instance-list>
+            </div>
+          `;
+        }
         return html`<setup-status type="ready" message="Connector is ready"></setup-status>`;
+      }
       default:
         return nothing;
     }
   }
 
+  private _renderAddInstanceForm() {
+    const fields = this.graph?.variables?.addInstanceFields ?? [];
+    const label = this.graph?.variables?.nameFieldLabel ?? 'Instance';
+    return html`
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <span style="font-size:14px;font-weight:600">Add ${label}</span>
+          <button class="change-btn" @click=${() => { this._addingInstance = false; }}>Cancel</button>
+        </div>
+        <setup-credential-form
+          .fields=${fields}
+          @credential-submit=${this._handleCredentialSubmit}
+        ></setup-credential-form>
+      </div>
+    `;
+  }
+
   private _renderSatisfiedSummary(goal: GoalNode) {
+    const instances = this.graph?.variables?.instances;
+    const nameFieldLabel = this.graph?.variables?.nameFieldLabel as string | undefined;
+    const isCredGoal = goal.id.startsWith('credentials:');
+
+    if (isCredGoal && instances && instances.length > 0) {
+      return html`
+        <pages-setup-instance-list
+          .instances=${instances}
+          .nameFieldLabel=${nameFieldLabel ?? 'Instance'}
+          @instance-remove=${this._handleInstanceRemove}
+          @instance-add=${this._handleInstanceAdd}
+        ></pages-setup-instance-list>
+      `;
+    }
+
     return html`
       <div class="satisfied-summary">
         <div class="summary-label">${goal.label}</div>
@@ -437,9 +505,11 @@ export class PagesSetupWizard extends LitElement {
           <div class="content">
             ${this._submitting
                 ? html`<div class="submit-overlay"><div class="spinner"></div> Saving...</div>`
-                : selectedGoalNode
-                    ? this._renderSatisfiedSummary(selectedGoalNode)
-                    : this._renderActiveContent(displayGoal)}
+                : this._addingInstance
+                    ? this._renderAddInstanceForm()
+                    : selectedGoalNode
+                        ? this._renderSatisfiedSummary(selectedGoalNode)
+                        : this._renderActiveContent(displayGoal)}
           </div>
         </div>
       </div>
