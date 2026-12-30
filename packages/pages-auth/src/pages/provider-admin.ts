@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
-import type { ProviderConfig, ProviderFieldInfo } from '../types/provider.js';
+import type { ProviderConfig, ProviderFieldInfo, InstanceSummary } from '../types/provider.js';
 import { AuthTopics } from '../topics.js';
 
 const DEFAULT_OAUTH_FIELDS: readonly ProviderFieldInfo[] = [
@@ -105,6 +105,44 @@ export class PagesProviderAdmin extends LitElement {
     .setup-info a { color: var(--pages-accent-9, #0366d6); text-decoration: none; }
     .setup-info a:hover { text-decoration: underline; }
     .setup-info p { margin: 0 0 0.375rem; }
+    .instance-list { margin-top: 0.75rem; }
+    .instance-row {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.5rem 0.75rem; margin-bottom: 0.25rem;
+      border: 1px solid var(--pages-neutral-4, rgba(0,0,0,0.1));
+      border-radius: var(--pages-radius-1, 4px);
+      font-size: 0.8125rem;
+    }
+    .instance-name { flex: 1; font-weight: 500; }
+    .instance-status {
+      display: inline-block; padding: 0.0625rem 0.375rem;
+      border-radius: var(--pages-radius-1, 4px); font-size: 0.6875rem; font-weight: 500;
+    }
+    .instance-status.configured, .instance-status.verified {
+      background: var(--pages-success-3, rgba(40,167,69,0.15));
+      color: var(--pages-success-11, #155724);
+    }
+    .instance-status.unconfigured {
+      background: var(--pages-neutral-3, rgba(108,117,125,0.15));
+      color: var(--pages-neutral-11, #495057);
+    }
+    .instance-delete-btn {
+      padding: 0.125rem 0.375rem; font-size: 0.6875rem;
+      border: 1px solid var(--pages-danger-6, rgba(192,57,43,0.3));
+      border-radius: var(--pages-radius-1, 4px);
+      background: transparent; color: var(--pages-danger-9, #c0392b);
+      cursor: pointer; font-family: inherit;
+    }
+    .instance-delete-btn:hover { background: var(--pages-danger-3, rgba(192,57,43,0.1)); }
+    .add-instance-btn {
+      display: inline-flex; align-items: center; gap: 0.25rem;
+      padding: 0.375rem 0.75rem; margin-top: 0.5rem;
+      border: 1px dashed var(--pages-neutral-6, rgba(0,0,0,0.15));
+      border-radius: var(--pages-radius-2, 6px);
+      background: transparent; color: var(--pages-neutral-11, #495057);
+      cursor: pointer; font-size: 0.8125rem; font-family: inherit;
+    }
+    .add-instance-btn:hover { background: var(--pages-neutral-3, rgba(0,0,0,0.05)); }
   `;
 
   override connectedCallback(): void {
@@ -139,7 +177,10 @@ export class PagesProviderAdmin extends LitElement {
             ${isExpanded ? 'Close' : 'Configure'}
           </button>
         </div>
-        ${isExpanded ? this.renderConfigForm(provider) : nothing}
+        ${isExpanded ? html`
+          ${this.renderConfigForm(provider)}
+          ${this.renderInstances(provider)}
+        ` : nothing}
       </div>
     `;
   }
@@ -192,6 +233,42 @@ export class PagesProviderAdmin extends LitElement {
              ?readonly=${isReadOnly}
              @input=${(e: Event) => { this._fieldValues = new Map(this._fieldValues).set(field.name, (e.target as HTMLInputElement).value); }} />
     `;
+  }
+
+  private renderInstances(provider: ProviderConfig) {
+    const instances = provider.instances;
+    if (!instances || instances.length <= 1) return nothing;
+
+    return html`
+      <div class="instance-list">
+        ${instances.filter(i => i.name !== 'default').map(instance => html`
+          <div class="instance-row">
+            <span class="instance-name">${instance.name}</span>
+            <span class="instance-status ${instance.status.toLowerCase()}">${instance.status}</span>
+            <button class="instance-delete-btn"
+                    @click=${() => this.deleteInstance(provider.providerId, instance.name)}>
+              Delete
+            </button>
+          </div>
+        `)}
+        <button class="add-instance-btn" @click=${() => this.addInstance(provider)}>
+          + Add another
+        </button>
+      </div>
+    `;
+  }
+
+  private deleteInstance(providerId: string, instanceName: string): void {
+    emitPagesEvent(this, AuthTopics.PROVIDER_UNCONFIGURE_INSTANCE, {
+      provider: providerId,
+      instanceName,
+    });
+  }
+
+  private addInstance(provider: ProviderConfig): void {
+    this._fieldValues = new Map<string, string>();
+    this._visibleFields = new Set<string>();
+    this._expandedProvider = provider.providerId;
   }
 
   private toggleConfig(providerId: string | null): void {
