@@ -357,7 +357,7 @@ export class PagesCredentialManagement extends LitElement {
         <div class="cred-row">
           <input type="checkbox" class="cred-select" .checked=${this._selected.has(p.providerId)}
                  @change=${() => this.toggleSelect(p.providerId)}>
-          <div class="cred-row-main">
+          <div class="cred-row-main" style="cursor:pointer" @click=${() => this.emitConnectorSelect(p.providerId)}>
             ${p.iconUrl ? html`<img class="provider-icon" src=${p.iconUrl} alt="">` : nothing}
             <span class="cred-name">${p.displayName}</span>
             <span class="type-badge ${type}">${type === 'oauth' ? 'OAuth' : 'Token'}</span>
@@ -403,7 +403,7 @@ export class PagesCredentialManagement extends LitElement {
       <div class="cred-row">
         <input type="checkbox" class="cred-select" .checked=${this._selected.has(row.providerId)}
                @change=${() => this.toggleSelect(row.providerId)}>
-        <div class="cred-row-main">
+        <div class="cred-row-main" style="cursor:pointer" @click=${() => this.emitConnectorSelect(row.providerId)}>
           ${row.iconUrl ? html`<img class="provider-icon" src=${row.iconUrl} alt="">` : nothing}
           <span class="cred-name">${row.displayName}</span>
           <span class="type-badge ${type}">${type === 'oauth' ? 'OAuth' : 'Token'}</span>
