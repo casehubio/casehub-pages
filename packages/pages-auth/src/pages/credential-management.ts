@@ -246,6 +246,11 @@ export class PagesCredentialManagement extends LitElement {
     this.setAttribute('aria-label', 'Credential management');
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._removeClickOutside();
+  }
+
   override render() {
     const showSecret = this.createdSecret && !this._secretDismissed;
     const { families, standalone } = groupRows(this.providerRows);
@@ -479,9 +484,31 @@ export class PagesCredentialManagement extends LitElement {
     this.emitConnectorSelect(connectorId);
   }
 
+  private _clickOutsideHandler: ((e: MouseEvent) => void) | null = null;
+
   private toggleAddDropdown(): void {
     this._addDropdownOpen = !this._addDropdownOpen;
     this._filterQuery = '';
+    if (this._addDropdownOpen) {
+      this._clickOutsideHandler = (e: MouseEvent) => {
+        const path = e.composedPath();
+        if (!path.includes(this)) {
+          this._addDropdownOpen = false;
+          this._filterQuery = '';
+          this._removeClickOutside();
+        }
+      };
+      setTimeout(() => document.addEventListener('click', this._clickOutsideHandler!), 0);
+    } else {
+      this._removeClickOutside();
+    }
+  }
+
+  private _removeClickOutside(): void {
+    if (this._clickOutsideHandler) {
+      document.removeEventListener('click', this._clickOutsideHandler);
+      this._clickOutsideHandler = null;
+    }
   }
 
   private emitConnectorSelect(connectorId: string): void {
