@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import type { SetupGraph, SetupEdge, DependencyNode, GoalNode, ActiveGoalContent } from '../types/setup-graph.js';
+import type { SetupGraph, SetupEdge, DependencyNode, GoalNode, ActiveGoalContent, FormField } from '../types/setup-graph.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import '../primitives/setup-credential-form.js';
 import type { SetupCredentialForm } from '../primitives/setup-credential-form.js';
@@ -44,6 +44,7 @@ export class PagesSetupWizard extends LitElement {
   @state() private _submitting = false;
   @state() private _submitError = '';
   @state() private _addingInstance = false;
+  @state() private _editingCredentials = false;
   private _adjacencyMap: Map<string, { to: string; type: string }[]> = new Map();
 
   static override styles = css`
@@ -129,6 +130,7 @@ export class PagesSetupWizard extends LitElement {
       }
       this._submitting = false;
       this._addingInstance = false;
+      this._editingCredentials = false;
     }
     if (changed.has('connectorId') && this.connectorId && changed.get('connectorId') !== undefined) {
       this._activeConnectorId = this.connectorId;
@@ -396,6 +398,22 @@ export class PagesSetupWizard extends LitElement {
     }
   }
 
+  private _renderEditCredentialsForm() {
+    const fields = (this.graph?.variables?.editableFields ?? []) as FormField[];
+    return html`
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <span style="font-size:14px;font-weight:600">Edit credentials</span>
+          <button class="change-btn" @click=${() => { this._editingCredentials = false; }}>Cancel</button>
+        </div>
+        <setup-credential-form
+          .fields=${fields}
+          @credential-submit=${this._handleCredentialSubmit}
+        ></setup-credential-form>
+      </div>
+    `;
+  }
+
   private _renderAddInstanceForm() {
     const fields = this.graph?.variables?.addInstanceFields ?? [];
     const label = this.graph?.variables?.nameFieldLabel ?? 'Instance';
@@ -433,7 +451,7 @@ export class PagesSetupWizard extends LitElement {
       <div class="satisfied-summary">
         <div class="summary-label">${goal.label}</div>
         <div class="summary-value">✓ ${goal.description || 'Configured'}</div>
-        <button class="change-btn" @click=${() => this._handleChangeGoal(goal.id)}>Change</button>
+        <button class="change-btn" @click=${() => this._handleChangeGoal(goal.id)}>Edit</button>
       </div>
     `;
   }
@@ -448,10 +466,9 @@ export class PagesSetupWizard extends LitElement {
     if (affected.length > 0) this._applyCascadeDisplay(affected);
 
     if (goalId.startsWith('credentials:')) {
-      emitPagesEvent(this, SetupWizardTopics.CREDENTIAL_CLEAR, {
-        connectorId: this._activeConnectorId,
-        rootConnectorId: this.connectorId,
-      });
+      this._editingCredentials = true;
+      this._selectedGoalId = null;
+      return;
     } else if (goalId.startsWith('capability:')) {
       const capKey = goalId.substring('capability:'.length);
       emitPagesEvent(this, SetupWizardTopics.CREDENTIAL_DELETE, {
@@ -505,11 +522,13 @@ export class PagesSetupWizard extends LitElement {
           <div class="content">
             ${this._submitting
                 ? html`<div class="submit-overlay"><div class="spinner"></div> Saving...</div>`
-                : this._addingInstance
-                    ? this._renderAddInstanceForm()
-                    : selectedGoalNode
-                        ? this._renderSatisfiedSummary(selectedGoalNode)
-                        : this._renderActiveContent(displayGoal)}
+                : this._editingCredentials
+                    ? this._renderEditCredentialsForm()
+                    : this._addingInstance
+                        ? this._renderAddInstanceForm()
+                        : selectedGoalNode
+                            ? this._renderSatisfiedSummary(selectedGoalNode)
+                            : this._renderActiveContent(displayGoal)}
           </div>
         </div>
       </div>
