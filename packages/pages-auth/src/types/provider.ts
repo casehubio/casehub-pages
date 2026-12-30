@@ -8,6 +8,11 @@ export interface ProviderFieldInfo {
   readonly source: string | null;
 }
 
+export interface InstanceSummary {
+  readonly name: string;
+  readonly status: string;
+}
+
 export interface ProviderConfig {
   readonly providerId: string;
   readonly displayName: string;
@@ -16,6 +21,7 @@ export interface ProviderConfig {
   readonly supportsIncrementalConsent?: boolean;
   readonly configured?: boolean;
   readonly fields?: readonly ProviderFieldInfo[];
+  readonly instances?: readonly InstanceSummary[];
   readonly setupInfo?: {
     readonly consoleUrl?: string;
     readonly consoleLabel?: string;
