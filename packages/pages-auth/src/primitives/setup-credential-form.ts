@@ -71,6 +71,7 @@ export class SetupCredentialForm extends LitElement {
   }
 
   private _sourceLabel(source: string): string {
+    if (source.startsWith('via:')) return 'via ' + source.substring(4);
     switch (source) {
       case 'config': return 'from config';
       case 'environment': return 'from environment';
@@ -86,7 +87,7 @@ export class SetupCredentialForm extends LitElement {
           <div class="form-group">
             <label class="${f.required && !f.readOnly ? 'required' : ''}">
               ${f.label}
-              ${f.readOnly && f.source ? html`<span class="source-badge">${this._sourceLabel(f.source)}</span>` : ''}
+              ${f.source ? html`<span class="source-badge">${this._sourceLabel(f.source)}</span>` : ''}
             </label>
             ${f.help ? html`<div class="help">${f.help}</div>` : ''}
             ${f.type === 'password' ? html`
