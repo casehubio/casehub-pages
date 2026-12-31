@@ -88,4 +88,73 @@ class StepCatalogServiceTest {
         assertThat(summary.inputCount()).isEqualTo(detail.inputs().size());
         assertThat(summary.outputCount()).isEqualTo(detail.outputs().size());
     }
+
+    @Test
+    void listActionsIncludesManifest() {
+        var actions = service.listActions();
+        var compliance = actions.stream()
+                .filter(a -> a.name().equals("check-compliance"))
+                .findFirst().orElseThrow();
+        assertThat(compliance.manifest()).isNotNull();
+        assertThat(compliance.manifest().identity().name()).isEqualTo("check-compliance");
+        assertThat(compliance.manifest().identity().version()).isEqualTo("0");
+        assertThat(compliance.manifest().identity().coordinates()).isNull();
+    }
+
+    @Test
+    void getActionIncludesManifest() {
+        var detail = service.getAction("check-compliance").orElseThrow();
+        assertThat(detail.manifest()).isNotNull();
+        assertThat(detail.manifest().identity().name()).isEqualTo("check-compliance");
+    }
+
+    @Test
+    void manifestIncludesCapabilityAndDomainTags() {
+        var detail = service.getAction("check-compliance").orElseThrow();
+        var tags = detail.manifest().discoverability().tags();
+        assertThat(tags).contains("capability:audit", "domain:compliance");
+    }
+
+    @Test
+    void manifestHasEmptyTagsWhenNoCapabilityOrDomain() {
+        var detail = service.getAction("log-audit").orElseThrow();
+        assertThat(detail.manifest().discoverability().tags()).isEmpty();
+    }
+
+    @Test
+    void manifestConvertsInputsToJsonSchema() {
+        var detail = service.getAction("check-compliance").orElseThrow();
+        var schema = detail.manifest().discoverability().inputSchema();
+        assertThat(schema).isNotNull();
+        assertThat(schema).containsKey("type");
+        assertThat(schema.get("type")).isEqualTo("object");
+        assertThat(schema).containsKey("properties");
+    }
+
+    @Test
+    void manifestReturnsNullInputSchemaWhenEmpty() {
+        var detail = service.getAction("log-audit").orElseThrow();
+        assertThat(detail.manifest().discoverability().inputSchema()).isNull();
+    }
+
+    @Test
+    void manifestSetsDefaultsForContentAndLifecycle() {
+        var detail = service.getAction("check-compliance").orElseThrow();
+        assertThat(detail.manifest().content().mode()).isEqualTo("REFERENCED");
+        assertThat(detail.manifest().content().format()).isEqualTo("java-plugin");
+        assertThat(detail.manifest().content().location()).isNull();
+        assertThat(detail.manifest().lifecycle().status()).isEqualTo("ACTIVE");
+        assertThat(detail.manifest().lifecycle().supersededBy()).isNull();
+    }
+
+    @Test
+    void manifestSetsCapabilitiesWithStepPrimitiveNamespace() {
+        var detail = service.getAction("check-compliance").orElseThrow();
+        var provides = detail.manifest().capabilities().provides();
+        assertThat(provides).hasSize(1);
+        assertThat(provides.getFirst().namespace()).isEqualTo("step.primitive");
+        assertThat(provides.getFirst().name()).isEqualTo("check-compliance");
+        assertThat(provides.getFirst().constraint()).isNull();
+        assertThat(detail.manifest().capabilities().requires()).isEmpty();
+    }
 }

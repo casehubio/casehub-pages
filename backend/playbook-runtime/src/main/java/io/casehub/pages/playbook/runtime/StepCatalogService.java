@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +27,8 @@ public class StepCatalogService {
         return actions.values().stream()
                 .map(d -> new CatalogActionSummary(
                         d.name(), d.description(), d.invokeKind(),
-                        d.source(), d.inputs().size(), d.outputs().size()))
+                        d.source(), d.inputs().size(), d.outputs().size(),
+                        d.manifest()))
                 .toList();
     }
 
@@ -72,19 +74,62 @@ public class StepCatalogService {
             var actionDef = entry.getValue();
 
             var description = (String) actionDef.get("description");
+            var capability = (String) actionDef.get("capability");
+            var domain = (String) actionDef.get("domain");
             var inputs = parseParams((Map<String, Object>) actionDef.get("inputs"));
             var outputs = parseParams((Map<String, Object>) actionDef.get("outputs"));
             var invoke = parseInvoke((Map<String, Object>) actionDef.get("invoke"));
+            var manifest = toManifest(name, description, inputs, outputs, capability, domain);
 
             var detail = new CatalogActionDetail(
                     name, description,
                     invoke != null ? invoke.kind() : null,
-                    "yaml", inputs, outputs, invoke);
+                    "yaml", inputs, outputs, invoke, manifest);
             actions.putIfAbsent(qualifiedName, detail);
             if (namespace != null) {
                 actions.putIfAbsent(name, detail);
             }
         }
+    }
+
+    private static final Map<String, String> PARAM_TYPE_MAP = Map.of(
+            "STRING", "string", "INTEGER", "integer", "NUMBER", "number",
+            "BOOLEAN", "boolean", "ARRAY", "array", "OBJECT", "object",
+            "EXPRESSION", "string");
+
+    private Map<String, Object> parametersToSchema(Map<String, StepParameterDto> params) {
+        if (params == null || params.isEmpty()) return null;
+        var properties = new LinkedHashMap<String, Object>();
+        for (var entry : params.entrySet()) {
+            var prop = new LinkedHashMap<String, Object>();
+            prop.put("type", PARAM_TYPE_MAP.getOrDefault(entry.getValue().type(), "string"));
+            if (entry.getValue().description() != null) {
+                prop.put("description", entry.getValue().description());
+            }
+            properties.put(entry.getKey(), prop);
+        }
+        return Map.of("type", "object", "properties", properties);
+    }
+
+    private PluginManifestDto toManifest(String name, String description,
+                                          Map<String, StepParameterDto> inputs,
+                                          Map<String, StepParameterDto> outputs,
+                                          String capability, String domain) {
+        var tags = new ArrayList<String>();
+        if (capability != null) tags.add("capability:" + capability);
+        if (domain != null) tags.add("domain:" + domain);
+
+        return new PluginManifestDto(
+                new PluginIdentityDto(name, "0", null),
+                new PluginCapabilitiesDto(
+                        List.of(new CapabilityDto("step.primitive", name, null)),
+                        List.of()),
+                new PluginDiscoverabilityDto(
+                        description, List.of(), tags,
+                        parametersToSchema(inputs),
+                        parametersToSchema(outputs)),
+                new PluginContentDto("REFERENCED", "java-plugin", null),
+                new PluginLifecycleDto("ACTIVE", null));
     }
 
     @SuppressWarnings("unchecked")

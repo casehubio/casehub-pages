@@ -9,5 +9,6 @@ public record CatalogActionDetail(
     String source,
     Map<String, StepParameterDto> inputs,
     Map<String, StepParameterDto> outputs,
-    InvokeBindingSummary invoke
+    InvokeBindingSummary invoke,
+    PluginManifestDto manifest
 ) {}

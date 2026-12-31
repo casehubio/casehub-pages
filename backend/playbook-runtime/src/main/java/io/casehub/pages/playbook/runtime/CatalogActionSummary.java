@@ -6,5 +6,6 @@ public record CatalogActionSummary(
     String invokeKind,
     String source,
     int inputCount,
-    int outputCount
+    int outputCount,
+    PluginManifestDto manifest
 ) {}

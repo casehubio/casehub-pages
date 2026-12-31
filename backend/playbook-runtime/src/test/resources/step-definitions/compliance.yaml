@@ -2,6 +2,8 @@ namespace: compliance
 actions:
   check-compliance:
     description: "Check document compliance against a standard"
+    capability: audit
+    domain: compliance
     inputs:
       documentId:
         type: string
@@ -30,3 +32,7 @@ actions:
         description: "Available standards"
     invoke:
       mcp: compliance-list-standards
+  log-audit:
+    description: "Log an audit event"
+    inputs: {}
+    outputs: {}
