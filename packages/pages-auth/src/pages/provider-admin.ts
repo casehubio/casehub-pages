@@ -1,7 +1,7 @@
 import { LitElement, html, css, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
-import type { ProviderConfig, ProviderFieldInfo, InstanceSummary } from '../types/provider.js';
+import type { ProviderConfig, ProviderFieldInfo } from '../types/provider.js';
 import { AuthTopics } from '../topics.js';
 
 const DEFAULT_OAUTH_FIELDS: readonly ProviderFieldInfo[] = [
@@ -10,7 +10,7 @@ const DEFAULT_OAUTH_FIELDS: readonly ProviderFieldInfo[] = [
 ];
 
 function kebabToCamel(s: string): string {
-  return s.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+  return s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 }
 
 function credentialValue(credentials: ProviderConfig['credentials'], fieldName: string): string | undefined {

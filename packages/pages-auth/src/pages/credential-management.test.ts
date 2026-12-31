@@ -250,7 +250,6 @@ describe('layout alignment', () => {
   afterEach(() => { el.remove(); });
 
   it('select-all checkbox aligns with row checkboxes', () => {
-    const selectAll = el.shadowRoot!.querySelector('.select-all input') as HTMLElement;
     const rowChecks = el.shadowRoot!.querySelectorAll('.cred-select') as NodeListOf<HTMLElement>;
     expect(rowChecks.length).toBeGreaterThan(0);
     // In happy-dom layout isn't computed, so check structural alignment:

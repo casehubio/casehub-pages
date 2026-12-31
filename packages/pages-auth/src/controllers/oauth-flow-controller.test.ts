@@ -104,7 +104,7 @@ describe('OAuthFlowController', () => {
     const fakePopup2 = { closed: false, close: vi.fn() } as unknown as Window;
     openSpy.mockReturnValueOnce(fakePopup1).mockReturnValueOnce(fakePopup2);
 
-    const promise1 = controller.start({
+    void controller.start({
       authorizationUrl: 'https://example.com?state=first',
       state: 'first',
       expectedOrigin: 'http://localhost:8080',
@@ -131,13 +131,13 @@ describe('OAuthFlowController', () => {
     const fakePopup2 = { closed: false, close: vi.fn() } as unknown as Window;
     openSpy.mockReturnValueOnce(fakePopup1).mockReturnValueOnce(fakePopup2);
 
-    controller.start({
+    void controller.start({
       authorizationUrl: 'https://example.com?state=first',
       state: 'first',
       expectedOrigin: 'http://localhost:8080',
     });
 
-    controller.start({
+    void controller.start({
       authorizationUrl: 'https://example.com?state=second',
       state: 'second',
       expectedOrigin: 'http://localhost:8080',
