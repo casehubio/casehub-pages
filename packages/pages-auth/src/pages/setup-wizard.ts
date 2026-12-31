@@ -472,11 +472,13 @@ export class PagesSetupWizard extends LitElement {
     if (affected.length > 0) this._applyCascadeDisplay(affected);
 
     if (goalId.startsWith('capability:')) {
-      const capKey = goalId.substring('capability:'.length);
+      const editableFields = (this.graph?.variables?.editableFields ?? []) as FormField[];
+      const viaField = editableFields.find(f => f.source?.startsWith('via:'));
+      const fieldName = viaField?.name ?? goalId.substring('capability:'.length);
       emitPagesEvent(this, SetupWizardTopics.CREDENTIAL_DELETE, {
         connectorId: this._activeConnectorId,
         rootConnectorId: this.connectorId,
-        field: capKey.includes('number') ? 'number' : capKey,
+        field: fieldName,
       });
     }
     this._selectedGoalId = null;
