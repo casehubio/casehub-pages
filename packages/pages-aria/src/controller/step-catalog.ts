@@ -233,6 +233,36 @@ export class PagesActionCatalog extends LitElement {
     .portability-java { background: var(--pages-warning-3, #fef3c7); color: var(--pages-warning-11, #92400e); }
     .portability-ts { background: var(--pages-accent-3, #e8eaf6); color: var(--pages-accent-11, #283593); }
     .portability-both { background: var(--pages-info-3, #e0e7ff); color: var(--pages-info-11, #3730a3); }
+    .namespace-badge {
+      font-size: 9px; padding: 1px 5px;
+      border-radius: var(--pages-radius-sm, 4px);
+      font-weight: 500;
+    }
+    .ns-step-primitive { background: var(--pages-accent-3, #e8eaf6); color: var(--pages-accent-11, #283593); }
+    .ns-resource-type { background: var(--pages-success-3, #dcfce7); color: var(--pages-success-11, #166534); }
+    .ns-default { background: var(--pages-neutral-3, #f5f5f5); color: var(--pages-neutral-10, #555); }
+    .version-badge {
+      font-size: 9px; padding: 1px 5px;
+      border-radius: var(--pages-radius-sm, 4px);
+      background: var(--pages-neutral-3, #f5f5f5);
+      color: var(--pages-neutral-10, #555);
+    }
+    .manifest-tag {
+      font-size: 9px; padding: 1px 5px;
+      border-radius: 2px;
+      background: var(--pages-neutral-3, #f5f5f5);
+      color: var(--pages-neutral-10, #555);
+      display: inline-block;
+    }
+    .tags-section { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+    .lifecycle-status {
+      font-size: 9px; padding: 1px 5px;
+      border-radius: 2px;
+      font-weight: 500;
+    }
+    .status-active { background: var(--pages-success-3, #dcfce7); color: var(--pages-success-11, #166534); }
+    .status-deprecated { background: var(--pages-warning-3, #fef3c7); color: var(--pages-warning-11, #92400e); }
+    .status-superseded { background: var(--pages-danger-3, #fee2e2); color: var(--pages-danger-11, #991b1b); }
     .portability-violation {
       padding: var(--pages-space-1, 4px) var(--pages-space-2, 8px);
       background: var(--pages-warning-3, #fef3c7);
@@ -488,13 +518,23 @@ export class PagesActionCatalog extends LitElement {
     `;
   }
 
+  private _nsClass(ns: string): string {
+    switch (ns) {
+      case 'step.primitive': return 'ns-step-primitive';
+      case 'resource.type': return 'ns-resource-type';
+      default: return 'ns-default';
+    }
+  }
+
   private _renderActionItem(action: CatalogActionSummary): TemplateResult {
+    const primaryNs = action.manifest?.capabilities?.provides?.[0]?.namespace;
     return html`
       <div class="action-item" role="listitem"
            @click=${() => { void this._loadDetail(action.name); }}>
         <div class="action-name">${action.name}</div>
         ${action.description ? html`<div class="action-desc">${action.description}</div>` : nothing}
         <div class="action-meta">
+          ${primaryNs ? html`<span class="namespace-badge ${this._nsClass(primaryNs)}">${primaryNs}</span>` : nothing}
           <span class="source-badge">${action.source}</span>
           ${action.portability ? html`<span class="portability-badge portability-${action.portability}">${action.portability}</span>` : nothing}
           ${action.invokeKind ? html`<span class="kind-badge">${action.invokeKind}</span>` : nothing}
@@ -517,6 +557,21 @@ export class PagesActionCatalog extends LitElement {
       </div>
       <div class="detail-body">
         ${d.description ? html`<div class="detail-desc">${d.description}</div>` : nothing}
+
+        ${d.manifest ? html`
+          <div class="action-meta" style="margin-top: 4px;">
+            ${d.manifest.capabilities.provides[0] ? html`
+              <span class="namespace-badge ${this._nsClass(d.manifest.capabilities.provides[0].namespace)}">${d.manifest.capabilities.provides[0].namespace}:${d.manifest.capabilities.provides[0].name}</span>
+            ` : nothing}
+            <span class="version-badge">v${d.manifest.identity.version}</span>
+            <span class="lifecycle-status status-${d.manifest.lifecycle.status.toLowerCase()}">${d.manifest.lifecycle.status}</span>
+          </div>
+          ${d.manifest.discoverability.tags.length > 0 ? html`
+            <div class="tags-section">
+              ${d.manifest.discoverability.tags.map(tag => html`<span class="manifest-tag">${tag}</span>`)}
+            </div>
+          ` : nothing}
+        ` : nothing}
 
         ${d.inputs && Object.keys(d.inputs).length > 0 ? html`
           <div class="section-title">Inputs</div>

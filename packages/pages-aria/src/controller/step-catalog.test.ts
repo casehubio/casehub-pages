@@ -634,4 +634,137 @@ describe('pages-action-catalog', () => {
       expect(chips.length).toBe(0);
     });
   });
+
+  describe('namespace badges', () => {
+    it('renders namespace badge on action items', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      const actions: CatalogActionSummary[] = [{
+        name: 'rest-call', description: 'REST', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputCount: 1, outputCount: 0,
+        manifest: {
+          ...summaryManifest('rest-call', 'REST'),
+          capabilities: { provides: [{ namespace: 'step.primitive', name: 'rest-call', constraint: null }], requires: [] },
+        },
+      }];
+      el.sources = [new MockCatalogSource(actions, new Map(), 0)];
+      await el.loadFromSources();
+      await el.updateComplete;
+      const badge = el.shadowRoot!.querySelector('.namespace-badge');
+      expect(badge).not.toBeNull();
+      expect(badge!.textContent!.trim()).toBe('step.primitive');
+    });
+
+    it('applies namespace-specific color class', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      const actions: CatalogActionSummary[] = [{
+        name: 'file-store', description: 'Store', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputCount: 0, outputCount: 0,
+        manifest: {
+          ...summaryManifest('file-store', 'Store'),
+          capabilities: { provides: [{ namespace: 'resource.type', name: 'file-store', constraint: null }], requires: [] },
+        },
+      }];
+      el.sources = [new MockCatalogSource(actions, new Map(), 0)];
+      await el.loadFromSources();
+      await el.updateComplete;
+      const badge = el.shadowRoot!.querySelector('.namespace-badge');
+      expect(badge!.classList.contains('ns-resource-type')).toBe(true);
+    });
+
+    it('handles empty provides array', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      const actions: CatalogActionSummary[] = [{
+        name: 'bare', description: 'No caps', invokeKind: null, source: 'yaml',
+        portability: 'ts', inputCount: 0, outputCount: 0,
+        manifest: {
+          ...summaryManifest('bare', 'No caps'),
+          capabilities: { provides: [], requires: [] },
+        },
+      }];
+      el.sources = [new MockCatalogSource(actions, new Map(), 0)];
+      await el.loadFromSources();
+      await el.updateComplete;
+      const badge = el.shadowRoot!.querySelector('.namespace-badge');
+      expect(badge).toBeNull();
+    });
+  });
+
+  describe('manifest detail view', () => {
+    it('shows version badge', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el['_setDetail']({
+        name: 'test-action', description: 'Test', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputs: {}, outputs: {}, invoke: null,
+        manifest: summaryManifest('test-action', 'Test'),
+      });
+      await el.updateComplete;
+      const version = el.shadowRoot!.querySelector('.version-badge');
+      expect(version).not.toBeNull();
+      expect(version!.textContent!.trim()).toBe('v0');
+    });
+
+    it('renders tags when present', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el['_setDetail']({
+        name: 'test-action', description: 'Test', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputs: {}, outputs: {}, invoke: null,
+        manifest: {
+          ...summaryManifest('test-action', 'Test'),
+          discoverability: { description: 'Test', intentPatterns: [], tags: ['capability:http', 'domain:networking'], inputSchema: null, outputSchema: null },
+        },
+      });
+      await el.updateComplete;
+      const tags = el.shadowRoot!.querySelectorAll('.manifest-tag');
+      expect(tags.length).toBe(2);
+    });
+
+    it('omits tags section when empty', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el['_setDetail']({
+        name: 'test-action', description: 'Test', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputs: {}, outputs: {}, invoke: null,
+        manifest: summaryManifest('test-action', 'Test'),
+      });
+      await el.updateComplete;
+      const tagSection = el.shadowRoot!.querySelector('.tags-section');
+      expect(tagSection).toBeNull();
+    });
+
+    it('shows ACTIVE lifecycle indicator', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el['_setDetail']({
+        name: 'test-action', description: 'Test', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputs: {}, outputs: {}, invoke: null,
+        manifest: summaryManifest('test-action', 'Test'),
+      });
+      await el.updateComplete;
+      const status = el.shadowRoot!.querySelector('.lifecycle-status');
+      expect(status).not.toBeNull();
+      expect(status!.textContent!.trim()).toBe('ACTIVE');
+    });
+
+    it('shows DEPRECATED lifecycle indicator', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el['_setDetail']({
+        name: 'test-action', description: 'Test', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputs: {}, outputs: {}, invoke: null,
+        manifest: {
+          ...summaryManifest('test-action', 'Test'),
+          lifecycle: { status: 'DEPRECATED', supersededBy: null },
+        },
+      });
+      await el.updateComplete;
+      const status = el.shadowRoot!.querySelector('.lifecycle-status');
+      expect(status!.textContent!.trim()).toBe('DEPRECATED');
+      expect(status!.classList.contains('status-deprecated')).toBe(true);
+    });
+  });
 });
