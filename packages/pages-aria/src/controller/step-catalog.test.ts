@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { PagesActionCatalog, CatalogActionSummary, CatalogActionDetail } from './step-catalog.js';
 import './step-catalog.js';
 import type { CatalogDataSource } from './catalog-data-source.js';
+import { RegistryCatalogSource } from './catalog-data-source.js';
+import { PluginRegistry, stepSuccess } from '@casehubio/yaml-core/step';
 import type { PluginManifest } from '@casehubio/yaml-core/manifest';
 
 function summaryManifest(name: string, description = ''): PluginManifest {
@@ -765,6 +767,96 @@ describe('pages-action-catalog', () => {
       const status = el.shadowRoot!.querySelector('.lifecycle-status');
       expect(status!.textContent!.trim()).toBe('DEPRECATED');
       expect(status!.classList.contains('status-deprecated')).toBe(true);
+    });
+  });
+
+  describe('E2E: client-side catalog with manifest-enriched search', () => {
+    it('full journey: load → search by tag → filter by namespace → view detail', async () => {
+      const reg = new PluginRegistry();
+      reg.register({
+        name: 'rest-call',
+        description: 'Make an HTTP request',
+        inputs: { url: { type: 'STRING', required: true, description: 'Target URL' } },
+        outputs: { body: { type: 'STRING', required: false } },
+        execute: async () => stepSuccess({ body: '{}' }),
+      });
+      reg.register({
+        name: 'set-variable',
+        inputs: { name: { type: 'STRING', required: true }, value: { type: 'STRING', required: true } },
+        outputs: {},
+        execute: async () => stepSuccess({}),
+      });
+      reg.register({
+        name: 'agent-invoke',
+        description: 'Invoke an AI agent',
+        inputs: { prompt: { type: 'STRING', required: true } },
+        outputs: { response: { type: 'STRING', required: false } },
+        execute: async () => stepSuccess({ response: 'done' }),
+      });
+
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el.sources = [new RegistryCatalogSource(reg)];
+      await el.loadFromSources();
+      await el.updateComplete;
+
+      // All 3 loaded with manifests and namespace badges
+      let items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(3);
+      expect(el.shadowRoot!.querySelectorAll('.namespace-badge').length).toBe(3);
+
+      // Search by name
+      el['_searchText'] = 'rest-call';
+      await el.updateComplete;
+      items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+      expect(items[0]!.querySelector('.action-name')!.textContent).toContain('rest-call');
+
+      // Filter by namespace
+      el['_searchText'] = '';
+      el['_namespaceFilter'] = ['step.primitive'];
+      await el.updateComplete;
+      items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(3);
+
+      // View detail — verify manifest sections render
+      await el['_loadDetail']('rest-call');
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector('.version-badge')).not.toBeNull();
+      expect(el.shadowRoot!.querySelector('.version-badge')!.textContent!.trim()).toBe('v0');
+      expect(el.shadowRoot!.querySelector('.lifecycle-status')).not.toBeNull();
+      expect(el.shadowRoot!.querySelector('.lifecycle-status')!.textContent!.trim()).toBe('ACTIVE');
+    });
+  });
+
+  describe('E2E: mixed source dedup preserves manifest', () => {
+    it('lower priority source manifest wins on name collision', async () => {
+      const reg = new PluginRegistry();
+      reg.register({
+        name: 'rest-call',
+        description: 'Registry version',
+        inputs: {},
+        outputs: {},
+        execute: async () => stepSuccess({}),
+      });
+      const registrySource = new RegistryCatalogSource(reg, 0);
+
+      const graphqlActions: CatalogActionSummary[] = [{
+        name: 'rest-call', description: 'GraphQL version', invokeKind: 'rest', source: 'graphql',
+        portability: 'universal', inputCount: 1, outputCount: 0,
+        manifest: summaryManifest('rest-call', 'GraphQL version'),
+      }];
+      const graphqlSource = new MockCatalogSource(graphqlActions, new Map(), 20);
+
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el.sources = [registrySource, graphqlSource];
+      await el.loadFromSources();
+      await el.updateComplete;
+
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+      expect(items[0]!.querySelector('.action-desc')!.textContent).toBe('Registry version');
     });
   });
 });
