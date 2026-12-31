@@ -92,7 +92,7 @@ export class SetupCandidateList extends LitElement {
           <div>
             ${c.providers.map(p => html`
               <span class="provider-pill ${p.status === 'READY' ? 'provider-pill--ready provider-pill--actionable' : ''}"
-                    @click=${(e: Event) => { e.stopPropagation(); p.status === 'READY' ? this._selectReadyProvider(c.goalName, p.connectorId) : this._selectProvider(c.goalName, p.connectorId); }}>
+                    @click=${(e: Event) => { e.stopPropagation(); if (p.status === 'READY') this._selectReadyProvider(c.goalName, p.connectorId); else this._selectProvider(c.goalName, p.connectorId); }}>
                 ${p.status === 'READY' ? '✓ ' : ''}${p.label ?? p.connectorId}${p.status === 'READY' ? ' — Use' : ''}
               </span>
             `)}
