@@ -406,13 +406,19 @@ export class PagesActionCatalog extends LitElement {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          query: `{ catalogAction(name: "${name}") { name description invokeKind source inputs outputs invoke { kind metadata } } }`,
+          query: `{ catalogAction(name: "${name}") { name description invokeKind source inputs outputs invoke { kind metadata } manifest { identity { name version } capabilities { provides { namespace name constraint } } discoverability { description tags intentPatterns inputSchema outputSchema } content { mode format location } lifecycle { status } } } }`,
         }),
       });
       if (!resp.ok) return;
-      const json = await resp.json() as { data?: { catalogAction?: CatalogActionDetail } };
-      const detail = json.data?.catalogAction;
-      if (detail) this._setDetail(detail as CatalogActionDetail);
+      const json = await resp.json() as { data?: { catalogAction?: CatalogActionDetail & { manifest?: PluginManifest } } };
+      const raw = json.data?.catalogAction;
+      if (raw) {
+        const detail: CatalogActionDetail = {
+          ...raw,
+          manifest: raw.manifest ?? manifestFromFlat(raw.name, raw.description || null),
+        };
+        this._setDetail(detail);
+      }
     } catch { /* ignore */ }
   }
 
