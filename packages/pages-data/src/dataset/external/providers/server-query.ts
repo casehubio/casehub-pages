@@ -44,7 +44,9 @@ export class ServerQueryClient {
       headers["Authorization"] = `Bearer ${token}`;
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still supported until callers move to def.provider
     if (this.providerTokens) {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- still supported until callers move to def.provider
       for (const [provider, fn] of Object.entries(this.providerTokens)) {
         const pt = fn();
         if (pt) {

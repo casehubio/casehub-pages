@@ -111,6 +111,7 @@ export async function resolveExternalDataSet(
       config.endpoint,
       fetchFn ?? globalThis.fetch.bind(globalThis),
       config.tokenFn,
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- still supported until callers move to def.provider
       config.providerTokens,
     );
     const effectiveLookup = lookup ?? { dataSetId: def.uuid, operations: [] };

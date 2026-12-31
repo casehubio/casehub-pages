@@ -3,7 +3,6 @@ import { customElement, property, state } from 'lit/decorators.js';
 import type { SetupGraph, SetupEdge, DependencyNode, GoalNode, ActiveGoalContent, FormField } from '../types/setup-graph.js';
 import { emitPagesEvent } from '@casehubio/pages-data';
 import '../primitives/setup-credential-form.js';
-import type { SetupCredentialForm } from '../primitives/setup-credential-form.js';
 import '../primitives/setup-candidate-list.js';
 import '../primitives/setup-instance-list.js';
 import '../primitives/setup-status.js';
@@ -257,7 +256,7 @@ export class PagesSetupWizard extends LitElement {
     });
   }
 
-  private _handleCandidateSelect(e: CustomEvent) {
+  private _handleCandidateSelect(e: CustomEvent<{ connectorId: string }>) {
     const { connectorId } = e.detail;
     this._drillInto(connectorId);
   }

@@ -394,7 +394,7 @@ export class PagesProviderStatusRow extends LitElement {
 
   private copyRedirectUri(): void {
     const uri = this.setupInfo?.redirectUri;
-    if (uri) navigator.clipboard.writeText(uri);
+    if (uri) void navigator.clipboard.writeText(uri);
   }
 
   private copyField(id: string): void {
@@ -403,7 +403,7 @@ export class PagesProviderStatusRow extends LitElement {
     const value = id === 'client-secret' && creds?.clientSecret
       ? creds.clientSecret
       : input?.value;
-    if (value) navigator.clipboard.writeText(value);
+    if (value) void navigator.clipboard.writeText(value);
   }
 
   private saveConfig(): void {
