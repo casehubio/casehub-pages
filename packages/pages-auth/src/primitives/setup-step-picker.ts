@@ -4,6 +4,7 @@ import { customElement, property } from 'lit/decorators.js';
 @customElement('setup-step-picker')
 export class SetupStepPicker extends LitElement {
   @property() label = '';
+  @property() name = 'value';
   @property({ attribute: false }) options: string[] = [];
 
   static override styles = css`
@@ -19,7 +20,7 @@ export class SetupStepPicker extends LitElement {
   private _select(value: string) {
     this.dispatchEvent(new CustomEvent('step-complete', {
       bubbles: true, composed: true,
-      detail: { stepId: 'select-number', values: { number: value } },
+      detail: { stepId: this.name, values: { [this.name]: value } },
     }));
   }
 
