@@ -1,6 +1,7 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import type { CatalogDataSource } from './catalog-data-source.js';
+import { manifestFromFlat } from './catalog-data-source.js';
 import { isCompatible } from '@casehubio/yaml-core/step';
 import type { PluginManifest } from '@casehubio/yaml-core/manifest';
 
@@ -289,12 +290,16 @@ export class PagesActionCatalog extends LitElement {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          query: '{ catalogActions { name description invokeKind source inputCount outputCount } }',
+          query: '{ catalogActions { name description invokeKind source inputCount outputCount manifest { identity { name version } capabilities { provides { namespace name constraint } } discoverability { description tags intentPatterns inputSchema outputSchema } content { mode format location } lifecycle { status } } } }',
         }),
       });
       if (!resp.ok) return;
       const json = await resp.json();
-      this._actions = json.data?.catalogActions ?? [];
+      const actions = json.data?.catalogActions ?? [];
+      this._actions = actions.map((a: CatalogActionSummary & { manifest?: PluginManifest }) => ({
+        ...a,
+        manifest: a.manifest ?? manifestFromFlat(a.name, a.description || null),
+      }));
     } catch { /* ignore */ }
   }
 

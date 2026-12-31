@@ -90,13 +90,19 @@ export class RestCatalogSource implements CatalogDataSource {
   async fetchSummaries(): Promise<CatalogActionSummary[]> {
     const res = await fetch(`${this.baseUrl}/api/catalog/actions`);
     if (!res.ok) return [];
-    return res.json() as Promise<CatalogActionSummary[]>;
+    const items = await res.json() as Array<CatalogActionSummary & { manifest?: PluginManifest }>;
+    return items.map(item => ({
+      ...item,
+      manifest: item.manifest ?? manifestFromFlat(item.name, item.description || null),
+    }));
   }
 
   async fetchDetail(name: string): Promise<CatalogActionDetail | null> {
     const res = await fetch(`${this.baseUrl}/api/catalog/actions/${encodeURIComponent(name)}`);
     if (!res.ok) return null;
-    return res.json() as Promise<CatalogActionDetail | null>;
+    const item = await res.json() as (CatalogActionDetail & { manifest?: PluginManifest }) | null;
+    if (!item) return null;
+    return { ...item, manifest: item.manifest ?? manifestFromFlat(item.name, item.description || null) };
   }
 }
 
@@ -107,26 +113,32 @@ export class GraphqlCatalogSource implements CatalogDataSource {
   ) {}
 
   async fetchSummaries(): Promise<CatalogActionSummary[]> {
-    const query = '{ stepCatalog { actions { name description invokeKind source portability inputCount outputCount } } }';
+    const query = '{ stepCatalog { actions { name description invokeKind source portability inputCount outputCount manifest { identity { name version coordinates { groupId artifactId version } } capabilities { provides { namespace name constraint } requires { namespace name constraint } } discoverability { description intentPatterns tags inputSchema outputSchema } content { mode format location } lifecycle { status supersededBy { name version coordinates { groupId artifactId version } } } } } } }';
     const res = await fetch(this.endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query }),
     });
     if (!res.ok) return [];
-    const data = await res.json() as { data?: { stepCatalog?: { actions?: CatalogActionSummary[] } } };
-    return data?.data?.stepCatalog?.actions ?? [];
+    const data = await res.json() as { data?: { stepCatalog?: { actions?: Array<CatalogActionSummary & { manifest?: PluginManifest }> } } };
+    const actions = data?.data?.stepCatalog?.actions ?? [];
+    return actions.map(a => ({
+      ...a,
+      manifest: a.manifest ?? manifestFromFlat(a.name, a.description || null),
+    }));
   }
 
   async fetchDetail(name: string): Promise<CatalogActionDetail | null> {
-    const query = `{ stepCatalog { action(name: "${name}") { name description invokeKind source portability inputs { name type required defaultValue allowedValues format description } outputs { name type required defaultValue allowedValues format description } invoke { kind metadata } } } }`;
+    const query = `{ stepCatalog { action(name: "${name}") { name description invokeKind source portability inputs { name type required defaultValue allowedValues format description } outputs { name type required defaultValue allowedValues format description } invoke { kind metadata } manifest { identity { name version coordinates { groupId artifactId version } } capabilities { provides { namespace name constraint } requires { namespace name constraint } } discoverability { description intentPatterns tags inputSchema outputSchema } content { mode format location } lifecycle { status supersededBy { name version coordinates { groupId artifactId version } } } } } } }`;
     const res = await fetch(this.endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query }),
     });
     if (!res.ok) return null;
-    const data = await res.json() as { data?: { stepCatalog?: { action?: CatalogActionDetail } } };
-    return data?.data?.stepCatalog?.action ?? null;
+    const data = await res.json() as { data?: { stepCatalog?: { action?: (CatalogActionDetail & { manifest?: PluginManifest }) } } };
+    const item = data?.data?.stepCatalog?.action ?? null;
+    if (!item) return null;
+    return { ...item, manifest: item.manifest ?? manifestFromFlat(item.name, item.description || null) };
   }
 }

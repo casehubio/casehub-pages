@@ -1,6 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { RegistryCatalogSource } from './catalog-data-source.js';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { RegistryCatalogSource, GraphqlCatalogSource, RestCatalogSource } from './catalog-data-source.js';
 import { PluginRegistry, stepSuccess } from '@casehubio/yaml-core/step';
+import type { PluginManifest } from '@casehubio/yaml-core/manifest';
+
+const SAMPLE_MANIFEST: PluginManifest = {
+  identity: { name: 'check-compliance', version: '0', coordinates: null },
+  capabilities: { provides: [{ namespace: 'step.primitive', name: 'check-compliance', constraint: null }], requires: [] },
+  discoverability: { description: 'Check compliance', intentPatterns: [], tags: ['capability:audit'], inputSchema: null, outputSchema: null },
+  content: { mode: 'REFERENCED', format: 'java-plugin', location: null },
+  lifecycle: { status: 'ACTIVE', supersededBy: null },
+};
 
 describe('RegistryCatalogSource', () => {
   it('fetchSummaries returns registered actions', async () => {
@@ -130,5 +139,91 @@ describe('RegistryCatalogSource', () => {
     const detail = await source.fetchDetail('detailed');
     expect(detail!.inputs['id']!.type).toBe('INTEGER');
     expect(detail!.manifest).toBeDefined();
+  });
+});
+
+describe('GraphqlCatalogSource', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('parses manifest from response when present', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: { stepCatalog: { actions: [{
+          name: 'check-compliance', description: 'Check compliance',
+          invokeKind: 'rest', source: 'yaml', portability: 'universal',
+          inputCount: 2, outputCount: 1, manifest: SAMPLE_MANIFEST,
+        }] } },
+      }),
+    }));
+    const source = new GraphqlCatalogSource('http://localhost/graphql');
+    const summaries = await source.fetchSummaries();
+    expect(summaries[0]!.manifest).toBeDefined();
+    expect(summaries[0]!.manifest.identity.name).toBe('check-compliance');
+    expect(summaries[0]!.manifest.discoverability.tags).toContain('capability:audit');
+  });
+
+  it('constructs manifest from flat fields when backend omits manifest', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: { stepCatalog: { actions: [{
+          name: 'old-action', description: 'Legacy',
+          invokeKind: 'rest', source: 'yaml', portability: 'ts',
+          inputCount: 0, outputCount: 0,
+        }] } },
+      }),
+    }));
+    const source = new GraphqlCatalogSource('http://localhost/graphql');
+    const summaries = await source.fetchSummaries();
+    expect(summaries[0]!.manifest).toBeDefined();
+    expect(summaries[0]!.manifest.identity.name).toBe('old-action');
+    expect(summaries[0]!.manifest.discoverability.description).toBe('Legacy');
+  });
+
+  it('includes manifest in GraphQL query string', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { stepCatalog: { actions: [] } } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const source = new GraphqlCatalogSource('http://localhost/graphql');
+    await source.fetchSummaries();
+    const body = JSON.parse(fetchMock.mock.calls[0]![1].body as string);
+    expect(body.query).toContain('manifest');
+  });
+});
+
+describe('RestCatalogSource', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('parses manifest from response when present', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{
+        name: 'rest-action', description: 'REST', invokeKind: 'rest',
+        source: 'yaml', portability: 'universal', inputCount: 1, outputCount: 0,
+        manifest: SAMPLE_MANIFEST,
+      }],
+    }));
+    const source = new RestCatalogSource('http://localhost');
+    const summaries = await source.fetchSummaries();
+    expect(summaries[0]!.manifest).toBeDefined();
+    expect(summaries[0]!.manifest.identity.name).toBe('check-compliance');
+  });
+
+  it('constructs manifest from flat fields when backend omits manifest', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{
+        name: 'old-rest', description: 'Legacy REST',
+        invokeKind: 'rest', source: 'yaml', portability: 'ts',
+        inputCount: 0, outputCount: 0,
+      }],
+    }));
+    const source = new RestCatalogSource('http://localhost');
+    const summaries = await source.fetchSummaries();
+    expect(summaries[0]!.manifest).toBeDefined();
+    expect(summaries[0]!.manifest.identity.name).toBe('old-rest');
   });
 });
