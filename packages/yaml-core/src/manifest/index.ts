@@ -29,3 +29,5 @@ export type {
 } from './schema.js';
 
 export { normalizeSchema } from './normalize-schema.js';
+
+export { toManifest, parametersToSchema } from './to-manifest.js';
