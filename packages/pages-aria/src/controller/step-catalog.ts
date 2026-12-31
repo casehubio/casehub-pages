@@ -252,6 +252,7 @@ export class PagesActionCatalog extends LitElement {
   @state() private _searchText = '';
   @state() private _sourceFilter: string[] = [];
   @state() private _portabilityFilter: string[] = [];
+  @state() private _namespaceFilter: string[] = [];
   @state() private _view: 'list' | 'detail' = 'list';
   @state() private _selectedAction: CatalogActionDetail | null = null;
   @state() private _tryParams: Record<string, string> = {};
@@ -263,9 +264,29 @@ export class PagesActionCatalog extends LitElement {
     let result = this._actions;
     if (this._searchText) {
       const q = this._searchText.toLowerCase();
-      result = result.filter(a =>
-        a.name.toLowerCase().includes(q) ||
-        (a.description ?? '').toLowerCase().includes(q));
+      result = result.filter(a => {
+        if (a.name.toLowerCase().includes(q)) return true;
+        if ((a.description ?? '').toLowerCase().includes(q)) return true;
+        const m = a.manifest;
+        if (!m) return false;
+        if ((m.discoverability.description ?? '').toLowerCase().includes(q)) return true;
+        for (const cap of m.capabilities.provides) {
+          if (`${cap.namespace}:${cap.name}`.toLowerCase().includes(q)) return true;
+        }
+        for (const tag of m.discoverability.tags) {
+          if (tag.toLowerCase().includes(q)) return true;
+        }
+        for (const pattern of m.discoverability.intentPatterns) {
+          if (pattern.toLowerCase().includes(q)) return true;
+        }
+        return false;
+      });
+    }
+    if (this._namespaceFilter.length > 0) {
+      result = result.filter(a => {
+        const primary = a.manifest?.capabilities?.provides?.[0]?.namespace;
+        return primary != null && this._namespaceFilter.includes(primary);
+      });
     }
     if (this._sourceFilter.length > 0) {
       result = result.filter(a => this._sourceFilter.includes(a.source));
@@ -282,6 +303,15 @@ export class PagesActionCatalog extends LitElement {
 
   private get _allPortabilities(): string[] {
     return [...new Set(this._actions.map(a => a.portability).filter(Boolean))];
+  }
+
+  private get _allNamespaces(): string[] {
+    const ns = new Set<string>();
+    for (const a of this._actions) {
+      const primary = a.manifest?.capabilities?.provides?.[0]?.namespace;
+      if (primary) ns.add(primary);
+    }
+    return [...ns].sort();
   }
 
   async loadCatalog(): Promise<void> {
@@ -440,6 +470,16 @@ export class PagesActionCatalog extends LitElement {
           `)}
         </div>
       ` : nothing}
+      ${this._allNamespaces.length > 0 ? html`
+        <div class="filters">
+          ${this._allNamespaces.map(ns => html`
+            <button class="filter-chip namespace-chip"
+                    role="checkbox"
+                    aria-checked="${this._namespaceFilter.includes(ns)}"
+                    @click=${() => { this._toggleNamespace(ns); }}>${ns}</button>
+          `)}
+        </div>
+      ` : nothing}
       <div class="action-list" role="list">
         ${this._filtered.length === 0
           ? html`<div class="empty">No step actions found</div>`
@@ -589,6 +629,14 @@ export class PagesActionCatalog extends LitElement {
       this._portabilityFilter = this._portabilityFilter.filter(p => p !== portability);
     } else {
       this._portabilityFilter = [...this._portabilityFilter, portability];
+    }
+  }
+
+  private _toggleNamespace(ns: string): void {
+    if (this._namespaceFilter.includes(ns)) {
+      this._namespaceFilter = this._namespaceFilter.filter(n => n !== ns);
+    } else {
+      this._namespaceFilter = [...this._namespaceFilter, ns];
     }
   }
 }

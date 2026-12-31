@@ -468,4 +468,170 @@ describe('pages-action-catalog', () => {
       expect(btn.disabled).toBe(false);
     });
   });
+
+  describe('extended manifest search', () => {
+    const MANIFEST_ACTIONS: CatalogActionSummary[] = [
+      {
+        name: 'rest-call', description: 'Make HTTP request', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputCount: 1, outputCount: 1,
+        manifest: {
+          ...summaryManifest('rest-call', 'Make HTTP request'),
+          discoverability: { description: 'Make HTTP request', intentPatterns: ['call an API'], tags: ['capability:http', 'domain:networking'], inputSchema: null, outputSchema: null },
+        },
+      },
+      {
+        name: 'set-variable', description: 'Set a variable', invokeKind: null, source: 'plugin',
+        portability: 'ts', inputCount: 1, outputCount: 1,
+        manifest: summaryManifest('set-variable', 'Set a variable'),
+      },
+      {
+        name: 'agent-invoke', description: '', invokeKind: 'agent', source: 'yaml',
+        portability: 'universal', inputCount: 1, outputCount: 1,
+        manifest: {
+          ...summaryManifest('agent-invoke'),
+          discoverability: { description: null, intentPatterns: ['invoke an AI agent'], tags: ['capability:ai'], inputSchema: null, outputSchema: null },
+        },
+      },
+    ];
+
+    function catalogWithManifests(): PagesActionCatalog {
+      const el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      const source = new MockCatalogSource(MANIFEST_ACTIONS, new Map(), 0);
+      el.sources = [source];
+      return el;
+    }
+
+    it('matches against manifest tags', async () => {
+      el = catalogWithManifests();
+      await el.loadFromSources();
+      el['_searchText'] = 'http';
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+      expect(items[0]!.querySelector('.action-name')!.textContent).toContain('rest-call');
+    });
+
+    it('matches against manifest namespace:name string', async () => {
+      el = catalogWithManifests();
+      await el.loadFromSources();
+      el['_searchText'] = 'step.primitive:rest-call';
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+    });
+
+    it('matches against manifest intentPatterns', async () => {
+      el = catalogWithManifests();
+      await el.loadFromSources();
+      el['_searchText'] = 'call an API';
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+      expect(items[0]!.querySelector('.action-name')!.textContent).toContain('rest-call');
+    });
+
+    it('returns no results when query matches no field', async () => {
+      el = catalogWithManifests();
+      await el.loadFromSources();
+      el['_searchText'] = 'zzz-nonexistent-zzz';
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(0);
+    });
+
+    it('handles null description without crashing', async () => {
+      el = catalogWithManifests();
+      await el.loadFromSources();
+      el['_searchText'] = 'agent';
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+    });
+
+    it('is case-insensitive', async () => {
+      el = catalogWithManifests();
+      await el.loadFromSources();
+      el['_searchText'] = 'HTTP';
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+    });
+  });
+
+  describe('namespace filtering', () => {
+    const NS_ACTIONS: CatalogActionSummary[] = [
+      {
+        name: 'rest-call', description: 'REST', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputCount: 1, outputCount: 0,
+        manifest: {
+          ...summaryManifest('rest-call', 'REST'),
+          capabilities: { provides: [{ namespace: 'step.primitive', name: 'rest-call', constraint: null }], requires: [] },
+        },
+      },
+      {
+        name: 'file-store', description: 'Store files', invokeKind: 'rest', source: 'yaml',
+        portability: 'universal', inputCount: 1, outputCount: 0,
+        manifest: {
+          ...summaryManifest('file-store', 'Store files'),
+          capabilities: { provides: [{ namespace: 'resource.type', name: 'file-store', constraint: null }], requires: [] },
+        },
+      },
+    ];
+
+    it('generates namespace chips from unique namespaces', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el.sources = [new MockCatalogSource(NS_ACTIONS, new Map(), 0)];
+      await el.loadFromSources();
+      await el.updateComplete;
+      const chips = el.shadowRoot!.querySelectorAll('.namespace-chip');
+      expect(chips.length).toBe(2);
+    });
+
+    it('filters by selected namespace', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el.sources = [new MockCatalogSource(NS_ACTIONS, new Map(), 0)];
+      await el.loadFromSources();
+      el['_namespaceFilter'] = ['resource.type'];
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+      expect(items[0]!.querySelector('.action-name')!.textContent).toContain('file-store');
+    });
+
+    it('allows multiple namespace selection', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el.sources = [new MockCatalogSource(NS_ACTIONS, new Map(), 0)];
+      await el.loadFromSources();
+      el['_namespaceFilter'] = ['step.primitive', 'resource.type'];
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(2);
+    });
+
+    it('combines namespace filter with text search', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el.sources = [new MockCatalogSource(NS_ACTIONS, new Map(), 0)];
+      await el.loadFromSources();
+      el['_namespaceFilter'] = ['step.primitive'];
+      el['_searchText'] = 'REST';
+      await el.updateComplete;
+      const items = el.shadowRoot!.querySelectorAll('.action-item');
+      expect(items.length).toBe(1);
+    });
+
+    it('shows no namespace chips when catalog is empty', async () => {
+      el = document.createElement('pages-action-catalog') as PagesActionCatalog;
+      document.body.appendChild(el);
+      el.sources = [new MockCatalogSource([], new Map(), 0)];
+      await el.loadFromSources();
+      await el.updateComplete;
+      const chips = el.shadowRoot!.querySelectorAll('.namespace-chip');
+      expect(chips.length).toBe(0);
+    });
+  });
 });
