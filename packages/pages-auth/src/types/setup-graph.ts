@@ -23,7 +23,7 @@ export interface FormField {
   help: string | null;
   placeholder: string | null;
   value: string | null;
-  source: 'credential_store' | 'config' | 'environment' | null;
+  source: string | null;
   readOnly: boolean;
 }
 
