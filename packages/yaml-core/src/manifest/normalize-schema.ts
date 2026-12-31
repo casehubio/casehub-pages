@@ -21,10 +21,10 @@ function inlineRefs(node: JsonValue, defs: Record<string, SchemaObj>, seen: Set<
     const ref = obj['$ref'] as string;
     const match = ref.match(/^#\/\$defs\/(.+)$/);
     if (!match) return obj;
-    const name = match[1];
+    const name = match[1]!;
     if (!(name in defs)) throw new Error(`Unresolved $ref: ${ref} (no $defs entry for "${name}")`);
     if (seen.has(name)) throw new Error(`Circular $ref detected: ${name}`);
-    return inlineRefs(defs[name], defs, new Set([...seen, name]));
+    return inlineRefs(defs[name]!, defs, new Set([...seen, name]));
   }
 
   const result: SchemaObj = {};
@@ -75,9 +75,9 @@ function canonicalizeNullability(node: JsonValue): JsonValue {
     const otherVariants = anyOf.filter((v) => (v as SchemaObj)['type'] !== 'null');
 
     if (nullVariant && otherVariants.length === 1) {
-      const other = canonicalizeNullability(otherVariants[0]) as SchemaObj;
+      const other = canonicalizeNullability(otherVariants[0]!) as SchemaObj;
       if (typeof other['type'] === 'string') {
-        const merged = { ...other, type: [other['type'] as string, 'null'].sort() as JsonValue };
+        const merged: SchemaObj = { ...other, type: [other['type'] as string, 'null'].sort() as JsonValue };
         for (const [k, v] of Object.entries(result)) {
           if (k === 'anyOf') continue;
           merged[k] = v;
@@ -85,7 +85,7 @@ function canonicalizeNullability(node: JsonValue): JsonValue {
         return sortKeys(merged) as SchemaObj;
       }
       // If the other variant is a complex type (object with properties), add nullable
-      const merged = { ...other, type: ['null', 'object'].sort() as JsonValue };
+      const merged: SchemaObj = { ...other, type: ['null', 'object'].sort() as JsonValue };
       for (const [k, v] of Object.entries(other)) {
         if (k === 'type') continue;
         merged[k] = v;
@@ -109,7 +109,7 @@ function sortKeys(node: JsonValue): JsonValue {
 
   const sorted: SchemaObj = {};
   for (const key of Object.keys(node as SchemaObj).sort()) {
-    sorted[key] = sortKeys((node as SchemaObj)[key]);
+    sorted[key] = sortKeys((node as SchemaObj)[key]!);
   }
   return sorted;
 }
