@@ -16,6 +16,7 @@ export interface CatalogEntry {
   qualifiedName: string;
   definition: import('./types').Definition;
   action: Action;
+  manifest?: import('../manifest/schema').PluginManifest;
 }
 
 export interface Action {

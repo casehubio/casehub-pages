@@ -1,5 +1,6 @@
 import type { Catalog } from '@casehubio/yaml-core/step';
 import type { CatalogActionSummary, CatalogActionDetail, ParameterInfo } from '../controller/step-catalog.js';
+import { toManifest } from '@casehubio/yaml-core/manifest';
 
 export interface CatalogListHandler {
   list(): CatalogActionSummary[];
@@ -37,6 +38,7 @@ export function createCatalogListHandler(catalog: Catalog): CatalogListHandler {
           portability: def.portability ?? 'ts',
           inputCount: Object.keys(def.inputs).length,
           outputCount: Object.keys(def.outputs).length,
+          manifest: entry.manifest ?? toManifest(def),
         });
       }
       return summaries;
@@ -55,6 +57,7 @@ export function createCatalogListHandler(catalog: Catalog): CatalogListHandler {
         inputs: mapParams(def.inputs),
         outputs: mapParams(def.outputs),
         invoke: def.invoke ? { kind: def.invoke.kind, metadata: {} } : null,
+        manifest: entry.manifest ?? toManifest(def),
       };
     },
   };

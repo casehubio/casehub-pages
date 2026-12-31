@@ -2,6 +2,7 @@ import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import type { CatalogDataSource } from './catalog-data-source.js';
 import { isCompatible } from '@casehubio/yaml-core/step';
+import type { PluginManifest } from '@casehubio/yaml-core/manifest';
 
 export interface CatalogActionSummary {
   name: string;
@@ -11,6 +12,7 @@ export interface CatalogActionSummary {
   portability: string;
   inputCount: number;
   outputCount: number;
+  manifest: PluginManifest;
 }
 
 export interface CatalogActionDetail {
@@ -22,6 +24,7 @@ export interface CatalogActionDetail {
   inputs: Record<string, ParameterInfo>;
   outputs: Record<string, ParameterInfo>;
   invoke: { kind: string; metadata: Record<string, string> } | null;
+  manifest: PluginManifest;
 }
 
 export interface ParameterInfo {

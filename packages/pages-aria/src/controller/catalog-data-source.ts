@@ -1,5 +1,7 @@
 import type { PluginRegistry } from '@casehubio/yaml-core/step';
 import type { CatalogActionSummary, CatalogActionDetail, ParameterInfo } from './step-catalog.js';
+import type { PluginManifest } from '@casehubio/yaml-core/manifest';
+import { toManifest } from '@casehubio/yaml-core/manifest';
 
 export interface CatalogDataSource {
   fetchSummaries(): Promise<CatalogActionSummary[]>;
@@ -22,6 +24,16 @@ function mapParams(params: Record<string, { type: string; required: boolean; def
   return result;
 }
 
+export function manifestFromFlat(name: string, description: string | null): PluginManifest {
+  return {
+    identity: { name, version: '0', coordinates: null },
+    capabilities: { provides: [{ namespace: 'step.primitive', name, constraint: null }], requires: [] },
+    discoverability: { description, intentPatterns: [], tags: [], inputSchema: null, outputSchema: null },
+    content: { mode: 'REFERENCED', format: 'java-plugin', location: null },
+    lifecycle: { status: 'ACTIVE', supersededBy: null },
+  };
+}
+
 export class RegistryCatalogSource implements CatalogDataSource {
   constructor(
     private readonly registry: PluginRegistry,
@@ -34,6 +46,7 @@ export class RegistryCatalogSource implements CatalogDataSource {
     const summaries: CatalogActionSummary[] = [];
     for (const [, entry] of entries) {
       const def = entry.definition;
+      const manifest = toManifest(def);
       summaries.push({
         name: def.name,
         description: def.description ?? '',
@@ -42,6 +55,7 @@ export class RegistryCatalogSource implements CatalogDataSource {
         portability: def.portability ?? 'ts',
         inputCount: Object.keys(def.inputs).length,
         outputCount: Object.keys(def.outputs).length,
+        manifest,
       });
     }
     return summaries;
@@ -62,6 +76,7 @@ export class RegistryCatalogSource implements CatalogDataSource {
       inputs: mapParams(def.inputs),
       outputs: mapParams(def.outputs),
       invoke: def.invoke ? { kind: def.invoke.kind, metadata: {} } : null,
+      manifest: toManifest(def),
     };
   }
 }

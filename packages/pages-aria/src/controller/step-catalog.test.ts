@@ -2,6 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { PagesActionCatalog, CatalogActionSummary, CatalogActionDetail } from './step-catalog.js';
 import './step-catalog.js';
 import type { CatalogDataSource } from './catalog-data-source.js';
+import type { PluginManifest } from '@casehubio/yaml-core/manifest';
+
+function summaryManifest(name: string, description = ''): PluginManifest {
+  return {
+    identity: { name, version: '0', coordinates: null },
+    capabilities: { provides: [{ namespace: 'step.primitive', name, constraint: null }], requires: [] },
+    discoverability: { description: description || null, intentPatterns: [], tags: [], inputSchema: null, outputSchema: null },
+    content: { mode: 'REFERENCED', format: 'java-plugin', location: null },
+    lifecycle: { status: 'ACTIVE', supersededBy: null },
+  };
+}
 
 class MockCatalogSource implements CatalogDataSource {
   constructor(
@@ -13,17 +24,18 @@ class MockCatalogSource implements CatalogDataSource {
   async fetchDetail(name: string): Promise<CatalogActionDetail | null> { return this.details.get(name) ?? null; }
 }
 
-const MOCK_ACTIONS = [
-  { name: 'check-compliance', description: 'Check doc compliance', invokeKind: 'rest', source: 'yaml', inputCount: 2, outputCount: 1 },
-  { name: 'mcp.send-email', description: 'Send an email via MCP', invokeKind: 'mcp', source: 'mcp', inputCount: 3, outputCount: 0 },
-  { name: 'run-audit', description: 'Run security audit script', invokeKind: 'script', source: 'script', inputCount: 1, outputCount: 2 },
+const MOCK_ACTIONS: CatalogActionSummary[] = [
+  { name: 'check-compliance', description: 'Check doc compliance', invokeKind: 'rest', source: 'yaml', portability: 'universal', inputCount: 2, outputCount: 1, manifest: summaryManifest('check-compliance', 'Check doc compliance') },
+  { name: 'mcp.send-email', description: 'Send an email via MCP', invokeKind: 'mcp', source: 'mcp', portability: 'ts', inputCount: 3, outputCount: 0, manifest: summaryManifest('mcp.send-email', 'Send an email via MCP') },
+  { name: 'run-audit', description: 'Run security audit script', invokeKind: 'script', source: 'script', portability: 'ts', inputCount: 1, outputCount: 2, manifest: summaryManifest('run-audit', 'Run security audit script') },
 ];
 
-const MOCK_DETAIL = {
+const MOCK_DETAIL: CatalogActionDetail = {
   name: 'check-compliance',
   description: 'Check doc compliance',
   invokeKind: 'rest',
   source: 'yaml',
+  portability: 'universal',
   inputs: {
     documentId: { type: 'STRING', required: true, defaultValue: null, allowedValues: null, format: null, description: 'Document identifier' },
     standard: { type: 'STRING', required: true, defaultValue: 'ISO-27001', allowedValues: ['ISO-27001', 'SOC-2', 'GDPR'], format: null, description: 'Compliance standard' },
@@ -32,6 +44,7 @@ const MOCK_DETAIL = {
     compliant: { type: 'BOOLEAN', required: false, defaultValue: null, allowedValues: null, format: null, description: 'Whether compliant' },
   },
   invoke: { kind: 'rest', metadata: { method: 'POST', url: 'https://api.example.com/compliance/check' } },
+  manifest: summaryManifest('check-compliance', 'Check doc compliance'),
 };
 
 function createCatalog(baseUrl = 'http://localhost:8080'): PagesActionCatalog {
@@ -53,7 +66,7 @@ function mockFetch() {
       }
       return Promise.resolve({
         ok: true,
-        json: async () => ({ data: { catalogActions: MOCK_ACTIONS } }),
+        json: async () => ({ data: { catalogActions: MOCK_ACTIONS.map(a => ({ ...a })) } }),
       });
     }
     if (typeof url === 'string' && url.includes('/playbook/catalog/execute')) {
@@ -259,17 +272,17 @@ describe('pages-action-catalog', () => {
 
   describe('multi-source merge', () => {
     const SOURCE_A_ACTIONS: CatalogActionSummary[] = [
-      { name: 'action-a', description: 'From source A', invokeKind: 'rest', source: 'registry', portability: 'universal', inputCount: 1, outputCount: 0 },
-      { name: 'shared-action', description: 'A version', invokeKind: 'rest', source: 'registry', portability: 'universal', inputCount: 2, outputCount: 1 },
+      { name: 'action-a', description: 'From source A', invokeKind: 'rest', source: 'registry', portability: 'universal', inputCount: 1, outputCount: 0, manifest: summaryManifest('action-a', 'From source A') },
+      { name: 'shared-action', description: 'A version', invokeKind: 'rest', source: 'registry', portability: 'universal', inputCount: 2, outputCount: 1, manifest: summaryManifest('shared-action', 'A version') },
     ];
     const SOURCE_B_ACTIONS: CatalogActionSummary[] = [
-      { name: 'action-b', description: 'From source B', invokeKind: 'mcp', source: 'graphql', portability: 'java', inputCount: 1, outputCount: 1 },
-      { name: 'shared-action', description: 'B version', invokeKind: 'graphql', source: 'graphql', portability: 'java', inputCount: 3, outputCount: 2 },
+      { name: 'action-b', description: 'From source B', invokeKind: 'mcp', source: 'graphql', portability: 'java', inputCount: 1, outputCount: 1, manifest: summaryManifest('action-b', 'From source B') },
+      { name: 'shared-action', description: 'B version', invokeKind: 'graphql', source: 'graphql', portability: 'java', inputCount: 3, outputCount: 2, manifest: summaryManifest('shared-action', 'B version') },
     ];
     const DETAIL_A: CatalogActionDetail = {
       name: 'action-a', description: 'From source A', invokeKind: 'rest', source: 'registry', portability: 'universal',
       inputs: { x: { type: 'STRING', required: true, defaultValue: null, allowedValues: null, format: null, description: null } },
-      outputs: {}, invoke: null,
+      outputs: {}, invoke: null, manifest: summaryManifest('action-a', 'From source A'),
     };
 
     it('merges actions from multiple sources', async () => {
@@ -335,8 +348,8 @@ describe('pages-action-catalog', () => {
       el = document.createElement('pages-action-catalog') as PagesActionCatalog;
       document.body.appendChild(el);
       const actions: CatalogActionSummary[] = [
-        { name: 'rest-action', description: 'Universal', invokeKind: 'rest', source: 'yaml', portability: 'universal', inputCount: 1, outputCount: 0 },
-        { name: 'ts-action', description: 'TS only', invokeKind: 'mcp', source: 'plugin', portability: 'ts', inputCount: 1, outputCount: 0 },
+        { name: 'rest-action', description: 'Universal', invokeKind: 'rest', source: 'yaml', portability: 'universal', inputCount: 1, outputCount: 0, manifest: summaryManifest('rest-action', 'Universal') },
+        { name: 'ts-action', description: 'TS only', invokeKind: 'mcp', source: 'plugin', portability: 'ts', inputCount: 1, outputCount: 0, manifest: summaryManifest('ts-action', 'TS only') },
       ];
       const source = new MockCatalogSource(actions, new Map(), 0);
       el.sources = [source];
@@ -353,7 +366,11 @@ describe('pages-action-catalog', () => {
     it('does not render portability badge when portability is empty', async () => {
       el = document.createElement('pages-action-catalog') as PagesActionCatalog;
       document.body.appendChild(el);
-      vi.stubGlobal('fetch', mockFetch());
+      const noPBActions = MOCK_ACTIONS.map(a => ({ ...a, portability: '' }));
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { catalogActions: noPBActions } }),
+      }));
       await el.loadCatalog();
       await el.updateComplete;
       const badges = el.shadowRoot!.querySelectorAll('.portability-badge:not(.filter-chip)');
@@ -363,9 +380,9 @@ describe('pages-action-catalog', () => {
 
   describe('portability filter', () => {
     const MIXED_ACTIONS: CatalogActionSummary[] = [
-      { name: 'rest-action', description: 'Universal', invokeKind: 'rest', source: 'yaml', portability: 'universal', inputCount: 1, outputCount: 0 },
-      { name: 'ts-action', description: 'TS only', invokeKind: 'mcp', source: 'plugin', portability: 'ts', inputCount: 1, outputCount: 0 },
-      { name: 'java-action', description: 'Java only', invokeKind: 'graphql', source: 'graphql', portability: 'java', inputCount: 2, outputCount: 1 },
+      { name: 'rest-action', description: 'Universal', invokeKind: 'rest', source: 'yaml', portability: 'universal', inputCount: 1, outputCount: 0, manifest: summaryManifest('rest-action', 'Universal') },
+      { name: 'ts-action', description: 'TS only', invokeKind: 'mcp', source: 'plugin', portability: 'ts', inputCount: 1, outputCount: 0, manifest: summaryManifest('ts-action', 'TS only') },
+      { name: 'java-action', description: 'Java only', invokeKind: 'graphql', source: 'graphql', portability: 'java', inputCount: 2, outputCount: 1, manifest: summaryManifest('java-action', 'Java only') },
     ];
 
     it('renders portability filter chips', async () => {
@@ -410,11 +427,11 @@ describe('pages-action-catalog', () => {
     const JAVA_DETAIL: CatalogActionDetail = {
       name: 'java-action', description: 'Java only', invokeKind: 'graphql', source: 'graphql', portability: 'java',
       inputs: { id: { type: 'STRING', required: true, defaultValue: null, allowedValues: null, format: null, description: null } },
-      outputs: {}, invoke: null,
+      outputs: {}, invoke: null, manifest: summaryManifest('java-action', 'Java only'),
     };
     const UNIVERSAL_DETAIL: CatalogActionDetail = {
       name: 'universal-action', description: 'Universal', invokeKind: 'rest', source: 'yaml', portability: 'universal',
-      inputs: {}, outputs: {}, invoke: null,
+      inputs: {}, outputs: {}, invoke: null, manifest: summaryManifest('universal-action', 'Universal'),
     };
 
     it('shows violation message for incompatible action', async () => {

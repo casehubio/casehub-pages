@@ -60,4 +60,34 @@ describe('createCatalogListHandler', () => {
     const detail = handler.detail('a');
     expect(detail!.portability).toBe('universal');
   });
+
+  it('list includes manifest constructed from definition', () => {
+    const handler = createCatalogListHandler(mockCatalog({ a: entry('a') }));
+    const summaries = handler.list();
+    expect(summaries[0]!.manifest).toBeDefined();
+    expect(summaries[0]!.manifest.identity.name).toBe('a');
+    expect(summaries[0]!.manifest.capabilities.provides[0]!.namespace).toBe('step.primitive');
+  });
+
+  it('detail includes manifest constructed from definition', () => {
+    const handler = createCatalogListHandler(mockCatalog({ a: entry('a') }));
+    const detail = handler.detail('a');
+    expect(detail!.manifest).toBeDefined();
+    expect(detail!.manifest.identity.name).toBe('a');
+  });
+
+  it('list uses entry manifest when present', () => {
+    const e = entry('a');
+    e.manifest = {
+      identity: { name: 'a', version: '1.0', coordinates: null },
+      capabilities: { provides: [{ namespace: 'step.primitive', name: 'a', constraint: null }], requires: [] },
+      discoverability: { description: 'custom', intentPatterns: [], tags: ['custom:tag'], inputSchema: null, outputSchema: null },
+      content: { mode: 'REFERENCED', format: 'java-plugin', location: null },
+      lifecycle: { status: 'ACTIVE', supersededBy: null },
+    };
+    const handler = createCatalogListHandler(mockCatalog({ a: e }));
+    const summaries = handler.list();
+    expect(summaries[0]!.manifest.identity.version).toBe('1.0');
+    expect(summaries[0]!.manifest.discoverability.tags).toContain('custom:tag');
+  });
 });
