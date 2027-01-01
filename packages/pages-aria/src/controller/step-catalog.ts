@@ -354,9 +354,9 @@ export class PagesActionCatalog extends LitElement {
         }),
       });
       if (!resp.ok) return;
-      const json = await resp.json();
+      const json = (await resp.json()) as { data?: { catalogActions?: (CatalogActionSummary & { manifest?: PluginManifest })[] } };
       const actions = json.data?.catalogActions ?? [];
-      this._actions = actions.map((a: CatalogActionSummary & { manifest?: PluginManifest }) => ({
+      this._actions = actions.map((a) => ({
         ...a,
         manifest: a.manifest ?? manifestFromFlat(a.name, a.description || null),
       }));
