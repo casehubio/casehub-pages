@@ -14,7 +14,7 @@ const EXAMPLES = [
 async function openStepWorkflows(page: import("@playwright/test").Page) {
   await page.goto("/");
   await page.locator("#sample-count").waitFor({ timeout: 10000 });
-  await page.locator('.sample-item:has-text("Step Workflows")').first().click();
+  await page.locator('.sample-item:has-text("Control Flow")').first().click();
   await page.locator("#sample-container").waitFor({ state: "visible" });
   await page.locator("#sw-run-btn").waitFor({ state: "visible", timeout: 10000 });
 }

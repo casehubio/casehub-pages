@@ -32,6 +32,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Scenario samples load their playbooks from casehubio/platform (copied by examples/scripts/copy-playbooks.js).
+      - name: Checkout platform playbooks
+        uses: actions/checkout@v4
+        with:
+          repository: casehubio/platform
+          path: .platform
+          sparse-checkout: playbooks/src/main/playbooks
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -46,6 +54,8 @@ jobs:
 
       - name: Build all (packages → components → examples)
         run: yarn build:prod
+        env:
+          PLATFORM_PLAYBOOKS_PATH: ${{ github.workspace }}/.platform/playbooks/src/main/playbooks
 
       - name: Install Playwright Chromium
         run: cd examples && npx playwright install chromium --with-deps

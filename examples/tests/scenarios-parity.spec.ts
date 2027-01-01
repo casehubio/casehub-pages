@@ -20,18 +20,16 @@ test.describe("Scenarios parity — all samples render", () => {
 });
 
 test.describe("Scenarios parity — step viewer assertions", () => {
-  test("Control Flow — renders if-else and match views", async ({ page }) => {
-    await openSample(page, "Control Flow");
+  // The step-viewer showcase moved from the Control Flow scenario into its own sample (c1af1420).
+  test("Step Viewer — renders if-else and match views", async ({ page }) => {
+    await openSample(page, "Step Viewer");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
 
-    const hasStepViewer = await page.evaluate(() => {
-      const target = document.getElementById("sample-target")!;
-      return (
-        target.querySelector("step-card, swim-lane-view, if-else-view, match-view") !== null
-      );
-    });
-    expect(hasStepViewer).toBe(true);
+    // The views live inside <pages-step-viewer>'s shadow root; Playwright locators pierce it.
+    await expect(
+      page.locator("#sample-target").locator("step-card, swim-lane-view, if-else-view, match-view").first(),
+    ).toBeAttached();
   });
 
   test("Step Modifiers — renders decorator badges", async ({ page }) => {

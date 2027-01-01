@@ -14,13 +14,15 @@ interface SamplesData {
   totalSamples: number;
   categories: Array<{
     category: string;
+    requiresServer?: boolean;
     samples: Sample[];
   }>;
 }
 
 const samplesPath = join(__dirname, "../dist/samples.json");
 const samples: SamplesData = JSON.parse(readFileSync(samplesPath, "utf-8"));
-const allSamples = samples.categories.flatMap((c) => c.samples);
+// Server-tab samples need the demo backend on :8090; server-parity.spec.ts covers them against the WS mock.
+const allSamples = samples.categories.filter((c) => !c.requiresServer).flatMap((c) => c.samples);
 
 const KNOWN_ERROR_SAMPLES = new Set<string>();
 

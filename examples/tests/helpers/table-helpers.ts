@@ -1,48 +1,21 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+
+// pages-data-table renders a role=grid of divs, not a <table>.
+const HEADER = '[role="columnheader"]';
+const BODY_ROW = '.row[role="row"]:not(.header)';
 
 export async function sortByColumn(
   page: Page,
   tableSelector: string,
   columnName: string
 ): Promise<void> {
-  await page.evaluate(
-    ({ selector, col }) => {
-      const table = document.querySelector(selector) as any;
-      if (!table?.shadowRoot)
-        throw new Error(`Table ${selector} not found or no shadow DOM`);
-      const headers = Array.from(table.shadowRoot.querySelectorAll("th"));
-      const target = headers.find(
-        (h: any) => h.textContent?.trim() === col
-      );
-      if (!target)
-        throw new Error(
-          `Column "${col}" not found in ${headers.map((h: any) => h.textContent).join(", ")}`
-        );
-      (target as HTMLElement).dispatchEvent(
-        new MouseEvent("click", {
-          bubbles: true,
-          cancelable: true,
-          view: window,
-        })
-      );
-    },
-    { selector: tableSelector, col: columnName }
-  );
-  await page.waitForFunction(
-    (sel) => {
-      const table = document.querySelector(sel) as HTMLElement & {
-        shadowRoot: ShadowRoot;
-      };
-      if (!table?.shadowRoot) return false;
-      return Array.from(table.shadowRoot.querySelectorAll("th")).some(
-        (h) =>
-          (h.textContent ?? "").includes("▲") ||
-          (h.textContent ?? "").includes("▼")
-      );
-    },
-    tableSelector,
-    { timeout: 5000 }
-  );
+  // Header labels are display names ("Name ▲"); match the column id case-insensitively.
+  const header = page
+    .locator(tableSelector)
+    .first()
+    .locator(HEADER, { hasText: new RegExp(`^\\s*${columnName}`, "i") });
+  await header.click();
+  await expect(header).not.toHaveAttribute("aria-sort", "none");
 }
 
 export async function clickNextPage(
@@ -52,31 +25,30 @@ export async function clickNextPage(
   const firstRowBefore = await page
     .locator(tableSelector)
     .first()
-    .evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }) => {
-      const row = table.shadowRoot.querySelector("tbody tr");
+    .evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }, rowSel: string) => {
+      const row = table.shadowRoot.querySelector(rowSel);
       return row?.textContent ?? "";
-    });
+    }, BODY_ROW);
   await page
     .locator(tableSelector)
     .first()
     .evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }) => {
-      const buttons = Array.from(
-        table.shadowRoot.querySelectorAll(".paging button")
-      ) as HTMLButtonElement[];
-      const nextBtn = buttons.find((b) => b.title === "Next page");
+      const nextBtn = table.shadowRoot.querySelector<HTMLButtonElement>(
+        'button[aria-label="Next page"]'
+      );
       if (!nextBtn) throw new Error("Next page button not found");
       nextBtn.click();
     });
   await page.waitForFunction(
-    ({ sel, before }) => {
+    ({ sel, before, rowSel }) => {
       const table = document.querySelector(sel) as HTMLElement & {
         shadowRoot: ShadowRoot;
       };
       if (!table?.shadowRoot) return false;
-      const row = table.shadowRoot.querySelector("tbody tr");
+      const row = table.shadowRoot.querySelector(rowSel);
       return (row?.textContent ?? "") !== before;
     },
-    { sel: tableSelector, before: firstRowBefore },
+    { sel: tableSelector, before: firstRowBefore, rowSel: BODY_ROW },
     { timeout: 5000 }
   );
 }
@@ -90,14 +62,12 @@ export async function hasSortIndicator(
     .locator(tableSelector)
     .first()
     .evaluate(
-      (table: HTMLElement & { shadowRoot: ShadowRoot }, col: string) => {
-        const headers = Array.from(table.shadowRoot.querySelectorAll("th"));
-        const target = headers.find((h) => h.textContent?.includes(col));
-        if (!target) return false;
-        const text = target.textContent || "";
-        return text.includes("▲") || text.includes("▼");
+      (table: HTMLElement & { shadowRoot: ShadowRoot }, { col, header }) => {
+        const headers = Array.from(table.shadowRoot.querySelectorAll(header));
+        const target = headers.find((h) => h.textContent?.toLowerCase().includes(col.toLowerCase()));
+        return (target?.getAttribute("aria-sort") ?? "none") !== "none";
       },
-      columnName
+      { col: columnName, header: HEADER }
     );
 }
 
@@ -108,7 +78,7 @@ export async function getTableRowCount(
   return page
     .locator(tableSelector)
     .first()
-    .evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }) => {
-      return table.shadowRoot.querySelectorAll("tbody tr").length;
-    });
+    .evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }, rowSel: string) => {
+      return table.shadowRoot.querySelectorAll(rowSel).length;
+    }, BODY_ROW);
 }

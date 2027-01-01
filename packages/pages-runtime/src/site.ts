@@ -54,7 +54,7 @@ import {
     updateFilter
 } from "./cross-filter.js";
 import type {ComponentViewState} from "./component-view-state.js";
-import {createComponentViewState, updatePage, updateSort, updateTextFilter} from "./component-view-state.js";
+import {createComponentViewState, getComponentState, updatePage, updateSort, updateTextFilter} from "./component-view-state.js";
 import {createDataScopeRegistry, getDataScope, hasDataScope} from "./data-scope-registry.js";
 import {createSaveConfigRegistry, getSaveConfig} from "./save-config-registry.js";
 import {clearEditState, createEditState, getEditState, isAnyDirty, isDirty, updateEditState} from "./edit-state.js";
@@ -202,7 +202,8 @@ export async function loadSite(
   if (!options?.themeName) {
     let el: HTMLElement | null = target;
     while (el) {
-      const match = el.className.match?.(/pages-theme-(.+)-(dark|light)/);
+      // Match one class token: a greedy `.+` spanned several theme classes ("light pages-theme-default").
+      const match = el.className.match?.(/(?:^|\s)pages-theme-(\S+)-(dark|light)(?:\s|$)/);
       if (match) { themeBaseName = match[1]!; themeMode = match[2]!; break; }
       el = el.parentElement;
     }
@@ -866,6 +867,8 @@ export async function loadSite(
 
     const entry = registry.get(componentId);
     if (!entry?.vizElement || !entry.originalLookup) return;
+    // The table emits its initial empty filter on first render; that must not reset a page restored from the URL.
+    if ((text || undefined) === getComponentState(componentViewState, componentId)?.textFilter) return;
 
     updateTextFilter(componentViewState, componentId, text || undefined);
     updatePage(componentViewState, componentId, 0);

@@ -240,6 +240,22 @@ pages:
     lightSite.dispose();
     document.body.removeChild(target);
   });
+
+  it("inherits the theme from one ancestor class token when several theme classes are present", async () => {
+    const host = document.createElement("div");
+    host.className = "pages-theme-light pages-theme-nord-dark";
+    const target = document.createElement("div");
+    host.appendChild(target);
+    document.body.appendChild(host);
+    const site = await loadSite(target, `
+pages:
+  - components:
+      - html: "inherit"
+`);
+    expect(target.classList.contains("pages-theme-nord-dark")).toBe(true);
+    site.dispose();
+    document.body.removeChild(host);
+  });
 });
 
 describe("loadSite — lazy rendering and registry eviction", () => {

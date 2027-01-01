@@ -12,7 +12,7 @@ const EXAMPLES = [
 async function openCoordinationPrimitives(page: import("@playwright/test").Page) {
   await page.goto("/");
   await page.locator("#sample-count").waitFor({ timeout: 10000 });
-  await page.locator('.sample-item:has-text("Coordination Primitives")').first().click();
+  await page.locator('.sample-item:has-text("Shared State")').first().click();
   await page.locator("#sample-container").waitFor({ state: "visible" });
   await page.locator("#cp-run-btn").waitFor({ state: "visible", timeout: 10000 });
 }

@@ -63,12 +63,12 @@ test.describe("Charts parity", () => {
     expectNoErrors(statuses);
   });
 
-  test("SPI Broadening — renders chart with SPI data", async ({ page }) => {
+  test("SPI Broadening — renders the service graph", async ({ page }) => {
     await openSample(page, "SPI Broadening");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
-    const charts = await countRenderedCharts(page);
-    expect(charts).toBeGreaterThanOrEqual(1);
+    // The sample is a graph-canvas of services now, not a chart.
+    await expect(page.locator("#sample-target pages-graph-canvas")).toBeVisible();
   });
 
   test("Timeline and Graph — renders both timeline and graph", async ({ page }) => {

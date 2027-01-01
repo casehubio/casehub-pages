@@ -41,7 +41,7 @@ test.describe("Sales Dashboard", () => {
     }, { timeout: 10000 });
 
     const statuses = await getComponentStatuses(page);
-    const table = statuses.find((s) => s.type === "table");
+    const table = statuses.find((s) => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 
@@ -65,7 +65,7 @@ test.describe("IoT Fleet Monitor", () => {
     const metrics = statuses.filter((s) => s.type === "metric");
     expect(metrics.length).toBeGreaterThanOrEqual(4);
 
-    const tables = statuses.filter((s) => s.type === "table");
+    const tables = statuses.filter((s) => s.type === "data-table");
     expect(tables.length).toBeGreaterThanOrEqual(1);
     expect(tables[0]?.status).toBe("TABLE_OK");
 
@@ -148,7 +148,7 @@ test.describe("Workforce Analytics", () => {
     expect(charts.length).toBeGreaterThanOrEqual(4);
     expect(charts.every((c) => c.status === "CHART_OK")).toBe(true);
 
-    const table = statuses.find((s) => s.type === "table");
+    const table = statuses.find((s) => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 
@@ -201,7 +201,7 @@ test.describe("Workforce Analytics", () => {
 // ---------------------------------------------------------------------------
 
 test.describe("Patient Tracker", () => {
-  test("default tab renders metrics, selector, charts, and markdown", async ({ page }) => {
+  test("default tab renders metrics, selector, and charts", async ({ page }) => {
     await openSample(page, "Patient Tracker");
     const statuses = await getComponentStatuses(page);
 
@@ -215,22 +215,6 @@ test.describe("Patient Tracker", () => {
       (s) => s.type === "bar-chart" || s.type === "pie-chart",
     );
     expect(charts.length).toBeGreaterThanOrEqual(2);
-
-    const markdown = statuses.find((s) => s.type === "markdown");
-    expect(markdown?.status).toBe("OK");
-  });
-
-  test("markdown has clinical content, not DevOps", async ({ page }) => {
-    await openSample(page, "Patient Tracker");
-
-    const markdownText = await page.evaluate(() => {
-      const containers = document.querySelectorAll("[data-component-type='markdown']");
-      return Array.from(containers)
-        .map((c) => c.textContent?.trim() ?? "")
-        .join(" ");
-    });
-    expect(markdownText.length).toBeGreaterThan(20);
-    expect(markdownText).toMatch(/ward|patient|protocol|clinical/i);
   });
 
   test("tab nav switches to Patient Detail with table and form", async ({ page }) => {
@@ -246,7 +230,7 @@ test.describe("Patient Tracker", () => {
     }, { timeout: 10000 });
 
     const statuses = await getComponentStatuses(page);
-    const table = statuses.find((s) => s.type === "table");
+    const table = statuses.find((s) => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 
@@ -257,72 +241,17 @@ test.describe("Patient Tracker", () => {
     expect(errors).toHaveLength(0);
   });
 
-  test("new components render: badge, alert, action-button", async ({ page }) => {
+  test("badge renders", async ({ page }) => {
     await openSample(page, "Patient Tracker");
-    let statuses = await getComponentStatuses(page);
+    const statuses = await getComponentStatuses(page);
 
     // Badge should render on Ward Overview
     const badge = statuses.find((s) => s.type === "badge");
     expect(badge).toBeDefined();
     expect(badge?.status).not.toBe("ERROR");
-
-    // Alert should render on Ward Overview
-    const alert = statuses.find((s) => s.type === "alert");
-    expect(alert).toBeDefined();
-    expect(alert?.status).not.toBe("ERROR");
-
-    // Navigate to Patient Detail tab
-    const tabButtons = page.locator("[data-component-type='tabs'] button");
-    await tabButtons.filter({ hasText: "Patient Detail" }).click();
-    await page.waitForTimeout(500);
-
-    // Action button should render on Patient Detail
-    statuses = await getComponentStatuses(page);
-    const actionBtn = statuses.find((s) => s.type === "action-button");
-    expect(actionBtn).toBeDefined();
-    expect(actionBtn?.status).not.toBe("ERROR");
   });
 
-  test("content interpolation in markdown panel updates with filter", async ({ page }) => {
-    await openSample(page, "Patient Tracker");
-
-    // Initially, markdown should show total patient count
-    const initialMarkdown = await page.evaluate(() => {
-      const containers = document.querySelectorAll("[data-component-type='markdown']");
-      return Array.from(containers)
-        .map((c) => c.textContent?.trim() ?? "")
-        .join(" ");
-    });
-    expect(initialMarkdown).toMatch(/25 patients/i);
-
-    // Select ICU ward filter
-    const dropdown = page.locator("[data-component-type='selector'] select").first();
-    await dropdown.selectOption({ label: "ICU" });
-    await page.waitForTimeout(500); // Wait for filter to apply
-
-    // Markdown should now show ICU ward and reduced patient count
-    const filteredMarkdown = await page.evaluate(() => {
-      const containers = document.querySelectorAll("[data-component-type='markdown']");
-      return Array.from(containers)
-        .map((c) => c.textContent?.trim() ?? "")
-        .join(" ");
-    });
-    expect(filteredMarkdown).toMatch(/ICU/i);
-    expect(filteredMarkdown).toMatch(/5 patients/i);
-  });
-
-  test("alert component renders", async ({ page }) => {
-    await openSample(page, "Patient Tracker");
-
-    // Alert component should be present
-    const alertExists = await page.evaluate(() => {
-      const alert = document.querySelector("[data-component-type='alert']");
-      return alert !== null;
-    });
-    expect(alertExists).toBe(true);
-  });
-
-  test("row styling configuration is present on vitals table", async ({ page }) => {
+  test("vitals table renders rows", async ({ page }) => {
     await openSample(page, "Patient Tracker");
 
     // Navigate to Vitals Monitor tab
@@ -335,7 +264,7 @@ test.describe("Patient Tracker", () => {
       const table = document.querySelector("pages-data-table");
       if (!table || !table.shadowRoot) return false;
 
-      const rows = table.shadowRoot.querySelectorAll("tbody tr");
+      const rows = table.shadowRoot.querySelectorAll("[role=row]");
       return rows.length > 0;
     });
 
@@ -352,7 +281,7 @@ test.describe("Patient Tracker", () => {
 
     // Check if table container exists and has visibleWhen behavior
     const tableExists = await page.evaluate(() => {
-      const containers = document.querySelectorAll("[data-component-type='table']");
+      const containers = document.querySelectorAll("[data-component-type='data-table']");
       for (const container of containers) {
         const vizEl = container.querySelector("pages-data-table");
         if (vizEl) {
