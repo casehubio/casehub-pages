@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { sortByColumn as sortTableByColumn, hasSortIndicator } from "./helpers";
 
 /**
  * View State Persistence Tests — Verify URL serialization and restoration
@@ -38,73 +39,12 @@ async function getHash(page: import("@playwright/test").Page): Promise<string> {
 }
 
 /**
- * Helper: Click a table header to sort by that column.
- * Tables are web components with shadow DOM.
- */
-async function sortTableByColumn(
-  page: import("@playwright/test").Page,
-  tableSelector: string,
-  columnName: string,
-) {
-  // Click via page.evaluate to trigger the event handler
-  await page.evaluate(
-    ({ selector, col }) => {
-      const table = document.querySelector(selector) as any;
-      if (!table || !table.shadowRoot) {
-        throw new Error(`Table ${selector} not found or no shadow DOM`);
-      }
-      const headers = Array.from(table.shadowRoot.querySelectorAll("th"));
-      const targetHeader = headers.find((h: any) => h.textContent?.trim() === col);
-      if (!targetHeader) {
-        throw new Error(`Column header "${col}" not found in ${headers.map((h: any) => h.textContent).join(", ")}`);
-      }
-      // Dispatch a real click event
-      const event = new MouseEvent("click", { bubbles: true, cancelable: true, view: window });
-      (targetHeader as HTMLElement).dispatchEvent(event);
-    },
-    { selector: tableSelector, col: columnName },
-  );
-  await page.waitForFunction(
-    (sel) => {
-      const table = document.querySelector(sel) as HTMLElement & { shadowRoot: ShadowRoot };
-      if (!table?.shadowRoot) return false;
-      return Array.from(table.shadowRoot.querySelectorAll("th")).some(
-        (h) => (h.textContent ?? "").includes("▲") || (h.textContent ?? "").includes("▼")
-      );
-    },
-    tableSelector,
-    { timeout: 5000 }
-  );
-}
-
-/**
- * Helper: Check if a table column has sort indicator (▲ or ▼).
- */
-async function hasSortIndicator(
-  page: import("@playwright/test").Page,
-  tableSelector: string,
-  columnName: string,
-): Promise<boolean> {
-  return page.locator(tableSelector).first().evaluate(
-    (table: HTMLElement & { shadowRoot: ShadowRoot }, col: string) => {
-      const headers = Array.from(table.shadowRoot.querySelectorAll("th"));
-      const targetHeader = headers.find((h) => h.textContent?.includes(col));
-      if (!targetHeader) return false;
-      const text = targetHeader.textContent || "";
-      return text.includes("▲") || text.includes("▼");
-    },
-    columnName,
-  );
-}
-
-/**
  * Helper: Click pagination next button.
  */
 async function clickNextPage(page: import("@playwright/test").Page, tableSelector: string) {
   await page.locator(tableSelector).first().evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }) => {
-    const buttons = Array.from(table.shadowRoot.querySelectorAll(".paging button")) as HTMLButtonElement[];
-    const nextBtn = buttons.find(b => b.title === "Next page");
-    if (!nextBtn) throw new Error("Next button not found. Found buttons: " + buttons.map(b => b.title || b.textContent).join(", "));
+    const nextBtn = table.shadowRoot.querySelector<HTMLButtonElement>('button[aria-label="Next page"]');
+    if (!nextBtn) throw new Error("Next page button not found");
     nextBtn.click();
   });
   await page.waitForFunction(
@@ -228,8 +168,8 @@ test.describe("View State Persistence", () => {
     const page2Table = tables.nth(tableCount > 1 ? 1 : 0);
 
     await page2Table.evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }) => {
-      const headers = Array.from(table.shadowRoot.querySelectorAll("th"));
-      const nameHeader = headers.find((h) => h.textContent?.includes("name"));
+      const headers = Array.from(table.shadowRoot.querySelectorAll('[role="columnheader"]'));
+      const nameHeader = headers.find((h) => h.textContent?.toLowerCase().includes("name"));
       if (!nameHeader) throw new Error("name column not found");
       (nameHeader as HTMLElement).click();
     });
@@ -257,8 +197,8 @@ test.describe("View State Persistence", () => {
 
     // Check that sort indicator is NOT present (sort was not persisted)
     const hasSortArrow = await page2Table.evaluate((table: HTMLElement & { shadowRoot: ShadowRoot }) => {
-      const headers = Array.from(table.shadowRoot.querySelectorAll("th"));
-      return headers.some((h) => (h.textContent || "").includes("▲") || (h.textContent || "").includes("▼"));
+      const headers = Array.from(table.shadowRoot.querySelectorAll('[role="columnheader"]'));
+      return headers.some((h) => (h.getAttribute("aria-sort") ?? "none") !== "none");
     });
     expect(hasSortArrow).toBe(false);
   });

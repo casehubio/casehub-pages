@@ -42,12 +42,13 @@ export async function getComponentStatuses(
         type === "html" || type === "title" || type === "markdown" ||
         type === "alert" || type === "action-button" || type === "badge"
       ) {
-        const hasContent = container.textContent!.trim().length > 0;
+        // alert/badge/action-button render their text inside a shadow root.
+        const text = (container.textContent ?? "") + (container.firstElementChild?.shadowRoot?.textContent ?? "");
         results.push({
           type,
           id,
-          status: hasContent ? "OK" : "EMPTY",
-          detail: container.textContent!.trim().substring(0, 50),
+          status: text.trim().length > 0 ? "OK" : "EMPTY",
+          detail: text.trim().substring(0, 50),
         });
         continue;
       }
@@ -78,8 +79,9 @@ export async function getComponentStatuses(
         results.push({
           type, id, status: "CHART_OK", detail: "echarts canvas",
         });
-      } else if (vizEl.shadowRoot?.querySelector("table")) {
-        const rows = vizEl.shadowRoot.querySelectorAll("tr").length;
+      } else if (vizEl.shadowRoot?.querySelector("table, [role=grid]")) {
+        // pages-data-table renders a div[role=grid] rather than a <table>.
+        const rows = vizEl.shadowRoot.querySelectorAll("tr, [role=row]").length;
         results.push({
           type, id, status: "TABLE_OK", detail: `${rows} rows`,
         });
@@ -146,7 +148,8 @@ export async function countRenderedCharts(page: Page): Promise<number> {
     let count = 0;
     const charts = target.querySelectorAll(
       "pages-bar-chart, pages-line-chart, pages-area-chart, pages-pie-chart, " +
-        "pages-scatter-chart, pages-bubble-chart, pages-timeseries, pages-meter"
+        "pages-scatter-chart, pages-bubble-chart, pages-timeseries, pages-meter, " +
+        "pages-heatmap-chart, pages-treemap-chart"
     );
     for (const chart of charts) {
       if (chart.shadowRoot?.querySelector("canvas")) count++;

@@ -11,13 +11,10 @@ test.describe("Forms parity", () => {
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
 
-    const hasInputs = await page.evaluate(() => {
-      const target = document.getElementById("sample-target")!;
-      const form = target.querySelector("pages-schema-form");
-      if (!form?.shadowRoot) return false;
-      return form.shadowRoot.querySelectorAll("input, select, textarea").length > 0;
-    });
-    expect(hasInputs).toBe(true);
+    // Fields render inside a nested pages-property-palette; locators pierce shadow roots.
+    await expect(
+      page.locator("#sample-target pages-schema-form").locator("input, select, textarea").first()
+    ).toBeAttached();
   });
 
   test("Contact Manager — renders form with input fields", async ({ page }) => {

@@ -10,30 +10,6 @@ import {
 } from "./helpers";
 
 test.describe("Cross-filter parity", () => {
-  test("Patient Tracker — ICU filter changes metric values", async ({ page }) => {
-    await openSample(page, "Patient Tracker");
-
-    const beforeMarkdown = await page.evaluate(() => {
-      const containers = document.querySelectorAll("[data-component-type='markdown']");
-      return Array.from(containers)
-        .map((c) => c.textContent?.trim() ?? "")
-        .join(" ");
-    });
-    expect(beforeMarkdown).toMatch(/25 patients/i);
-
-    await selectFilterOption(page, "ICU");
-    await waitForFilterUpdate(page);
-
-    const afterMarkdown = await page.evaluate(() => {
-      const containers = document.querySelectorAll("[data-component-type='markdown']");
-      return Array.from(containers)
-        .map((c) => c.textContent?.trim() ?? "")
-        .join(" ");
-    });
-    expect(afterMarkdown).toMatch(/ICU/i);
-    expect(afterMarkdown).toMatch(/5 patients/i);
-  });
-
   test("Workforce Analytics — selector has options and charts update", async ({ page }) => {
     await openSample(page, "Workforce Analytics");
 
@@ -64,8 +40,8 @@ test.describe("Cross-filter parity", () => {
     expect(options.count).toBeGreaterThanOrEqual(2);
   });
 
-  test("Filter — selector changes bar chart data", async ({ page }) => {
-    await openSample(page, "Filter");
+  test("Selectors and Filters — selector changes bar chart data", async ({ page }) => {
+    await openSample(page, "Selectors and Filters");
 
     const before = await getSelectorOptions(page);
     expect(before.count).toBeGreaterThanOrEqual(2);

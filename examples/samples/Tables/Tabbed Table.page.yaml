@@ -14,13 +14,21 @@ datasets:
       - id: role
         type: LABEL
 pages:
-  - tabs:
-      - name: Team
-        components:
-          - type: data-table
-            properties:
-              lookup:
-                uuid: team
-      - name: Summary
-        components:
-          - html: "<div style='padding: 20px'>Summary view placeholder</div>"
+  - name: Tabbed Table
+    grid:
+      - at: {x: 0, y: 0, w: 12, h: 1}
+        type: tabs
+        properties:
+          targetPage: true
+        tabs:
+          Team:
+            components:
+              - type: data-table
+                properties:
+                  lookup:
+                    uuid: team
+          Summary:
+            components:
+              - type: html
+                properties:
+                  content: "<div style='padding: 20px'>Summary view placeholder</div>"

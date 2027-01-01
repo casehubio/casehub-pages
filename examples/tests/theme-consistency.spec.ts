@@ -1,12 +1,23 @@
 import { test, expect } from "@playwright/test";
-import { openSampleNoData } from "./helpers";
+import { openSampleNoData, setGalleryMode } from "./helpers";
+
+// The gallery applies `pages-theme-<family>-<mode>` (e.g. pages-theme-casehub-light) to #sample-target.
+async function sampleMode(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
+    const classes = [...document.getElementById("sample-target")!.classList];
+    return {
+      hasLight: classes.some((c) => /^pages-theme-.+-light$/.test(c)),
+      hasDark: classes.some((c) => /^pages-theme-.+-dark$/.test(c)),
+    };
+  });
+}
 
 const DARK_MODE_DASHBOARDS = [
   "DarkMode",
   "Fleet Monitor",
   "Quarkus Monitoring",
   "Kepler Metrics",
-  "ModelMeshMetrics",
+  "ModelMesh Metrics",
   "FIFA 2022 Goals",
 ];
 
@@ -14,14 +25,9 @@ test.describe("Theme consistency — gallery mode overrides YAML mode", () => {
   for (const name of DARK_MODE_DASHBOARDS) {
     test(`${name} — renders light when gallery is in light mode`, async ({ page }) => {
       await openSampleNoData(page, name);
+      await setGalleryMode(page, "light");
 
-      const sampleTheme = await page.evaluate(() => {
-        const target = document.getElementById("sample-target")!;
-        return {
-          hasLight: target.classList.contains("pages-theme-light"),
-          hasDark: target.classList.contains("pages-theme-dark"),
-        };
-      });
+      const sampleTheme = await sampleMode(page);
 
       expect(
         sampleTheme.hasLight,
@@ -37,16 +43,10 @@ test.describe("Theme consistency — gallery mode overrides YAML mode", () => {
   test("Fleet Monitor — switches to dark when gallery toggles dark", async ({ page }) => {
     await openSampleNoData(page, "Fleet Monitor");
 
-    // Toggle to dark
-    await page.locator("#theme-toggle").click();
+    await setGalleryMode(page, "light");
+    await setGalleryMode(page, "dark");
 
-    const sampleTheme = await page.evaluate(() => {
-      const target = document.getElementById("sample-target")!;
-      return {
-        hasLight: target.classList.contains("pages-theme-light"),
-        hasDark: target.classList.contains("pages-theme-dark"),
-      };
-    });
+    const sampleTheme = await sampleMode(page);
 
     expect(sampleTheme.hasDark).toBe(true);
     expect(sampleTheme.hasLight).toBe(false);
@@ -55,17 +55,10 @@ test.describe("Theme consistency — gallery mode overrides YAML mode", () => {
   test("Fleet Monitor — toggles back to light correctly", async ({ page }) => {
     await openSampleNoData(page, "Fleet Monitor");
 
-    // Toggle dark then back to light
-    await page.locator("#theme-toggle").click();
-    await page.locator("#theme-toggle").click();
+    await setGalleryMode(page, "dark");
+    await setGalleryMode(page, "light");
 
-    const sampleTheme = await page.evaluate(() => {
-      const target = document.getElementById("sample-target")!;
-      return {
-        hasLight: target.classList.contains("pages-theme-light"),
-        hasDark: target.classList.contains("pages-theme-dark"),
-      };
-    });
+    const sampleTheme = await sampleMode(page);
 
     expect(sampleTheme.hasLight).toBe(true);
     expect(sampleTheme.hasDark).toBe(false);

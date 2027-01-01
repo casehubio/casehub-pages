@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 export async function switchToTab(
   page: Page,
@@ -42,4 +42,13 @@ export async function switchToSidebarPage(
 
 export async function getHash(page: Page): Promise<string> {
   return page.evaluate(() => window.location.hash);
+}
+
+/** Switches the gallery between light and dark via the compact <pages-theme-picker>. */
+export async function setGalleryMode(page: Page, mode: "light" | "dark"): Promise<void> {
+  const picker = page.locator("pages-theme-picker");
+  await picker.getByRole("button", { name: "Theme settings" }).click();
+  await picker.getByRole("button", { name: mode === "light" ? /Light/ : /Dark/ }).click();
+  await expect(page.locator("html")).toHaveClass(new RegExp(`pages-theme-[a-z-]+-${mode}\\b`));
+  await page.keyboard.press("Escape");
 }

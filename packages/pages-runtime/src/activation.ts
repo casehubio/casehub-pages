@@ -850,6 +850,9 @@ export function createActivationCallback(
           signal: options?.abortSignal,
           existingContainer: wsRef?.rootContainer,
         });
+        // Container.mount() replaces the host's cssText; keep the overlay out of the flex flow so the centre gets the height.
+        overlayContainer.style.position = "absolute";
+        overlayContainer.style.inset = "0";
 
         const showOrganisers = depth > 0 ? props.organisers === true : props.organisers !== false;
         if (showOrganisers && handle.containerToolbar) {

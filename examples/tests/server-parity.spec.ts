@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openSampleNoData, getComponentStatuses, expectNoErrors } from "./helpers";
+import { clickSample, openSampleNoData, getComponentStatuses, expectNoErrors } from "./helpers";
 
 test.describe("Server parity — WS-based samples (mocked)", () => {
   test.beforeEach(async ({ page }) => {
@@ -84,9 +84,11 @@ test.describe("Server parity — WS-based samples (mocked)", () => {
 
 test.describe("Server parity — Apps Within Apps", () => {
   test("Apps Within Apps — renders nested application", async ({ page }) => {
-    await openSampleNoData(page, "Apps Within Apps");
-    const statuses = await getComponentStatuses(page);
-    expectNoErrors(statuses);
+    // This sample is a standalone page (apps-demo.html) shown in an iframe, not a YAML site.
+    await page.goto("/");
+    await page.locator("#sample-count").waitFor();
+    await clickSample(page, "Apps Within Apps");
+    await expect(page.locator("#sample-target[data-loaded] iframe")).toBeVisible();
   });
 });
 

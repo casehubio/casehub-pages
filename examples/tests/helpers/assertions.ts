@@ -30,7 +30,7 @@ export function expectChartOk(statuses: ComponentStatus[], type: string): void {
 }
 
 export function expectTableOk(statuses: ComponentStatus[]): void {
-  const tables = expectComponentType(statuses, "table");
+  const tables = expectComponentType(statuses, "data-table");
   for (const table of tables) {
     expect(
       table.status,

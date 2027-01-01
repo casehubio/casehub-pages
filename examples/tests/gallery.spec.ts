@@ -37,19 +37,6 @@ test.describe("Charts", () => {
   });
 });
 
-test.describe("Filter", () => {
-  test("renders selector and bar chart", async ({ page }) => {
-    await openSample(page, "Filter");
-    const statuses = await getComponentStatuses(page);
-
-    const selector = statuses.find(s => s.type === "selector");
-    expect(selector?.status).toBe("RENDERED");
-
-    const chart = statuses.find(s => s.type === "bar-chart");
-    expect(chart?.status).toBe("CHART_OK");
-  });
-});
-
 test.describe("Selectors and Filters", () => {
   test("renders selector and chart on default tab", async ({ page }) => {
     await openSample(page, "Selectors and Filters");
@@ -98,55 +85,23 @@ test.describe("Histogram", () => {
 });
 
 test.describe("Most Spoken Languages", () => {
-  test("renders HTML title, bar chart, and table", async ({ page }) => {
+  test("renders bar chart and table", async ({ page }) => {
     await openSample(page, "Most Spoken Languages");
     const statuses = await getComponentStatuses(page);
-
-    const html = statuses.find(s => s.type === "html");
-    expect(html?.status).toBe("OK");
 
     const chart = statuses.find(s => s.type === "bar-chart");
     expect(chart?.status).toBe("CHART_OK");
 
-    const table = statuses.find(s => s.type === "table");
+    const table = statuses.find(s => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 });
 
-test.describe("Global Lookup Operation", () => {
-  test("renders charts with global default lookup", async ({ page }) => {
-    await openSample(page, "Global Lookup Operation");
-    const charts = await countRenderedCharts(page);
-    expect(charts).toBeGreaterThanOrEqual(1);
-
-    // No errors on any component
-    const statuses = await getComponentStatuses(page);
-    const errors = statuses.filter(s => s.status === "ERROR");
-    expect(errors).toHaveLength(0);
-  });
-});
-
 test.describe("Column with rows", () => {
-  test("renders all three chart types from nested layout", async ({ page }) => {
-    await openSample(page, "Column with rows");
+  test("renders both chart types from nested layout", async ({ page }) => {
+    await openSample(page, "Column with Rows");
     const charts = await countRenderedCharts(page);
-    expect(charts).toBe(3); // bar-chart, pie-chart, meter
-  });
-});
-
-test.describe("Global Column settings", () => {
-  test("renders charts with global defaults and inline content", async ({ page }) => {
-    await openSample(page, "Global Column settings");
-    const statuses = await getComponentStatuses(page);
-
-    const unknowns = statuses.filter(s => s.status === "NO_ELEMENT" && s.type === "unknown");
-    expect(unknowns).toHaveLength(0);
-
-    // Should have table and bar-chart components with data
-    const dataComponents = statuses.filter(s =>
-      s.status === "CHART_OK" || s.status === "TABLE_OK" || s.status === "RENDERED"
-    );
-    expect(dataComponents.length).toBeGreaterThan(0);
+    expect(charts).toBe(2); // bar-chart, pie-chart
   });
 });
 
@@ -158,7 +113,7 @@ test.describe("Github Repositories (external API + JSONata)", () => {
     const chart = statuses.find(s => s.type === "bar-chart");
     expect(chart?.status).toBe("CHART_OK");
 
-    const table = statuses.find(s => s.type === "table");
+    const table = statuses.find(s => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 });
@@ -186,18 +141,6 @@ test.describe("Google Spreadsheet (external API)", () => {
     await openSample(page, "Google Spreadsheet");
     const charts = await countRenderedCharts(page);
     expect(charts).toBeGreaterThanOrEqual(1);
-  });
-});
-
-test.describe("Table sample (external API)", () => {
-  test("renders bar chart and table from GitHub Gists", async ({ page }) => {
-    await openSample(page, "Table");
-    const statuses = await getComponentStatuses(page);
-
-    const dataComponents = statuses.filter(s =>
-      s.status === "CHART_OK" || s.status === "TABLE_OK"
-    );
-    expect(dataComponents.length).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -270,12 +213,12 @@ test.describe("Carousel and Stack", () => {
     await page.waitForFunction(() => {
       const target = document.getElementById("sample-target");
       const dt = target?.querySelector("pages-data-table");
-      return dt?.shadowRoot?.querySelector("table") !== null;
+      return !!dt?.shadowRoot?.querySelector("[role=grid]");
     }, { timeout: 10000 });
 
     const tableRows = await page.evaluate(() => {
       const dt = document.getElementById("sample-target")!.querySelector("pages-data-table");
-      return dt?.shadowRoot?.querySelectorAll("tr").length ?? 0;
+      return dt?.shadowRoot?.querySelectorAll("[role=row]").length ?? 0;
     });
     expect(tableRows).toBeGreaterThan(1);
   });

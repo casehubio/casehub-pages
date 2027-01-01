@@ -10,6 +10,8 @@ let discoveredAppsCategory = null;
 function stripTs(src) {
     return src
         .replace(/^import\s+type\s+.*?;\s*$/gm, '')
+        // shortcut: only lit's html is mapped; export more from casehub-entry.ts if a sample needs it.
+        .replace(/^import\s*\{\s*html\s*\}\s*from\s*['"]lit['"];\s*$/gm, 'const html = window.casehubPages.litHtml;')
         .replace(/^import\s*\{[^}]*\}\s*from\s*['"][^'"]+['"];\s*$/gm, '')
         .replace(/^export\s+/gm, '')
         .replace(/\bas\s+\w+(?:<[^>]*>)?/g, '')
@@ -435,6 +437,8 @@ function applyPropertyOverrides(yamlText) {
 
 // Load sample in target div using pages loadSite
 async function loadSampleInTarget(samplePath) {
+    // E2E tests wait for this flag instead of guessing when rendering is done.
+    delete sampleTarget.dataset.loaded;
     try {
         // HTML samples load via iframe
         if (samplePath.endsWith('.html')) {
@@ -445,6 +449,7 @@ async function loadSampleInTarget(samplePath) {
             iframe.src = samplePath;
             iframe.style.cssText = 'width:100%;height:100%;border:none;min-height:600px;';
             sampleTarget.appendChild(iframe);
+            sampleTarget.dataset.loaded = 'true';
             return;
         }
 
@@ -468,6 +473,7 @@ async function loadSampleInTarget(samplePath) {
             const currentTheme = casehubPages.getTheme() || 'casehub-dark';
             currentSite.setTheme(currentTheme.endsWith('-dark') ? 'dark' : 'light');
             casehubPages.applyTheme(currentTheme, sampleTarget);
+            sampleTarget.dataset.loaded = 'true';
             return;
         }
 
@@ -554,6 +560,7 @@ async function loadSampleInTarget(samplePath) {
                 console.warn('Companion script error:', e);
             }
         }
+        sampleTarget.dataset.loaded = 'true';
     } catch (error) {
         console.error('Error loading sample:', error);
         sampleTarget.innerHTML = `
@@ -562,6 +569,7 @@ async function loadSampleInTarget(samplePath) {
                 <p style="margin-top: 8px; font-family: monospace; font-size: 13px;">${error.message || error}</p>
             </div>
         `;
+        sampleTarget.dataset.loaded = 'true';
     }
 }
 

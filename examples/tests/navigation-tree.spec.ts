@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "fs";
 import { join } from "path";
+import { setGalleryMode } from "./helpers";
 
 interface Sample {
   name: string;
@@ -13,6 +14,7 @@ interface SamplesData {
   totalSamples: number;
   categories: Array<{
     category: string;
+    requiresServer?: boolean;
     samples: Sample[];
   }>;
 }
@@ -24,9 +26,11 @@ test.describe("Navigation tree — all categories and samples visible", () => {
   test("total sample count matches", async ({ page }) => {
     await page.goto("/");
     await page.locator("#sample-count").waitFor();
-    await expect(page.locator("#sample-count")).toHaveText(
-      `${samples.totalSamples} samples`
-    );
+    // The default (Client) tab counts only samples that do not need the demo server.
+    const clientSamples = samples.categories
+      .filter((c) => !c.requiresServer)
+      .reduce((sum, c) => sum + c.samples.length, 0);
+    await expect(page.locator("#sample-count")).toHaveText(`${clientSamples} samples`);
   });
 
   test("all categories are present", async ({ page }) => {
@@ -34,6 +38,7 @@ test.describe("Navigation tree — all categories and samples visible", () => {
     await page.locator("#sample-count").waitFor();
 
     for (const cat of samples.categories) {
+      await page.locator(`.gallery-tab[data-tab="${cat.requiresServer ? "server" : "client"}"]`).click();
       const header = page.locator(
         `.category-header:has-text("${cat.category}")`
       );
@@ -50,6 +55,7 @@ test.describe("Navigation tree — all categories and samples visible", () => {
         test(`"${sample.name}" is visible in sidebar`, async ({ page }) => {
           await page.goto("/");
           await page.locator("#sample-count").waitFor();
+          if (cat.requiresServer) await page.locator('.gallery-tab[data-tab="server"]').click();
 
           const item = page.locator(`.sample-item`, { hasText: new RegExp(`^${sample.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
           await expect(
@@ -61,6 +67,7 @@ test.describe("Navigation tree — all categories and samples visible", () => {
         test(`"${sample.name}" can be selected`, async ({ page }) => {
           await page.goto("/");
           await page.locator("#sample-count").waitFor();
+          if (cat.requiresServer) await page.locator('.gallery-tab[data-tab="server"]').click();
 
           const item = page.locator(`.sample-item`, { hasText: new RegExp(`^${sample.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
           await item.click();
@@ -167,27 +174,22 @@ test.describe("Navigation tree — layout indentation", () => {
 });
 
 test.describe("Navigation tree — theme and density toggles", () => {
-  test("theme toggle switches to dark mode", async ({ page }) => {
+  test("theme picker switches to dark mode", async ({ page }) => {
     await page.goto("/");
     await page.locator("#sample-count").waitFor();
 
-    await expect(page.locator("html")).toHaveClass(/pages-theme-light/);
-
-    await page.locator("#theme-toggle").click();
-
-    await expect(page.locator("html")).toHaveClass(/pages-theme-dark/);
-    await expect(page.locator("html")).not.toHaveClass(/pages-theme-light/);
+    await setGalleryMode(page, "light");
+    await setGalleryMode(page, "dark");
+    await expect(page.locator("html")).not.toHaveClass(/pages-theme-[a-z-]+-light\b/);
   });
 
-  test("theme toggle switches back to light mode", async ({ page }) => {
+  test("theme picker switches back to light mode", async ({ page }) => {
     await page.goto("/");
     await page.locator("#sample-count").waitFor();
 
-    await page.locator("#theme-toggle").click();
-    await expect(page.locator("html")).toHaveClass(/pages-theme-dark/);
-
-    await page.locator("#theme-toggle").click();
-    await expect(page.locator("html")).toHaveClass(/pages-theme-light/);
+    await setGalleryMode(page, "dark");
+    await setGalleryMode(page, "light");
+    await expect(page.locator("html")).not.toHaveClass(/pages-theme-[a-z-]+-dark\b/);
   });
 
   test("density toggle adds compact class", async ({ page }) => {

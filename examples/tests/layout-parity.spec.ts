@@ -57,7 +57,7 @@ test.describe("Layout parity — multi-page navigation", () => {
 
     await switchToSidebarPage(page, "Pipeline");
     const statuses = await getComponentStatuses(page);
-    const table = statuses.find((s) => s.type === "table");
+    const table = statuses.find((s) => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 
@@ -83,7 +83,7 @@ test.describe("Layout parity — multi-page navigation", () => {
     }, { timeout: 10000 });
 
     const statuses = await getComponentStatuses(page);
-    const table = statuses.find((s) => s.type === "table");
+    const table = statuses.find((s) => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 

@@ -48,22 +48,19 @@ test.describe("Domain Showcases parity — data assertions", () => {
     const chart = statuses.find((s) => s.type === "bar-chart");
     expect(chart?.status).toBe("CHART_OK");
 
-    const table = statuses.find((s) => s.type === "table");
+    const table = statuses.find((s) => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 
-  test("Most Spoken Languages — renders HTML, chart, and table", async ({ page }) => {
+  test("Most Spoken Languages — renders chart and table", async ({ page }) => {
     await openSample(page, "Most Spoken Languages");
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
 
-    const html = statuses.find((s) => s.type === "html");
-    expect(html?.status).toBe("OK");
-
     const chart = statuses.find((s) => s.type === "bar-chart");
     expect(chart?.status).toBe("CHART_OK");
 
-    const table = statuses.find((s) => s.type === "table");
+    const table = statuses.find((s) => s.type === "data-table");
     expect(table?.status).toBe("TABLE_OK");
   });
 });

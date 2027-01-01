@@ -243,9 +243,12 @@ pages:
 
       await casehubPages.loadSite(target, yaml);
 
-      await new Promise(r => setTimeout(r, 100));
-
-      const table = target.querySelector('pages-table');
+      // Wait for the table's data instead of a fixed delay; under parallel load 100ms was not enough.
+      let table = null;
+      for (let i = 0; i < 100 && !table?.dataSet; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        table = target.querySelector('pages-data-table');
+      }
       if (table && postConfig) {
         postConfig(table);
         await table.updateComplete;

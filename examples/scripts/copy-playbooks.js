@@ -4,7 +4,7 @@ const path = require('path');
 const repoRoot = path.resolve(__dirname, '../..');
 const familyRoot = path.resolve(repoRoot, '..');
 const platformPlaybooks = process.env.PLATFORM_PLAYBOOKS_PATH
-  || path.join(familyRoot, 'platform', 'playbooks');
+  || path.join(familyRoot, 'platform', 'playbooks', 'src', 'main', 'playbooks');
 const targetDir = path.join(__dirname, '../dist/api/playbooks');
 
 function copyRecursive(src, dest) {
@@ -26,11 +26,10 @@ if (!fs.existsSync(platformPlaybooks)) {
   process.exit(0);
 }
 
-const manifest = path.join(platformPlaybooks, 'manifest.json');
-if (!fs.existsSync(manifest)) {
-  console.warn('⚠ manifest.json not found in platform playbooks directory. Skipping.');
-  process.exit(0);
-}
+// platform dropped its manifest.json in #688; the gallery keeps its own copy of the scenario index.
+const manifest = fs.existsSync(path.join(platformPlaybooks, 'manifest.json'))
+  ? path.join(platformPlaybooks, 'manifest.json')
+  : path.join(__dirname, 'playbooks-manifest.json');
 
 console.log(`Copying playbooks from ${platformPlaybooks}...`);
 fs.mkdirSync(targetDir, { recursive: true });

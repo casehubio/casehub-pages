@@ -140,6 +140,11 @@ export class PagesCodeEditor extends LitElement {
 
   private _languageCompartment = new Compartment();
   private _readonlyCompartment = new Compartment();
+
+  // readOnly blocks document changes; editable also drops contenteditable so the caret and IME go away.
+  private _readonlyExtension() {
+    return [EditorState.readOnly.of(this.readonly), EditorView.editable.of(!this.readonly)];
+  }
   private _lineNumbersCompartment = new Compartment();
   private _tabSizeCompartment = new Compartment();
   private _labelCompartment = new Compartment();
@@ -187,7 +192,7 @@ export class PagesCodeEditor extends LitElement {
           ),
           this._languageCompartment.of(languageExtension(this.language)),
           this._tabSizeCompartment.of(indentUnit.of(' '.repeat(this.tabSize))),
-          this._readonlyCompartment.of(EditorState.readOnly.of(this.readonly)),
+          this._readonlyCompartment.of(this._readonlyExtension()),
           this._labelCompartment.of(
             EditorView.contentAttributes.of(
               this.label ? { 'aria-label': this.label } : {}
@@ -243,9 +248,7 @@ export class PagesCodeEditor extends LitElement {
 
     if (changed.has('readonly')) {
       this._editorView.dispatch({
-        effects: this._readonlyCompartment.reconfigure(
-          EditorState.readOnly.of(this.readonly)
-        ),
+        effects: this._readonlyCompartment.reconfigure(this._readonlyExtension()),
       });
     }
 
