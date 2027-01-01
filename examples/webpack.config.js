@@ -149,6 +149,7 @@ module.exports = (env = {}) => {
         "@casehubio/yaml-core/orchestration": path.resolve(__dirname, "../packages/yaml-core/src/orchestration"),
         "@casehubio/yaml-core/condition": path.resolve(__dirname, "../packages/yaml-core/src/condition/condition-evaluator"),
         "@casehubio/yaml-core/step": path.resolve(__dirname, "../packages/yaml-core/src/step"),
+        "@casehubio/yaml-core/manifest": path.resolve(__dirname, "../packages/yaml-core/src/manifest"),
         "@casehubio/yaml-core": path.resolve(__dirname, "../packages/yaml-core"),
         "@casehubio/pages-ui-tokens": path.resolve(__dirname, "../packages/pages-ui-tokens"),
         "@casehubio/pages-aria/scenario": path.resolve(__dirname, "../packages/pages-aria/src/scenario"),
