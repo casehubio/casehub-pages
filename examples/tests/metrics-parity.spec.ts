@@ -4,6 +4,7 @@ import {
   getComponentStatuses,
   countRenderedCharts,
   expectNoErrors,
+  switchToTab,
 } from "./helpers";
 
 test.describe("Metrics parity", () => {
@@ -24,6 +25,8 @@ test.describe("Metrics parity", () => {
 
   test("Metrics and Gauges — renders meters with canvas", async ({ page }) => {
     await openSample(page, "Metrics and Gauges");
+    await switchToTab(page, "Meter");
+    await page.waitForFunction(() => !!document.querySelector("#sample-target pages-meter")?.shadowRoot?.querySelector("canvas"));
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
     const charts = await countRenderedCharts(page);

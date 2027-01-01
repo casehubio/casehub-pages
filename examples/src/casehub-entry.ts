@@ -37,6 +37,9 @@ import { applyTheme, getTheme } from "@casehubio/pages-ui-tokens";
 applyTheme('casehub-dark');
 
 export { loadSite, applyTheme, getTheme };
+// Companion sample scripts `import { html } from "lit"`; the gallery maps that onto litHtml
+// (the bare `html` export is the DSL builder).
+export { html as litHtml } from "lit";
 export { attachGridEditController } from "@casehubio/pages-component";
 export { progressiveInsert };
 export type { LiveSite, SiteOptions };

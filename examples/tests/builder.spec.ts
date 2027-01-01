@@ -38,18 +38,16 @@ async function mountBuilder(page: import("@playwright/test").Page, yaml: string)
   }
 
   await page.evaluate((yamlSource) => {
-    const target = document.getElementById("sample-target") ?? document.body;
-    target.innerHTML = "";
+    // #sample-target is hidden until a sample is opened, so mount on a fresh visible host.
+    const target = document.body.appendChild(document.createElement("div"));
     const shell = document.createElement("pages-builder-shell") as any;
     shell.yaml = yamlSource;
     shell.style.cssText = "height: 600px; width: 100%;";
     target.appendChild(shell);
   }, yaml);
 
-  await page.waitForFunction(() => {
-    const shell = document.querySelector("pages-builder-shell");
-    return shell?.shadowRoot?.querySelector('[role="tree"]') !== null;
-  }, null, { timeout: 5000 });
+  // The outline tree lives in pages-builder-tree's own shadow root; locators pierce it.
+  await expect(page.locator("pages-builder-shell pages-builder-tree [role='tree']")).toBeAttached();
 }
 
 test.describe("Visual Builder", () => {
@@ -82,25 +80,19 @@ test.describe("Visual Builder", () => {
     await mountBuilder(page, SAMPLE_YAML);
 
     const shell = page.locator("pages-builder-shell");
-    const addCompBtn = shell.locator("button:has-text('+ Component')");
-    await addCompBtn.click();
+    // The palette is a dock panel now ("Comps"), closed by default.
+    await shell.locator("button[title='Comps']").click();
 
     const palette = shell.locator("pages-builder-palette");
-    const overlay = palette.locator(".palette-overlay");
-    await expect(overlay).toBeVisible();
-
-    const searchInput = overlay.locator(".palette-search");
-    await expect(searchInput).toBeVisible();
-
-    const tiles = overlay.locator(".palette-tile");
-    await expect(tiles.first()).toBeVisible();
+    await expect(palette.locator(".palette-search")).toBeVisible();
+    await expect(palette.locator(".palette-tile").first()).toBeVisible();
   });
 
   test("filters palette by search", async ({ page }) => {
     await mountBuilder(page, SAMPLE_YAML);
 
     const shell = page.locator("pages-builder-shell");
-    await shell.locator("button:has-text('+ Component')").click();
+    await shell.locator("button[title='Comps']").click();
 
     const palette = shell.locator("pages-builder-palette");
     const searchInput = palette.locator(".palette-search");
@@ -111,16 +103,15 @@ test.describe("Visual Builder", () => {
     expect(count).toBeGreaterThan(0);
     expect(count).toBeLessThan(10);
 
-    const firstLabel = await tiles.first().locator(".tile-label").textContent();
-    expect(firstLabel).toContain("Bar");
+    const labels = await tiles.locator(".tile-label").allTextContents();
+    expect(labels.every((l) => /bar/i.test(l))).toBe(true);
   });
 
-  test("toggles YAML pane", async ({ page }) => {
+  test("shows YAML source view", async ({ page }) => {
     await mountBuilder(page, SAMPLE_YAML);
 
     const shell = page.locator("pages-builder-shell");
-    const toggle = shell.locator(".yaml-toggle");
-    await toggle.click();
+    await shell.locator("button", { hasText: "Source" }).click();
 
     const codeEditor = shell.locator("pages-code-editor");
     await expect(codeEditor).toBeVisible();
@@ -139,14 +130,13 @@ test.describe("Visual Builder", () => {
     await expect(treeLabels.filter({ hasText: "New Page" })).not.toBeVisible();
   });
 
-  test("selects component and shows property panel", async ({ page }) => {
+  test("selects a node and shows property panel", async ({ page }) => {
     await mountBuilder(page, SAMPLE_YAML);
 
     const shell = page.locator("pages-builder-shell");
 
-    // Expand the Pages section and click the title component
-    const titleItem = shell.locator("pages-builder-tree [data-node-type='component']").first();
-    await titleItem.click();
+    // Legacy `components:` pages show as a page node; selecting any node fills the property panel.
+    await shell.locator("pages-builder-tree [data-node-type='page']").first().click();
 
     const propPanel = shell.locator("pages-property-palette");
     await expect(propPanel).toBeVisible();
@@ -156,7 +146,7 @@ test.describe("Visual Builder", () => {
     await mountBuilder(page, SAMPLE_YAML);
 
     const shell = page.locator("pages-builder-shell");
-    await shell.locator(".yaml-toggle").click();
+    await shell.locator("button", { hasText: "Source" }).click();
 
     const codeEditor = shell.locator("pages-code-editor");
     await expect(codeEditor).toBeVisible();

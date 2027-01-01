@@ -7,6 +7,8 @@ test.describe("Grid Editing parity", () => {
     const statuses = await getComponentStatuses(page);
     expectNoErrors(statuses);
 
+    // The companion script mounts the builder asynchronously.
+    await expect(page.getByText("H", { exact: true }).first()).toBeAttached({ timeout: 10000 });
     const labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
     let found = 0;
     for (const label of labels) {

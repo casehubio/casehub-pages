@@ -22,36 +22,43 @@ function generateRow(): (string | number)[] {
   return [type, source, value, timestamp];
 }
 
+// Speaks the current push wire protocol (see pages-data push-wire.ts / push-source.ts):
+// client sends {op:"subscribe", id, dataset}; server replies ack, a snapshot, then periodic appends.
 wss.on("connection", (ws: WebSocket) => {
-  let interval: ReturnType<typeof setInterval> | null = null;
+  const intervals: ReturnType<typeof setInterval>[] = [];
   let seq = 0;
 
   ws.on("message", (data: Buffer) => {
     try {
       const msg = JSON.parse(data.toString());
 
-      if (msg.type === "listen") {
+      if (msg.op === "subscribe") {
+        const dataset = msg.dataset ?? "events";
+        ws.send(JSON.stringify({ op: "ack", id: msg.id }));
         ws.send(
           JSON.stringify({
-            type: "dataset",
-            uuid: msg.datasets?.[0] ?? "events",
+            op: "snapshot",
+            dataset,
             columns: DEMO_COLUMNS,
+            rows: [generateRow(), generateRow(), generateRow()],
+            seq: String(++seq),
           })
         );
-
-        interval = setInterval(() => {
-          seq++;
-          const row = generateRow();
-          ws.send(
-            JSON.stringify({
-              type: "data",
-              uuid: msg.datasets?.[0] ?? "events",
-              topic: "demo:events",
-              seq,
-              rows: [row],
-            })
-          );
-        }, 2000);
+        intervals.push(
+          setInterval(() => {
+            ws.send(
+              JSON.stringify({
+                op: "append",
+                dataset,
+                columns: DEMO_COLUMNS,
+                rows: [generateRow()],
+                seq: String(++seq),
+              })
+            );
+          }, 2000)
+        );
+      } else if (msg.op === "listen" || msg.op === "unsubscribe" || msg.op === "unlisten") {
+        ws.send(JSON.stringify({ op: "ack", id: msg.id }));
       }
     } catch {
       // ignore malformed messages
@@ -59,7 +66,7 @@ wss.on("connection", (ws: WebSocket) => {
   });
 
   ws.on("close", () => {
-    if (interval) clearInterval(interval);
+    intervals.forEach(clearInterval);
   });
 });
 

@@ -11,8 +11,15 @@ export function getSelectorOptions(page: Page): Promise<SelectorInfo> {
     const selector = document.querySelector("pages-selector");
     const select =
       selector?.shadowRoot?.querySelector("select") as HTMLSelectElement | null;
-    if (!select)
-      return { count: 0, options: [] as string[], selectedText: "" };
+    if (!select) {
+      // "labels" selectors render chips (role=option) instead of a <select>.
+      const chips = Array.from(selector?.shadowRoot?.querySelectorAll('[role="option"]') ?? []);
+      return {
+        count: chips.length,
+        options: chips.map((c) => c.textContent?.trim() ?? ""),
+        selectedText: chips.find((c) => c.getAttribute("aria-selected") === "true")?.textContent?.trim() ?? "",
+      };
+    }
     return {
       count: select.options.length,
       options: Array.from(select.options).map((o) => o.textContent ?? ""),
@@ -29,7 +36,12 @@ export function selectFilterOption(
     const selector = document.querySelector("pages-selector");
     const select =
       selector?.shadowRoot?.querySelector("select") as HTMLSelectElement | null;
-    if (!select) return false;
+    if (!select) {
+      const chip = Array.from(selector?.shadowRoot?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])
+        .find((c) => c.textContent?.trim() === targetText);
+      chip?.click();
+      return !!chip;
+    }
     for (let i = 0; i < select.options.length; i++) {
       if (select.options[i]!.textContent === targetText) {
         select.selectedIndex = i;

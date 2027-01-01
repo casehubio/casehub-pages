@@ -453,7 +453,16 @@ body {
     min-height: 0;
 }
 
+/* Pages now wrap their content in one more div; let that level and a frame sandbox fill the height too. */
+#sample-target.full-bleed > :last-child > * > *,
+#sample-target.full-bleed [data-component-type="frame-sandbox"] {
+    flex: 1;
+    min-height: 0;
+}
+
 #sample-target.full-bleed [style*="display: grid"] {
+    flex: 1;
+    min-height: 0;
     grid-template-rows: 1fr !important;
     padding: 0 !important;
     gap: 0 !important;

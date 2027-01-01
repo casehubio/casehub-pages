@@ -199,3 +199,4 @@ CLAUDE.md
 .claude/
 *.png
 .playwright-mcp
+.platform/

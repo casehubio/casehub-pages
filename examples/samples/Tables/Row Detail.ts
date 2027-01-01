@@ -26,8 +26,8 @@ table.detailMode = 'multi';
 table.getRowDetail = (row: TypedRow) => {
   const skills = row.text(skillsCol);
   const notes = row.text(notesCol);
-  const joined = row.text(joinedCol);
-  const salary = row.text(salaryCol);
+  const joined = row.number(joinedCol);
+  const salary = row.number(salaryCol);
 
   return html`
     <div style="display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; padding: 12px 0;">
@@ -35,7 +35,7 @@ table.getRowDetail = (row: TypedRow) => {
       <span>${joined}</span>
 
       <span style="font-weight: 600; font-size: 12px; color: var(--pages-neutral-9);">Salary</span>
-      <span>$${Number(salary).toLocaleString()}</span>
+      <span>$${salary.toLocaleString()}</span>
 
       <span style="font-weight: 600; font-size: 12px; color: var(--pages-neutral-9);">Skills</span>
       <span>${skills}</span>
